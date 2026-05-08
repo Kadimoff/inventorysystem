@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Alışlar{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">Alışlar</h2>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <div class="pill-group">
+      <a class="pill {% if not status_filter %}active{% endif %}" href="/purchases/">Hamısı</a>
+      <a class="pill {% if status_filter == 'ORDERED' %}active{% endif %}" href="/purchases/?filter=ORDERED">Sifariş</a>
+      <a class="pill {% if status_filter == 'RECEIVED' %}active{% endif %}" href="/purchases/?filter=RECEIVED">Qəbul</a>
+    </div>
+    {% if roles.is_admin or roles.is_operator %}
+      <a class="btn" href="/purchases/new/">Yeni Alış</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if status == 'created' %}
+  <div class="card" style="margin-bottom:12px;">Alış əlavə olundu.</div>
+{% elif status == 'updated' %}
+  <div class="card" style="margin-bottom:12px;">Alış yeniləndi.</div>
+{% elif status == 'received' %}
+  <div class="card" style="margin-bottom:12px;">Alış qəbul edildi.</div>
+{% elif status == 'deleted' %}
+  <div class="card" style="margin-bottom:12px;">Alış silindi.</div>
+{% endif %}
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>Tarix</th>
+        <th>Təchizatçı</th>
+        <th>Məhsul</th>
+        <th>Miqdar</th>
+        <th>Qiymət</th>
+        <th>Status</th>
+        <th>Qəbul tarixi</th>
+        <th>Əməliyyat</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in purchases %}
+      <tr>
+        <td>{{ p.created_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ p.supplier.name }}</td>
+        <td>{{ p.product.name }}</td>
+        <td>{{ p.quantity }}</td>
+        <td>{{ p.unit_price|floatformat:"2" }} ₼</td>
+        <td>{{ p.get_status_display }}</td>
+        <td>{{ p.received_at|date:"Y-m-d H:i"|default:"-" }}</td>
+        <td>
+          <div class="action-group">
+            {% if roles.is_admin or roles.is_operator %}
+              {% if p.status != 'RECEIVED' %}
+              <form method="post" action="/purchases/{{ p.id }}/receive/" style="display:inline;">
+                {% csrf_token %}
+                <button class="btn-outline small" type="submit">Qəbul et</button>
+              </form>
+              {% endif %}
+              <a class="btn-outline small" href="/purchases/{{ p.id }}/edit/">Düzəliş</a>
+            {% endif %}
+            {% if roles.is_admin %}
+              <a class="btn-outline small danger" href="/purchases/{{ p.id }}/delete/">Sil</a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8">Alış yoxdur.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

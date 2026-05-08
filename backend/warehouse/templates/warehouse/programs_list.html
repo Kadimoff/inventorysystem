@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Proqramlar{% endblock %}
+
+{% block extra_head %}
+<style>
+  .pg-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .pg-header h2 { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: 22px; }
+  .pg-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .pg-filters a { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted-strong); text-decoration: none; transition: all 0.1s; }
+  .pg-filters a:hover, .pg-filters a.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .pg-card { padding: 20px; transition: transform 0.12s, box-shadow 0.12s; cursor: pointer; }
+  .pg-card:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(15,23,42,0.10); }
+  .pg-card h3 { margin: 0 0 6px; font-size: 17px; }
+  .pg-card p { margin: 0; color: var(--muted); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pg-meta { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .pg-meta-item { font-size: 12px; color: var(--muted-strong); display: flex; align-items: center; gap: 4px; }
+  .pg-meta-item svg { width: 13px; height: 13px; stroke: var(--accent); fill: none; stroke-width: 2; }
+  .pg-status { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .pg-status.active { background: #e8f6ee; color: #15803d; }
+  .pg-status.draft { background: #f3f4f6; color: #6b7280; }
+  .pg-status.completed { background: #dbeafe; color: #1e40af; }
+  .pg-status.archived { background: #fef3c7; color: #92400e; }
+  .pg-empty { text-align: center; padding: 40px; color: var(--muted); }
+  html[data-ui-theme="dark"] .pg-status.active { background: rgba(22,100,70,0.22); color: #5ee8a8; }
+  html[data-ui-theme="dark"] .pg-status.draft { background: rgba(255,255,255,0.06); color: #95a6a0; }
+  html[data-ui-theme="dark"] .pg-status.completed { background: rgba(30,64,175,0.18); color: #60a5fa; }
+  html[data-ui-theme="dark"] .pg-status.archived { background: rgba(146,64,14,0.18); color: #fbbf24; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pg-header">
+  <h2>İnkubasiya Proqramları</h2>
+  {% if roles.is_admin %}
+  <a class="btn" href="/programs/new/">+ Yeni proqram</a>
+  {% endif %}
+</div>
+
+<div class="pg-filters">
+  <a href="/programs/" class="{% if not status_filter %}active{% endif %}">Hamısı</a>
+  {% for val, label in statuses %}
+  <a href="/programs/?status={{ val }}" class="{% if status_filter == val %}active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="pg-grid">
+  {% for p in programs %}
+  <div class="card pg-card" onclick="location.href='/programs/{{ p.pk }}/'">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+      <h3>{{ p.name }}</h3>
+      <span class="pg-status {{ p.status }}">{{ p.get_status_display }}</span>
+    </div>
+    {% if p.description %}<p>{{ p.description|truncatewords:20 }}</p>{% endif %}
+    <div class="pg-meta">
+      <div class="pg-meta-item">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        {{ p.team_count }} komanda
+      </div>
+      <div class="pg-meta-item">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        {{ p.student_count }} tələbə
+      </div>
+      {% if p.start_date %}
+      <div class="pg-meta-item">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        {{ p.start_date }}{% if p.end_date %} → {{ p.end_date }}{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="pg-empty">Proqram tapılmadı.</div>
+  {% endfor %}
+</div>
+{% endblock %}

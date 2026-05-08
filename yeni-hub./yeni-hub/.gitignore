@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+yeni_hub_app.db
+uploads/
+backups/

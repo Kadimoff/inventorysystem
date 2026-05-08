@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}İdeya{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">{% if mode == 'create' %}Yeni İdeya{% else %}İdeya Düzəlişi{% endif %}</h2>
+  <a class="btn-outline" href="/ideas/">Geri</a>
+</div>
+
+<div class="card">
+  <form method="post">
+    {% csrf_token %}
+    <div style="margin-bottom:12px;">
+      {{ form.title.label_tag }}<br/>
+      {{ form.title }}
+    </div>
+    <div style="margin-bottom:12px;">
+      {{ form.description.label_tag }}<br/>
+      {{ form.description }}
+    </div>
+    <div style="margin-bottom:12px;">
+      {{ form.tags.label_tag }}<br/>
+      {{ form.tags }}
+      <div class="muted">Tagları vergül ilə yazın.</div>
+    </div>
+    <div class="grid">
+      <div>
+        {{ form.team.label_tag }}<br/>
+        {{ form.team }}
+      </div>
+      <div>
+        {{ form.status.label_tag }}<br/>
+        {{ form.status }}
+      </div>
+    </div>
+    <div style="margin-top:16px; display:flex; gap:10px;">
+      <button class="btn" type="submit">Yadda saxla</button>
+      <a class="btn-outline" href="/ideas/">Ləğv et</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

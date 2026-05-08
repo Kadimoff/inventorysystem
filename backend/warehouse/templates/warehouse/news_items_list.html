@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">{{ page_title }}</h2>
+  <a class="btn" href="{{ create_url }}">Yeni əlavə et</a>
+</div>
+
+<div class="card" style="margin-bottom:12px;">
+  <form method="get" class="toolbar" style="margin:0;">
+    <input class="search-input" type="text" name="q" value="{{ q }}" placeholder="Başlıq/kateqoriya üzrə axtarış" />
+    <button class="btn-outline small" type="submit">Axtar</button>
+    <a class="btn-outline small" href="{% if active_page == 'news_admin' %}/news-admin/{% else %}/events-admin/{% endif %}">Təmizlə</a>
+  </form>
+</div>
+
+{% if request.GET.status == 'created' %}
+  <div class="card" style="margin-bottom:12px;">Uğurla əlavə olundu.</div>
+{% elif request.GET.status == 'updated' %}
+  <div class="card" style="margin-bottom:12px;">Uğurla yeniləndi.</div>
+{% elif request.GET.status == 'deleted' %}
+  <div class="card" style="margin-bottom:12px;">Uğurla silindi.</div>
+{% endif %}
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>Başlıq</th>
+        <th>Kateqoriya</th>
+        <th>Status</th>
+        <th>Tarix</th>
+        <th>Əməliyyat</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.title }}</td>
+        <td>{% if item.category %}{{ item.category.name }}{% else %}-{% endif %}</td>
+        <td>{% if item.is_published %}Yayımda{% else %}Draft{% endif %}</td>
+        <td>
+          {% if item.content_type == 'event' and item.event_date %}
+            {{ item.event_date|date:"Y-m-d H:i" }}
+          {% elif item.published_at %}
+            {{ item.published_at|date:"Y-m-d H:i" }}
+          {% else %}
+            {{ item.created_at|date:"Y-m-d H:i" }}
+          {% endif %}
+        </td>
+        <td>
+          <div class="action-group">
+            <a class="btn-outline row-action" href="{{ edit_url_prefix }}{{ item.id }}/edit/">Redaktə</a>
+            <a class="btn-outline danger row-action" href="{{ delete_url_prefix }}{{ item.id }}/delete/">Sil</a>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5">{{ page_title }} üçün qeyd yoxdur.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}{{ survey.title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .sd-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+  .sd-header h2 { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: 22px; flex: 1; }
+  .sd-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .sd-stat { text-align: center; padding: 16px; }
+  .sd-stat-val { font-family: "Space Grotesk", sans-serif; font-size: 28px; font-weight: 700; }
+  .sd-stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-strong); margin-top: 4px; }
+  .sd-question { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  .sd-question h4 { margin: 0 0 6px; font-size: 14px; }
+  .sd-question .sd-q-type { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .sd-answers { margin-top: 8px; }
+  .sd-answer-row { font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  .sd-answer-row:last-child { border: none; }
+  .sd-response-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  html[data-ui-theme="dark"] .sd-question { border-color: rgba(255,255,255,0.06); }
+  html[data-ui-theme="dark"] .sd-response-card { border-color: rgba(255,255,255,0.06); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sd-header">
+  <h2>{{ survey.title }}</h2>
+  {% if not already_filled and survey.status == 'active' %}
+  <a class="btn" href="/surveys/{{ survey.pk }}/fill/">Doldurmağa başla</a>
+  {% endif %}
+  {% if roles.is_admin %}
+  <a class="btn-outline" href="/surveys/{{ survey.pk }}/edit/">Redaktə et</a>
+  <a class="btn-outline danger" href="/surveys/{{ survey.pk }}/delete/">Sil</a>
+  {% endif %}
+</div>
+
+{% if survey.description %}
+<p style="color:var(--muted-strong); margin-bottom:16px;">{{ survey.description }}</p>
+{% endif %}
+
+<div class="sd-stats">
+  <div class="card sd-stat">
+    <div class="sd-stat-val">{{ questions|length }}</div>
+    <div class="sd-stat-label">Sual</div>
+  </div>
+  <div class="card sd-stat">
+    <div class="sd-stat-val">{{ responses|length }}</div>
+    <div class="sd-stat-label">Cavab</div>
+  </div>
+  <div class="card sd-stat">
+    <div class="sd-stat-val">{{ survey.get_status_display }}</div>
+    <div class="sd-stat-label">Status</div>
+  </div>
+</div>
+
+{% if roles.is_admin or roles.is_operator %}
+<h3 style="margin:20px 0 12px;">Suallar</h3>
+{% for q in questions %}
+<div class="sd-question">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h4>{{ forloop.counter }}. {{ q.question_text }}</h4>
+    <span class="sd-q-type">{{ q.get_question_type_display }}{% if q.is_required %} · Məcburi{% endif %}</span>
+  </div>
+  {% if q.choices_json %}
+  <div style="margin-top:6px; font-size:12px; color:var(--muted);">
+    Seçimlər: {% for c in q.choices_json %}{{ c }}{% if not forloop.last %}, {% endif %}{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if responses %}
+<h3 style="margin:24px 0 12px;">Cavablar ({{ responses|length }})</h3>
+{% for r in responses %}
+<div class="sd-response-card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+    <strong>{{ r.respondent.get_full_name|default:r.respondent.username }}</strong>
+    <span style="font-size:12px; color:var(--muted);">{{ r.submitted_at|date:"d.m.Y H:i" }}</span>
+  </div>
+  {% for a in r.answers.all %}
+  <div class="sd-answer-row">
+    <span style="color:var(--muted-strong);">{{ a.question.question_text|truncatewords:8 }}</span>
+    <span>{% if a.answer_json %}{{ a.answer_json|join:", " }}{% else %}{{ a.answer_text|default:"—" }}{% endif %}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endif %}
+{% endif %}
+
+{% if already_filled %}
+<div class="card" style="text-align:center; padding:24px; margin-top:16px;">
+  <p style="color:var(--accent); font-weight:600;">Bu sorğunu artıq doldurmusunuz.</p>
+</div>
+{% endif %}
+
+<div style="margin-top:20px;">
+  <a class="btn-outline" href="/surveys/">← Sorğulara qayıt</a>
+</div>
+{% endblock %}

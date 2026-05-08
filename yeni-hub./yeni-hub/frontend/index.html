@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Student Startup Community | Professional Network</title>
+    <link rel="preconnect" href="https://images.unsplash.com" />
+    <link rel="preconnect" href="https://i.pravatar.cc" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <header class="app-nav">
+      <a class="brand" href="#landing" data-route="landing" aria-label="Student Startup Community home">
+        <span class="brand-mark">S</span>
+        <span>Student Startup Community</span>
+      </a>
+
+      <button class="icon-button mobile-menu" type="button" aria-label="Open navigation" data-menu-toggle>
+        <i data-lucide="menu"></i>
+      </button>
+
+      <nav class="nav-links" data-nav-links>
+        <a href="#landing" data-route="landing">Home</a>
+        <a href="#network" data-route="network">Network</a>
+        <a href="#jobs" data-route="jobs">Find Team</a>
+        <a href="#communities" data-route="communities">Communities</a>
+        <a href="#messages" data-route="messages">Messages</a>
+      </nav>
+
+      <label class="nav-search" aria-label="Search">
+        <i data-lucide="search"></i>
+        <input type="search" placeholder="Search people, posts, jobs" />
+      </label>
+
+      <div class="nav-actions">
+        <button class="icon-button" type="button" aria-label="Notifications">
+          <i data-lucide="bell"></i>
+          <span class="notify-dot"></span>
+        </button>
+        <button class="icon-button" type="button" aria-label="Toggle dark mode" data-theme-toggle>
+          <i data-lucide="moon"></i>
+        </button>
+        <button class="button button-ghost" type="button" data-route-button="feed">Sign in</button>
+        <button class="button button-primary" type="button" data-route-button="feed">Join now</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="page page-active" id="landing" data-page="landing">
+
+        <!-- Hero -->
+        <div class="hero section-shell">
+          <div class="hero-copy">
+            <span class="eyebrow"><i data-lucide="sprout"></i> Peşəkar inkişaf şəbəkəsi</span>
+            <h1>Peşəkar kimliyini qur, doğru insanlarla tanış ol, birlikdə böyü.</h1>
+            <p>Bacarıqlarını nümayiş etdir, mənalı işlər paylaş, yeni komanda yoldaşları tap, fokuslu icmalara qoşul.</p>
+            <div class="hero-actions">
+              <button class="button button-primary button-large" type="button" onclick="showAuthModal('register')">
+                Qeydiyyatdan keç
+                <i data-lucide="arrow-right"></i>
+              </button>
+              <button class="button button-outline button-large" type="button" data-route-button="feed">
+                Platformu kəşf et
+              </button>
+            </div>
+            <div class="hero-proof" aria-label="Trust metrics">
+              <div><strong>48k+</strong><span>mütəxəssis</span></div>
+              <div><strong>1.8k</strong><span>aktiv icma</span></div>
+              <div><strong>92%</strong><span>profil tamamlanması</span></div>
+            </div>
+          </div>
+
+          <div class="hero-visual" aria-label="Product dashboard preview">
+            <div class="mock-window">
+              <div class="mock-top"><span></span><span></span><span></span></div>
+              <div class="mock-grid">
+                <aside class="mock-profile">
+                  <img src="https://i.pravatar.cc/120?img=47" alt="Professional avatar" />
+                  <strong>Aylin Mammadova</strong>
+                  <small>UX/UI Designer</small>
+                  <div class="progress"><span style="width:82%"></span></div>
+                </aside>
+                <div class="mock-feed">
+                  <div class="mock-composer"></div>
+                  <div class="mock-post">
+                    <div class="mock-author">
+                      <img src="https://i.pravatar.cc/80?img=12" alt="" />
+                      <div><strong>Elvin Rzayev</strong><small>Backend Developer</small></div>
+                    </div>
+                    <p>Django REST API-ni tamamladım. Open source layihəyə qoşulmaq istəyən var?</p>
+                  </div>
+                  <div class="mock-post muted">
+                    <div class="mock-author">
+                      <img src="https://i.pravatar.cc/80?img=5" alt="" />
+                      <div><strong>Mina Farhad</strong><small>Data Scientist</small></div>
+                    </div>
+                    <p>NLP modelim hazırdır — nəticələr gözəldir! 📊</p>
+                  </div>
+                </div>
+                <aside class="mock-side">
+                  <div class="mini-stat"><strong>24</strong><span>yeni uyğun</span></div>
+                  <div class="mini-stat"><strong>8</strong><span>açıq rol</span></div>
+                  <div class="mini-stat"><strong>13</strong><span>tədbir</span></div>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Features -->
+        <section class="landing-features section-shell">
+          <div class="landing-features-heading">
+            <span class="eyebrow">Nə edə bilərsən</span>
+            <h2>Müasir peşəkar icmanın ehtiyac duyduğu hər şey.</h2>
+          </div>
+          <div class="feature-row">
+            <article class="feature-item">
+              <div class="feature-icon"><i data-lucide="newspaper"></i></div>
+              <div>
+                <h3>Məzmun paylaş</h3>
+                <p>Layihə yenilikləri, işə qəbul elanları, icma müzakirələri — hamısı bir yerdə.</p>
+              </div>
+            </article>
+            <article class="feature-item">
+              <div class="feature-icon"><i data-lucide="users"></i></div>
+              <div>
+                <h3>Şəbəkəni genişləndir</h3>
+                <p>Ümumi hədəflər, bacarıqlar və maraqlar əsasında mütəxəssislər tap.</p>
+              </div>
+            </article>
+            <article class="feature-item">
+              <div class="feature-icon"><i data-lucide="messages-square"></i></div>
+              <div>
+                <h3>Birbaşa əməkdaşlıq</h3>
+                <p>Komanda yoldaşlarına mesaj göndər, fayllar paylaş, söhbəti təmiz saxla.</p>
+              </div>
+            </article>
+            <article class="feature-item">
+              <div class="feature-icon"><i data-lucide="badge-check"></i></div>
+              <div>
+                <h3>Peşəkar profil</h3>
+                <p>Layihələr, təcrübə, bacarıqlar və fəaliyyəti bir premium profildə nümayiş etdir.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Communities -->
+        <section class="landing-communities">
+          <div class="section-shell">
+            <div class="landing-comm-head">
+              <div>
+                <span class="eyebrow">İcmalar</span>
+                <h2>Öz dairəni tap, sürəti artır.</h2>
+                <p>Fokuslu peşəkar icmalara qoşul — biliklər paylaş, layihələr qur, yeni insanlarla tanış ol.</p>
+              </div>
+              <button class="button button-outline" type="button" data-route-button="communities">
+                Bütün icmalara bax <i data-lucide="arrow-right"></i>
+              </button>
+            </div>
+            <div class="community-strip">
+              <article class="community-tile">
+                <span>Startaplar</span>
+                <strong>Qurucular və ilk komandalar</strong>
+                <small>18.4k üzv</small>
+              </article>
+              <article class="community-tile">
+                <span>Süni İntellekt</span>
+                <strong>AI layihələri qurucuları</strong>
+                <small>22.1k üzv</small>
+              </article>
+              <article class="community-tile">
+                <span>Dizayn</span>
+                <strong>Məhsul dizayn liderləri</strong>
+                <small>9.7k üzv</small>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="demo-personas-section">
+          <div class="section-shell">
+            <div class="section-heading">
+              <span class="eyebrow"><i data-lucide="users"></i> İcma üzvləri</span>
+              <h2>Həqiqi üzv kimi Student Startup Community-ni kəşf et.</h2>
+              <p>Startap, texnologiya və dizayn istiqamətlərində çalışan üzvlərin profillərinə bax, bacarıqlarını və maraqlarını kəşf et.</p>
+            </div>
+            <div class="member-slider" aria-label="İcma üzvləri">
+              <div class="member-slider-track">
+              <article class="demo-persona-card" tabindex="0" role="button" data-member-profile="aylin">
+                <img src="https://i.pravatar.cc/120?img=47" alt="Aylin Mammadova" />
+                <div>
+                  <strong>Aylin Mammadova</strong>
+                  <small>UX/UI Designer</small>
+                </div>
+                <div class="skill-tags"><span>Figma</span><span>UX Research</span><span>Prototyping</span></div>
+                <span class="profile-link">Profilə bax <i data-lucide="arrow-right"></i></span>
+              </article>
+              <article class="demo-persona-card" tabindex="0" role="button" data-member-profile="elvin">
+                <img src="https://i.pravatar.cc/120?img=12" alt="Elvin Rzayev" />
+                <div>
+                  <strong>Elvin Rzayev</strong>
+                  <small>Backend Developer</small>
+                </div>
+                <div class="skill-tags"><span>Python</span><span>Django</span><span>PostgreSQL</span></div>
+                <span class="profile-link">Profilə bax <i data-lucide="arrow-right"></i></span>
+              </article>
+              <article class="demo-persona-card" tabindex="0" role="button" data-member-profile="mina">
+                <img src="https://i.pravatar.cc/120?img=5" alt="Mina Farhad" />
+                <div>
+                  <strong>Mina Farhad</strong>
+                  <small>Data Scientist</small>
+                </div>
+                <div class="skill-tags"><span>Python</span><span>TensorFlow</span><span>NLP</span></div>
+                <span class="profile-link">Profilə bax <i data-lucide="arrow-right"></i></span>
+              </article>
+              <article class="demo-persona-card" tabindex="0" role="button" data-member-profile="rauf">
+                <img src="https://i.pravatar.cc/120?img=15" alt="Rauf Hasan" />
+                <div>
+                  <strong>Rauf Hasan</strong>
+                  <small>Frontend Developer</small>
+                </div>
+                <div class="skill-tags"><span>React</span><span>TypeScript</span><span>Next.js</span></div>
+                <span class="profile-link">Profilə bax <i data-lucide="arrow-right"></i></span>
+              </article>
+              <article class="demo-persona-card" tabindex="0" role="button" data-member-profile="leyla">
+                <img src="https://i.pravatar.cc/120?img=9" alt="Leyla Karim" />
+                <div>
+                  <strong>Leyla Karim</strong>
+                  <small>Product Manager</small>
+                </div>
+                <div class="skill-tags"><span>Agile</span><span>Strategiya</span><span>Analitika</span></div>
+                <span class="profile-link">Profilə bax <i data-lucide="arrow-right"></i></span>
+              </article>
+              <article class="demo-persona-card" tabindex="0" role="button" data-member-profile="nihat">
+                <img src="https://i.pravatar.cc/120?img=60" alt="Nihat Abbasov" />
+                <div>
+                  <strong>Nihat Abbasov</strong>
+                  <small>DevOps Engineer</small>
+                </div>
+                <div class="skill-tags"><span>Kubernetes</span><span>Docker</span><span>AWS</span></div>
+                <span class="profile-link">Profilə bax <i data-lucide="arrow-right"></i></span>
+              </article>
+              <article class="demo-persona-card" data-member-profile="aylin" tabindex="-1" aria-hidden="true">
+                <img src="https://i.pravatar.cc/120?img=47" alt="" />
+                <div><strong>Aylin Mammadova</strong><small>UX/UI Designer</small></div>
+                <div class="skill-tags"><span>Figma</span><span>UX Research</span><span>Prototyping</span></div>
+                <span class="profile-link">Profilə bax <i data-lucide="arrow-right"></i></span>
+              </article>
+              <article class="demo-persona-card" data-member-profile="elvin" tabindex="-1" aria-hidden="true">
+                <img src="https://i.pravatar.cc/120?img=12" alt="" />
+                <div><strong>Elvin Rzayev</strong><small>Backend Developer</small></div>
+                <div class="skill-tags"><span>Python</span><span>Django</span><span>PostgreSQL</span></div>
+                <span class="profile-link">Profilə bax <i data-lucide="arrow-right"></i></span>
+              </article>
+              <article class="demo-persona-card" data-member-profile="mina" tabindex="-1" aria-hidden="true">
+                <img src="https://i.pravatar.cc/120?img=5" alt="" />
+                <div><strong>Mina Farhad</strong><small>Data Scientist</small></div>
+                <div class="skill-tags"><span>Python</span><span>TensorFlow</span><span>NLP</span></div>
+                <span class="profile-link">Profilə bax <i data-lucide="arrow-right"></i></span>
+              </article>
+              <article class="demo-persona-card" data-member-profile="rauf" tabindex="-1" aria-hidden="true">
+                <img src="https://i.pravatar.cc/120?img=15" alt="" />
+                <div><strong>Rauf Hasan</strong><small>Frontend Developer</small></div>
+                <div class="skill-tags"><span>React</span><span>TypeScript</span><span>Next.js</span></div>
+                <span class="profile-link">Profilə bax <i data-lucide="arrow-right"></i></span>
+              </article>
+              <article class="demo-persona-card" data-member-profile="leyla" tabindex="-1" aria-hidden="true">
+                <img src="https://i.pravatar.cc/120?img=9" alt="" />
+                <div><strong>Leyla Karim</strong><small>Product Manager</small></div>
+                <div class="skill-tags"><span>Agile</span><span>Strategiya</span><span>Analitika</span></div>
+                <span class="profile-link">Profilə bax <i data-lucide="arrow-right"></i></span>
+              </article>
+              <article class="demo-persona-card" data-member-profile="nihat" tabindex="-1" aria-hidden="true">
+                <img src="https://i.pravatar.cc/120?img=60" alt="" />
+                <div><strong>Nihat Abbasov</strong><small>DevOps Engineer</small></div>
+                <div class="skill-tags"><span>Kubernetes</span><span>Docker</span><span>AWS</span></div>
+                <span class="profile-link">Profilə bax <i data-lucide="arrow-right"></i></span>
+              </article>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="site-footer section-shell">
+          <span>Student Startup Community</span>
+          <a href="#landing">Haqqında</a>
+          <a href="#landing">Gizlilik</a>
+          <a href="#landing">Karyera</a>
+          <a href="#landing">Yardım</a>
+        </footer>
+      </section>
+
+      <section class="page app-page" id="feed" data-page="feed">
+        <div class="dashboard-grid">
+          <aside class="left-sidebar">
+            <article class="profile-mini card">
+              <div class="cover-soft"></div>
+              <img src="https://i.pravatar.cc/120?img=47" alt="Aylin profile photo" />
+              <h3>Aylin Mammadova</h3>
+              <p>Product Strategist · Baku</p>
+              <div class="completion">
+                <span>Profile completion</span>
+                <strong>82%</strong>
+                <div class="progress"><span style="width: 82%"></span></div>
+              </div>
+              <button class="button button-outline" type="button" data-route-button="profile">View profile</button>
+            </article>
+            <article class="shortcut-card card">
+              <button type="button"><i data-lucide="bookmark"></i> Saved posts</button>
+              <button type="button"><i data-lucide="users-round"></i> Communities</button>
+              <button type="button"><i data-lucide="calendar-days"></i> Events</button>
+            </article>
+          </aside>
+
+          <section class="feed-column">
+            <article class="composer card">
+              <div class="composer-row">
+                <img src="https://i.pravatar.cc/80?img=47" alt="Current user avatar" />
+                <button class="composer-input" type="button" data-open-modal>Start a professional update</button>
+              </div>
+              <div class="composer-actions">
+                <button type="button"><i data-lucide="image"></i> Image</button>
+                <button type="button"><i data-lucide="video"></i> Video</button>
+                <button type="button"><i data-lucide="chart-column"></i> Poll</button>
+                <button type="button"><i data-lucide="file-text"></i> Article</button>
+              </div>
+            </article>
+
+            <article class="post-card card">
+              <div class="post-header">
+                <img src="https://i.pravatar.cc/80?img=12" alt="Nihat avatar" />
+                <div>
+                  <strong>Nihat Abbasov</strong>
+                  <span>Engineering Lead at GreenStack · 2h</span>
+                </div>
+                <button class="icon-button" type="button" aria-label="Post menu"><i data-lucide="more-horizontal"></i></button>
+              </div>
+              <p>We are opening a backend guild for engineers interested in climate data tooling. Looking for mentors and two project leads.</p>
+              <div class="post-preview">
+                <span class="tag">Hiring</span>
+                <strong>Climate Data Platform Sprint</strong>
+                <small>Remote · Python · APIs · 6-week collaboration</small>
+              </div>
+              <div class="engagement"><span>284 reactions</span><span>42 comments</span></div>
+              <div class="post-actions">
+                <button type="button"><i data-lucide="thumbs-up"></i> Like</button>
+                <button type="button"><i data-lucide="message-circle"></i> Comment</button>
+                <button type="button"><i data-lucide="repeat-2"></i> Repost</button>
+                <button type="button"><i data-lucide="send"></i> Message</button>
+              </div>
+            </article>
+
+            <article class="post-card card">
+              <div class="post-header">
+                <img src="https://i.pravatar.cc/80?img=32" alt="Leyla avatar" />
+                <div>
+                  <strong>Leyla Karim</strong>
+                  <span>Product Designer · Design Systems · 5h</span>
+                </div>
+                <button class="icon-button" type="button" aria-label="Post menu"><i data-lucide="more-horizontal"></i></button>
+              </div>
+              <p>Shared a case study on how our team redesigned onboarding for trust. The biggest lift came from reducing decisions, not adding screens.</p>
+              <div class="image-card">
+                <img src="https://images.unsplash.com/photo-1551434678-e076c223a692?auto=format&fit=crop&w=1200&q=80" alt="Team reviewing product work" />
+              </div>
+              <div class="engagement"><span>517 reactions</span><span>89 comments</span></div>
+              <div class="post-actions">
+                <button type="button"><i data-lucide="thumbs-up"></i> Like</button>
+                <button type="button"><i data-lucide="message-circle"></i> Comment</button>
+                <button type="button"><i data-lucide="repeat-2"></i> Repost</button>
+                <button type="button"><i data-lucide="send"></i> Message</button>
+              </div>
+            </article>
+          </section>
+
+          <aside class="right-sidebar">
+            <article class="card side-panel">
+              <h3>Trending topics</h3>
+              <a href="#">#founder-market-fit <span>2.1k posts</span></a>
+              <a href="#">#ai-products <span>1.7k posts</span></a>
+              <a href="#">#remote-teams <span>932 posts</span></a>
+            </article>
+            <article class="card side-panel">
+              <h3>Suggested connections</h3>
+              <div class="person-row">
+                <img src="https://i.pravatar.cc/80?img=5" alt="Sara avatar" />
+                <div><strong>Sara Ali</strong><span>Growth Lead</span></div>
+                <button class="button button-outline" type="button">Connect</button>
+              </div>
+              <div class="person-row">
+                <img src="https://i.pravatar.cc/80?img=21" alt="Kamran avatar" />
+                <div><strong>Kamran Vali</strong><span>AI Engineer</span></div>
+                <button class="button button-outline" type="button">Connect</button>
+              </div>
+            </article>
+            <article class="card side-panel">
+              <h3>Upcoming events</h3>
+              <div class="event-row"><strong>Startup hiring salon</strong><span>Thu · 18:00</span></div>
+              <div class="event-row"><strong>AI demo evening</strong><span>Sat · 12:30</span></div>
+            </article>
+          </aside>
+        </div>
+      </section>
+
+      <section class="page app-page" id="profile" data-page="profile">
+        <div class="profile-layout">
+          <article class="profile-hero card">
+            <div class="profile-cover"></div>
+            <div class="profile-main">
+              <img class="profile-avatar" src="https://i.pravatar.cc/180?img=47" alt="Aylin profile photo" />
+              <div>
+                <h1>Aylin Mammadova</h1>
+                <p>Product Strategist helping early-stage teams turn community insight into focused product growth.</p>
+                <span><i data-lucide="map-pin"></i> Baku, Azerbaijan · 2,418 followers · 42 mutual connections</span>
+              </div>
+              <div class="profile-actions">
+                <button class="button button-primary" type="button"><i data-lucide="user-plus"></i> Connect</button>
+                <button class="button button-outline" type="button"><i data-lucide="message-square"></i> Message</button>
+                <button class="button button-ghost" type="button">Follow</button>
+              </div>
+            </div>
+          </article>
+
+          <div class="tab-bar card">
+            <button class="tab-active" type="button">About</button>
+            <button type="button">Experience</button>
+            <button type="button">Skills</button>
+            <button type="button">Activity</button>
+            <button type="button">Projects</button>
+          </div>
+
+          <div class="profile-content">
+            <section class="card profile-section">
+              <h2>About</h2>
+              <p>Community-led product strategist with 8 years across B2B SaaS, marketplaces, and professional networks. I help teams validate markets, build focused roadmaps, and design high-trust collaboration loops.</p>
+            </section>
+            <section class="card profile-section">
+              <h2>Experience</h2>
+              <div class="experience-card">
+                <i data-lucide="building-2"></i>
+                <div><strong>Senior Product Strategist · Orbit Labs</strong><span>2022 - Present · Remote</span><p>Led opportunity discovery and community growth systems for founder and operator audiences.</p></div>
+              </div>
+              <div class="experience-card">
+                <i data-lucide="rocket"></i>
+                <div><strong>Product Lead · MentorMesh</strong><span>2019 - 2022 · Baku</span><p>Launched mentor matching, profile reputation, and event discovery features.</p></div>
+              </div>
+            </section>
+            <section class="card profile-section">
+              <h2>Skills</h2>
+              <div class="pill-cloud">
+                <span>Product Strategy</span><span>Community Growth</span><span>Discovery</span><span>B2B SaaS</span><span>Research</span><span>Roadmapping</span>
+              </div>
+            </section>
+            <section class="card profile-section">
+              <h2>Projects</h2>
+              <div class="project-grid">
+                <article><strong>Founder Match Sprint</strong><p>Matching operators by goals, availability, and complementary skills.</p></article>
+                <article><strong>Trust Profile Score</strong><p>A profile completion system that lifted outbound response rates.</p></article>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="page app-page" id="network" data-page="network">
+        <div class="content-shell">
+          <div class="page-heading">
+            <span class="eyebrow">Network</span>
+            <h1>Kateqoriya, bacarıq və səviyyəyə görə üzvləri tap.</h1>
+          </div>
+          <div class="filter-row card">
+            <label><i data-lucide="search"></i><input type="search" placeholder="Search professionals" /></label>
+            <select><option>Kateqoriya</option><option>Technology</option><option>Design</option><option>Product</option><option>Growth</option></select>
+            <select><option>Səviyyə</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+            <select><option>Bacarıq</option><option>Python</option><option>React</option><option>Figma</option><option>AI</option><option>Growth</option></select>
+            <select><option>Uyğunluq</option><option>Open to collaborate</option><option>Looking for team</option></select>
+          </div>
+          <div class="people-grid">
+            <article class="person-card card">
+              <img src="https://i.pravatar.cc/160?img=15" alt="Professional avatar" />
+              <h3>Elvin Rzayev</h3>
+              <p>AI Product Engineer</p>
+              <span>Mutual: Applied AI, Startups</span>
+              <div class="pill-cloud"><span>Python</span><span>LLM Apps</span></div>
+              <button class="button button-primary" type="button">Connect</button>
+            </article>
+            <article class="person-card card">
+              <img src="https://i.pravatar.cc/160?img=23" alt="Professional avatar" />
+              <h3>Mina Farhad</h3>
+              <p>Marketing Strategist</p>
+              <span>Mutual: Growth, SaaS</span>
+              <div class="pill-cloud"><span>Brand</span><span>Demand Gen</span></div>
+              <button class="button button-primary" type="button">Connect</button>
+            </article>
+            <article class="person-card card">
+              <img src="https://i.pravatar.cc/160?img=35" alt="Professional avatar" />
+              <h3>Rauf Hasan</h3>
+              <p>Backend Engineer</p>
+              <span>Mutual: Engineering, Remote Teams</span>
+              <div class="pill-cloud"><span>Go</span><span>APIs</span></div>
+              <button class="button button-primary" type="button">Connect</button>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="page app-page" id="communities" data-page="communities">
+        <div class="content-shell">
+          <div class="page-heading">
+            <span class="eyebrow">Find Community</span>
+            <h1>Şəkilli icmalar, qısa məlumat və fokuslu axtarış.</h1>
+          </div>
+          <div class="filter-row card community-filter-row">
+            <label><i data-lucide="search"></i><input type="search" placeholder="Find community" /></label>
+            <select><option>Kateqoriya</option><option>Startups</option><option>AI</option><option>Design</option><option>Marketing</option><option>Engineering</option><option>Students</option></select>
+            <select><option>Aktivlik</option><option>Active</option><option>New</option><option>Popular</option></select>
+          </div>
+          <div class="community-grid">
+            <article class="community-card card"><span>Startups</span><h3>Early Teams</h3><p>Founder stories, hiring loops, launch feedback.</p><button class="button button-primary">Join</button></article>
+            <article class="community-card card"><span>AI</span><h3>Applied AI</h3><p>Builders shipping practical AI products and workflows.</p><button class="button button-primary">Join</button></article>
+            <article class="community-card card"><span>Design</span><h3>Design Systems</h3><p>Patterns, research, product craft, and critiques.</p><button class="button button-primary">Join</button></article>
+            <article class="community-card card"><span>Marketing</span><h3>Growth Operators</h3><p>Acquisition, positioning, lifecycle, and community-led growth.</p><button class="button button-primary">Join</button></article>
+            <article class="community-card card"><span>Engineering</span><h3>Platform Builders</h3><p>Architecture, reliability, APIs, and engineering leadership.</p><button class="button button-primary">Join</button></article>
+            <article class="community-card card"><span>Students</span><h3>Career Launch</h3><p>Mentorship, internships, portfolios, and first roles.</p><button class="button button-primary">Join</button></article>
+          </div>
+          <section class="card discussion-panel">
+            <h2>Featured discussions</h2>
+            <article><strong>How do you validate a marketplace before building?</strong><span>142 replies · Startups</span></article>
+            <article><strong>What makes a junior portfolio trustworthy?</strong><span>87 replies · Students</span></article>
+          </section>
+        </div>
+      </section>
+
+      <section class="page app-page" id="messages" data-page="messages">
+        <div class="messaging-shell card">
+          <aside class="conversation-list">
+            <h2>Messages</h2>
+            <div class="chat-item chat-active">
+              <img src="https://i.pravatar.cc/80?img=15" alt="Elvin avatar" />
+              <div><strong>Elvin Rzayev</strong><span>Online · AI sprint planning</span></div>
+            </div>
+            <div class="chat-item">
+              <img src="https://i.pravatar.cc/80?img=23" alt="Mina avatar" />
+              <div><strong>Mina Farhad</strong><span>Shared a campaign brief</span></div>
+            </div>
+            <div class="chat-item">
+              <img src="https://i.pravatar.cc/80?img=35" alt="Rauf avatar" />
+              <div><strong>Rauf Hasan</strong><span>Can join on Friday</span></div>
+            </div>
+          </aside>
+          <section class="chat-panel">
+            <div class="chat-header">
+              <div><strong>Elvin Rzayev</strong><span><i></i> Online now</span></div>
+              <button class="icon-button" type="button"><i data-lucide="phone"></i></button>
+            </div>
+            <div class="chat-body">
+              <div class="bubble bubble-in">I reviewed the teammate matching flow. The skill overlap filter is strong.</div>
+              <div class="bubble bubble-out">Great. I will send the shortlist and agenda before the sprint kickoff.</div>
+              <div class="bubble bubble-in">Perfect. Also adding two engineers from the Applied AI community.</div>
+            </div>
+            <div class="chat-compose">
+              <button class="icon-button" type="button"><i data-lucide="paperclip"></i></button>
+              <input type="text" placeholder="Write a professional message" />
+              <button class="icon-button" type="button"><i data-lucide="smile"></i></button>
+              <button class="button button-primary" type="button"><i data-lucide="send"></i> Send</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="page app-page" id="jobs" data-page="jobs">
+        <div class="jobs-layout">
+          <aside class="card job-filters">
+            <h2>Filters</h2>
+            <label><span>Axtarış</span><input type="search" placeholder="Frontend, AI, co-founder" /></label>
+            <label><span>Məkan</span><select><option>Remote</option><option>Baku</option><option>Hybrid</option></select></label>
+            <label><span>Komanda tipi</span><select><option>Project</option><option>Co-founder</option><option>Startup team</option><option>Full-time</option></select></label>
+            <button class="button button-primary" type="button">Apply filters</button>
+          </aside>
+          <section class="job-results">
+            <div class="page-heading">
+              <span class="eyebrow">Find Team</span>
+              <h1>Komanda, layihə və co-founder imkanlarını rahat tap.</h1>
+            </div>
+            <article class="job-card card">
+              <div><span class="tag">Featured</span><h3>Senior Product Designer</h3><p>Northstar Labs · Remote · Full-time</p></div>
+              <div class="pill-cloud"><span>Design Systems</span><span>Research</span><span>SaaS</span></div>
+              <div class="job-actions"><button class="button button-primary">Easy apply</button><button class="button button-outline"><i data-lucide="bookmark"></i> Save</button></div>
+            </article>
+            <article class="job-card card">
+              <div><span class="tag">Project</span><h3>AI Workflow Engineer</h3><p>GreenStack · Baku or Remote · 8 weeks</p></div>
+              <div class="pill-cloud"><span>Python</span><span>LLM</span><span>APIs</span></div>
+              <div class="job-actions"><button class="button button-primary">Easy apply</button><button class="button button-outline"><i data-lucide="bookmark"></i> Save</button></div>
+            </article>
+            <article class="job-card card">
+              <div><span class="tag">Team</span><h3>Growth Co-founder</h3><p>MentorMesh · Hybrid · Equity</p></div>
+              <div class="pill-cloud"><span>Growth</span><span>Community</span><span>B2B</span></div>
+              <div class="job-actions"><button class="button button-primary">Easy apply</button><button class="button button-outline"><i data-lucide="bookmark"></i> Save</button></div>
+            </article>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <dialog class="post-modal" data-post-modal>
+      <form method="dialog">
+        <div class="modal-header">
+          <h2>Create post</h2>
+          <button class="icon-button" type="button" aria-label="Close modal" data-close-modal><i data-lucide="x"></i></button>
+        </div>
+        <textarea placeholder="Share an update, opportunity, or thoughtful question..."></textarea>
+        <div class="modal-actions">
+          <button class="button button-outline" type="button"><i data-lucide="image"></i> Add media</button>
+          <button class="button button-primary" value="default">Publish</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

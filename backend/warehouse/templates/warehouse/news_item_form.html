@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">{{ page_title }}</h2>
+  <a class="btn-outline" href="{{ back_url }}">Geri</a>
+</div>
+
+<div class="card">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <div style="display:grid; grid-template-columns: repeat(2, minmax(280px, 1fr)); gap: 12px;">
+      <div>
+        <label for="{{ form.title.id_for_label }}">Başlıq</label>
+        {{ form.title }}
+      </div>
+      <div>
+        <label for="{{ form.category.id_for_label }}">Kateqoriya</label>
+        {{ form.category }}
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label for="{{ form.category_name.id_for_label }}">Yeni kateqoriya</label>
+        {{ form.category_name }}
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label for="{{ form.summary.id_for_label }}">Qısa mətn</label>
+        {{ form.summary }}
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label for="{{ form.content.id_for_label }}">Məzmun</label>
+        {{ form.content }}
+      </div>
+      <div>
+        <label for="{{ form.side.id_for_label }}">Yerləşim (side)</label>
+        {{ form.side }}
+      </div>
+      <div>
+        <label for="{{ form.priority.id_for_label }}">Prioritet</label>
+        {{ form.priority }}
+      </div>
+      {% if item_type == 'event' %}
+      <div>
+        <label for="{{ form.event_date.id_for_label }}">Tədbir tarixi</label>
+        {{ form.event_date }}
+      </div>
+      <div>
+        <label for="{{ form.event_location.id_for_label }}">Məkan</label>
+        {{ form.event_location }}
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label for="{{ form.event_status.id_for_label }}">Tədbir statusu</label>
+        {{ form.event_status }}
+      </div>
+      {% endif %}
+      <div>
+        <label for="{{ form.cover.id_for_label }}">Şəkil</label>
+        {{ form.cover }}
+      </div>
+      <div>
+        <label for="{{ form.is_published.id_for_label }}">Yayımla</label>
+        {{ form.is_published }}
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label for="{{ form.seo_title.id_for_label }}">SEO başlıq</label>
+        {{ form.seo_title }}
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label for="{{ form.seo_description.id_for_label }}">SEO təsvir</label>
+        {{ form.seo_description }}
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label for="{{ form.seo_keywords.id_for_label }}">SEO açar sözlər</label>
+        {{ form.seo_keywords }}
+      </div>
+    </div>
+
+    {% if form.errors %}
+      <div class="error" style="margin-top:12px;">
+        {{ form.errors }}
+      </div>
+    {% endif %}
+
+    <div style="margin-top:14px;">
+      <button class="btn" type="submit">Yadda saxla</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

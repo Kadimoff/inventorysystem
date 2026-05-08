@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}Çıxarış - İnventar{% endblock %}
+{% block extra_head %}
+<style>
+  .extract-title {
+    text-align: center;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 24px;
+    margin: 0;
+  }
+  .extract-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .extract-table th {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 16px;
+    line-height: 1.25;
+    letter-spacing: 0.2px;
+    color: #1f2937;
+    vertical-align: middle;
+    white-space: normal;
+  }
+  .extract-table td {
+    font-size: 15px;
+    line-height: 1.35;
+    vertical-align: middle;
+  }
+  .extract-table th:nth-child(1),
+  .extract-table td:nth-child(1) { width: 52px; text-align: center; }
+  .extract-table th:nth-child(2),
+  .extract-table td:nth-child(2) { width: 280px; text-align: left; }
+  .extract-table th:nth-child(n+3),
+  .extract-table td:nth-child(n+3) { text-align: center; }
+  .extract-table tfoot th {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 16px;
+  }
+  .sign-row {
+    margin-top: 34px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+  }
+  .sign-left {
+    font-weight: 600;
+  }
+  .sign-right {
+    min-width: 260px;
+    text-align: right;
+    letter-spacing: 1px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="extract-title">{{ report_title }}</h2>
+  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <form method="get" action="/extract/export/" style="display:flex; gap:8px; align-items:center;">
+      <select name="format" required style="max-width:180px;">
+        <option value="">Format seçin</option>
+        <option value="pdf">PDF</option>
+        <option value="xlsx">Excel (.xlsx)</option>
+      </select>
+      <button class="btn-outline" type="submit">Export et</button>
+    </form>
+    <a class="btn-outline" href="/extract/export/?format=pdf">Sürətli PDF</a>
+    <a class="btn-outline" href="/extract/export/?format=xlsx">Sürətli Excel</a>
+  </div>
+</div>
+
+{% if status == 'export_invalid' %}
+  <div class="card" style="margin-bottom:12px;">Export formatı düzgün seçilməyib.</div>
+{% endif %}
+
+<div class="card" style="margin-bottom:12px;">
+  <div class="muted">Sənəd tarixi: {{ report_date|date:"Y-m-d H:i" }}</div>
+  <div class="muted">Məhsul sayı: {{ product_count }}</div>
+  <div class="muted">Yekun = Ümumi əsas stok (əvvəldən olan) × qiymət.</div>
+</div>
+
+<div class="card">
+  <table class="extract-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Məhsul</th>
+        <th>Təhvil alınıb<br/>(ilkin stok)</th>
+        <th>İstifadədə<br/>(komanda/tələbə)</th>
+        <th>Əldə var</th>
+        <th>Defekt</th>
+        <th>Qiymət</th>
+        <th>Yekun cəm</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td>{{ row.product.name }}</td>
+        <td>{{ row.received|floatformat:"-3" }}</td>
+        <td>{{ row.in_use|floatformat:"-3" }}</td>
+        <td>{{ row.on_hand|floatformat:"-3" }}</td>
+        <td>{{ row.defect_qty|floatformat:"-3" }}</td>
+        <td>{{ row.unit_price|floatformat:"2" }} ₼</td>
+        <td>{{ row.total_value|floatformat:"2" }} ₼</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8">Məlumat yoxdur.</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th colspan="2">YEKUN</th>
+        <th>{{ totals.received|floatformat:"-3" }}</th>
+        <th>{{ totals.in_use|floatformat:"-3" }}</th>
+        <th>{{ totals.on_hand|floatformat:"-3" }}</th>
+        <th>{{ totals.defect_qty|floatformat:"-3" }}</th>
+        <th>-</th>
+        <th>{{ totals.value|floatformat:"2" }} ₼</th>
+      </tr>
+      <tr>
+        <th colspan="7" style="text-align:right;">Defektlərin ümumi cəmi qiyməti</th>
+        <th>{{ totals.defect_value|floatformat:"2" }} ₼</th>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+
+<div class="sign-row">
+  <div class="sign-left">Şöbə müdiri: Əhməd Əhmədli</div>
+  <div class="sign-right">İmza: _______________</div>
+</div>
+{% endblock %}

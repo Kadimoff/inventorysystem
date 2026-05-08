@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if mode == 'create' %}Yeni Məhsul{% else %}Məhsul Düzəlişi{% endif %}{% endblock %}
+{% block extra_head %}
+<style>
+  .image-upload-card {
+    border: 1px dashed #cfe0fb;
+    border-radius: 14px;
+    padding: 12px;
+    background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  }
+  .image-upload-preview {
+    width: 100%;
+    max-width: 220px;
+    height: 140px;
+    border-radius: 12px;
+    border: 1px solid #dbe7fb;
+    background: #eef4ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .image-upload-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .image-upload-card input[type="file"] {
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid #c7d9f1;
+    background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  }
+  .image-upload-card input[type="file"]::file-selector-button {
+    border: 0;
+    border-radius: 10px;
+    padding: 7px 12px;
+    margin-right: 10px;
+    background: linear-gradient(120deg, #0f7ea0, #1a6f5b);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .image-upload-card input[type="file"]::file-selector-button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px rgba(26, 111, 91, 0.2);
+  }
+  .defect-inline-card {
+    margin-top: 16px;
+    border: 1px solid #f6d0d0;
+    border-radius: 14px;
+    padding: 14px;
+    background: linear-gradient(180deg, #fff6f6 0%, #ffffff 100%);
+  }
+  .defect-inline-actions {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">{% if mode == 'create' %}Yeni Məhsul{% else %}Məhsul Düzəlişi{% endif %}</h2>
+  <a class="btn-outline" href="/products/">Geri</a>
+</div>
+
+<div class="card">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="grid">
+      <div>
+        <label>Məhsul nömrəsi (SKU)</label><br/>
+        {{ form.sku }}
+      </div>
+      <div>
+        <label>Adı</label><br/>
+        {{ form.name }}
+      </div>
+      <div>
+        <label>Kateqoriya</label><br/>
+        {{ form.category_name }}
+      </div>
+      <div>
+        <label>Ölçü vahidi</label><br/>
+        {{ form.unit }}
+      </div>
+      <div>
+        <label>Qiymət</label><br/>
+        {{ form.price }}
+      </div>
+      <div>
+        <label>Minimum stok</label><br/>
+        {{ form.min_stock }}
+      </div>
+      <div>
+        <label>Şəkil</label><br/>
+        <div class="image-upload-card">
+          <div class="image-upload-preview">
+            {% if product and product.image %}
+              <img src="{{ product.image.url }}" alt="Məhsul" />
+            {% else %}
+              <span class="muted">Şəkil önizləmə</span>
+            {% endif %}
+          </div>
+          {{ form.image }}
+          <div class="muted" id="image-upload-hint" style="margin-top:8px;">PNG/JPG formatı tövsiyə olunur.</div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <label>Məhsulun təsviri</label><br/>
+      {{ form.description }}
+    </div>
+    <div style="margin-top:12px;">
+      <label>{{ form.is_active.label }}</label>
+      {{ form.is_active }}
+    </div>
+
+    {% if roles.is_admin or roles.is_operator %}{% if mode == 'edit' and product %}
+    <div class="defect-inline-card">
+      <h3>Defekt et</h3>
+      <div class="grid">
+        <div>
+          <label>Defekt miqdarı</label><br/>
+          <input id="edit-defect-qty" type="number" min="1" step="1" placeholder="Miqdar" />
+        </div>
+        <div>
+          <label>Qeyd (opsional)</label><br/>
+          <input id="edit-defect-note" type="text" placeholder="Məs: Qırıq, nasaz..." />
+        </div>
+      </div>
+      <div class="defect-inline-actions">
+        <button class="btn-outline danger" type="button" id="edit-defect-btn">Defekt et</button>
+        <span class="muted" id="edit-defect-status"></span>
+      </div>
+    </div>
+    {% endif %}{% endif %}
+
+    <div class="card" style="margin-top:16px; background:#faf8f4;">
+      <h3>Stok (opsional)</h3>
+      <div class="grid">
+        <div>
+          <label>Anbar</label><br/>
+          {{ form.location }}
+        </div>
+        <div>
+          <label>Miqdar</label><br/>
+          {{ form.quantity }}
+        </div>
+      </div>
+      <div class="muted" style="margin-top:8px;">Stok daxil etsəniz, movement history yazılacaq.</div>
+    </div>
+
+    <div style="margin-top:16px; display:flex; gap:10px;">
+      <button class="btn" type="submit">Yadda saxla</button>
+      <a class="btn-outline" href="/products/">Ləğv et</a>
+    </div>
+  </form>
+</div>
+{% if roles.is_admin or roles.is_operator %}{% if mode == 'edit' and product %}
+<script>
+  const editDefectBtn = document.getElementById('edit-defect-btn');
+  const editDefectQty = document.getElementById('edit-defect-qty');
+  const editDefectNote = document.getElementById('edit-defect-note');
+  const editDefectStatus = document.getElementById('edit-defect-status');
+  const defectUnit = '{{ product.unit|default:""|lower }}';
+  const meterUnits = ['m', 'metr', 'meter', 'metre'];
+  if (editDefectQty && meterUnits.includes(defectUnit)) {
+    editDefectQty.step = '0.001';
+    editDefectQty.min = '0.001';
+  }
+  if (editDefectBtn && editDefectQty) {
+    editDefectBtn.addEventListener('click', async () => {
+      const qty = String(editDefectQty.value || '').trim();
+      if (!qty || Number(qty) <= 0) {
+        editDefectStatus.textContent = 'Miqdar daxil edin.';
+        window.showToast?.('Defekt miqdarı daxil edin.', 'warn');
+        return;
+      }
+      editDefectStatus.textContent = 'Qeyd olunur...';
+      const fd = new FormData();
+      fd.append('id', '{{ product.id }}');
+      fd.append('defect_quantity', qty);
+      if ((editDefectNote?.value || '').trim()) fd.append('note', editDefectNote.value.trim());
+      const csrf = document.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
+      const resp = await fetch('/products/mark-defect/', {
+        method: 'POST',
+        body: fd,
+        headers: { 'X-CSRFToken': csrf },
+        credentials: 'same-origin',
+      });
+      const data = await resp.json();
+      if (!data.ok) {
+        editDefectStatus.textContent = data.error || 'Xəta';
+        window.showToast?.(data.error || 'Xəta', 'error');
+        return;
+      }
+      editDefectStatus.textContent = `Defekt qeyd olundu. Qalıq: ${data.quantity}`;
+      window.showToast?.('Defekt qeyd edildi', 'ok');
+      editDefectQty.value = '';
+      if (editDefectNote) editDefectNote.value = '';
+    });
+  }
+</script>
+{% endif %}{% endif %}
+{% endblock %}

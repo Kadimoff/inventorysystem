@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% load money %}
+
+{% block title %}{{ team.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .team-hero {
+    border-radius: 18px;
+    padding: 20px 22px;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #ffffff 0%, #f7faf9 100%);
+    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.06);
+    border-top: 5px solid var(--team-color, #1a6f5b);
+  }
+  .team-hero h2 {
+    margin: 0 0 6px;
+    font-family: "Space Grotesk", sans-serif;
+  }
+  .team-meta {
+    color: var(--muted-strong);
+    font-size: 13px;
+  }
+  .team-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .summary-card {
+    border-radius: 14px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    background: #ffffff;
+  }
+  .summary-card span {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .summary-card strong {
+    font-size: 20px;
+    font-family: "Space Grotesk", sans-serif;
+  }
+  .score-bar {
+    margin-top: 8px;
+    height: 6px;
+    border-radius: 999px;
+    background: #eef2f6;
+    overflow: hidden;
+  }
+  .score-bar::after {
+    content: "";
+    display: block;
+    height: 100%;
+    width: calc(var(--score, 0) * 1%);
+    background: var(--score-color, #22c55e);
+    border-radius: 999px;
+  }
+  .score-grid {
+    margin-top: 8px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .score-cell {
+    height: 10px;
+    border-radius: 8px;
+    background: #eef2f6;
+    border: 1px solid #e2e8f0;
+  }
+  .score-cell.filled {
+    background: var(--score-color, #22c55e);
+    border-color: transparent;
+  }
+  .section {
+    margin-top: 16px;
+  }
+  .section h3 {
+    margin: 0 0 10px;
+  }
+  .table-compact th,
+  .table-compact td {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="team-hero" style="--team-color: {{ team_color }};">
+  <h2>{{ team.name }}</h2>
+  <div class="team-meta">{{ team.description|default:"-" }}</div>
+  {% if team.startup_names %}
+    <div class="team-meta">Startup: {{ team.startup_names }}</div>
+  {% endif %}
+  <div class="team-meta">Kateqoriya: {{ team.category.name|default:"-" }} · Status: {% if team.is_active %}Aktiv{% else %}Passiv{% endif %}</div>
+  <div class="team-summary">
+    <div class="summary-card">
+      <span>Məhsul sayı (istifadədə)</span>
+      <strong title="{{ total_qty|qty_full }}">{{ total_qty|qty_compact }}</strong>
+    </div>
+    <div class="summary-card">
+      <span>Ümumi dəyər</span>
+      <strong title="{{ total_value|azn_full }}">{{ total_value|azn_compact }}</strong>
+    </div>
+    <div class="summary-card">
+      <span>Aktiv təhvil sayı</span>
+      <strong>{{ active_assignment_count }}</strong>
+    </div>
+    <div class="summary-card">
+      <span>Komanda skoru</span>
+      <strong style="color: {{ idea_score_color }};">{{ idea_score }}%</strong>
+      <div class="score-grid" style="--score-color: {{ idea_score_color }};">
+        <span class="score-cell {% if idea_score >= 25 %}filled{% endif %}"></span>
+        <span class="score-cell {% if idea_score >= 50 %}filled{% endif %}"></span>
+        <span class="score-cell {% if idea_score >= 75 %}filled{% endif %}"></span>
+        <span class="score-cell {% if idea_score >= 100 %}filled{% endif %}"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section card">
+  <h3>Komandadakı məhsullar</h3>
+  <table class="table-compact">
+    <thead>
+      <tr>
+        <th>Məhsul</th>
+        <th>SKU</th>
+        <th>Lokasiya</th>
+        <th>Status</th>
+        <th>Miqdar</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in product_rows %}
+      <tr>
+        <td>{{ row.product_name }}</td>
+        <td>{{ row.sku|default:"-" }}</td>
+        <td>{{ row.location__name|default:"-" }}</td>
+        <td>{{ row.status }}</td>
+        <td>{{ row.total }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">Məlumat yoxdur.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="section card">
+  <h3>Tələbələr</h3>
+  <table class="table-compact">
+    <thead>
+      <tr>
+        <th>Ad Soyad</th>
+        <th>Email</th>
+        <th>Telefon</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for student in students %}
+      <tr>
+        <td>{{ student.full_name }}</td>
+        <td>{{ student.email|default:"-" }}</td>
+        <td>{{ student.phone|default:"-" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3">Tələbə yoxdur.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="section card">
+  <h3>Layihələr</h3>
+  <table class="table-compact">
+    <thead>
+      <tr>
+        <th>Layihə</th>
+        <th>Status</th>
+        <th>Tarix</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for idea in ideas %}
+      <tr>
+        <td>{{ idea.title }}</td>
+        <td>{{ idea.get_status_display }}</td>
+        <td>{{ idea.created_at|date:"Y-m-d" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3">Layihə yoxdur.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Tələbə{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">{% if mode == 'create' %}Yeni Tələbə{% else %}Tələbə Düzəlişi{% endif %}</h2>
+  <a class="btn-outline" href="/students/">Geri</a>
+</div>
+
+<div class="card">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="grid">
+      <div>
+        {{ form.full_name.label_tag }}<br/>
+        {{ form.full_name }}
+      </div>
+      <div>
+        {{ form.email.label_tag }}<br/>
+        {{ form.email }}
+      </div>
+      <div>
+        {{ form.phone.label_tag }}<br/>
+        {{ form.phone }}
+      </div>
+      <div>
+        {{ form.faculty.label_tag }}<br/>
+        {{ form.faculty }}
+      </div>
+      <div>
+        {{ form.team.label_tag }}<br/>
+        {{ form.team }}
+      </div>
+      <div>
+        {{ form.roles.label_tag }}<br/>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <div style="flex:1; min-width:220px;">
+            {{ form.roles }}
+          </div>
+          {% if roles.is_admin %}
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="text" id="role-new-name" placeholder="Yeni rol" style="width:160px;" />
+            <button class="btn-icon" type="button" id="role-add-btn">+</button>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      <div>
+        {{ form.photo.label_tag }}<br/>
+        {{ form.photo }}
+        {% if student and student.photo %}
+          <div style="margin-top:8px;">
+            <img src="{{ student.photo.url }}" alt="{{ student.full_name }}" style="width:64px; height:64px; border-radius:50%; object-fit:cover;" />
+          </div>
+        {% endif %}
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      {{ form.notes.label_tag }}<br/>
+      {{ form.notes }}
+    </div>
+    <div style="margin-top:12px;">
+      {{ form.is_active.label_tag }}
+      {{ form.is_active }}
+    </div>
+    <div class="card" style="margin-top:16px; background:#faf8f4;">
+      <h3>Bacarıqlar</h3>
+      <div style="margin-bottom:12px;">
+        {{ form.skills_text.label_tag }}<br/>
+        {{ form.skills_text }}
+      </div>
+      <div style="margin-bottom:12px;">
+        {{ form.skill_level.label_tag }}<br/>
+        {{ form.skill_level }}
+      </div>
+    </div>
+    <div style="margin-top:16px; display:flex; gap:10px;">
+      <button class="btn" type="submit">Yadda saxla</button>
+      <a class="btn-outline" href="/students/">Ləğv et</a>
+    </div>
+  </form>
+</div>
+
+{% if roles.is_admin %}
+<script>
+  (function () {
+    const btn = document.getElementById('role-add-btn');
+    const input = document.getElementById('role-new-name');
+    const select = document.getElementById('id_roles');
+    const csrf = document.querySelector('input[name=csrfmiddlewaretoken]')?.value || '';
+    if (!btn || !input || !select) return;
+
+    const findExistingOption = (name) => {
+      const lowered = name.trim().toLowerCase();
+      return Array.from(select.options).find(opt => (opt.textContent || '').trim().toLowerCase() === lowered);
+    };
+
+    const addRole = async () => {
+      const name = (input.value || '').trim();
+      if (!name) {
+        window.showToast?.('Rol adı boş ola bilməz.', 'warn');
+        return;
+      }
+      const existing = findExistingOption(name);
+      if (existing) {
+        input.value = '';
+        window.showToast?.('Rol artıq mövcuddur. Seçim üçün siyahıdadır.', 'ok');
+        return;
+      }
+      const fd = new FormData();
+      fd.append('action', 'add_role');
+      fd.append('role_name', name);
+      const resp = await fetch('/students/', {
+        method: 'POST',
+        body: fd,
+        headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin',
+      });
+      if (!resp.ok) {
+        window.showToast?.('Rol əlavə edilə bilmədi.', 'error');
+        return;
+      }
+      const data = await resp.json();
+      if (!data.ok) {
+        window.showToast?.(data.error || 'Rol əlavə edilə bilmədi.', 'error');
+        return;
+      }
+      const opt = document.createElement('option');
+      opt.value = data.id;
+      opt.textContent = data.name;
+      select.appendChild(opt);
+      input.value = '';
+      window.showToast?.('Rol əlavə olundu.', 'ok');
+    };
+
+    btn.addEventListener('click', addRole);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addRole();
+      }
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

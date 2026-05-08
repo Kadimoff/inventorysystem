@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Məhsul Sil{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h3>Məhsulu silmək istəyirsiniz?</h3>
+  <p><strong>{{ product.name }}</strong> ({{ product.sku }}) silinəcək.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="error" style="margin-bottom:12px;">Formda səhv var. Zəhmət olmasa düzəldin.</div>
+    {% endif %}
+    <div style="margin-bottom:12px;">
+      {{ form.reason.label_tag }}<br/>
+      {{ form.reason }}
+    </div>
+    <div style="margin-bottom:12px;">
+      {{ form.team.label_tag }}<br/>
+      {{ form.team }}
+    </div>
+    <div style="margin-bottom:12px;">
+      {{ form.note.label_tag }}<br/>
+      {{ form.note }}
+    </div>
+    <button class="btn" type="submit">Bəli, sil</button>
+    <a class="btn-outline" href="/products/">Ləğv et</a>
+  </form>
+</div>
+{% endblock %}

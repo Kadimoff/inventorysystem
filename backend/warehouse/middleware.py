@@ -1,0 +1,66 @@
+import logging
+
+from django.http import HttpResponseForbidden
+from django.utils.deprecation import MiddlewareMixin
+
+from .permissions import can_access_section
+
+
+logger = logging.getLogger('warehouse')
+
+WEB_SECTION_PATH_PREFIXES = (
+    ('/operations/', 'operations'),
+    ('/import/', 'operations'),
+    ('/extract/', 'extract'),
+    ('/products/', 'products'),
+    ('/handover/', 'handover'),
+    ('/teams/', 'teams'),
+    ('/students/', 'students'),
+    ('/ideas/', 'ideas'),
+    ('/suppliers/', 'suppliers'),
+    ('/purchases/', 'purchases'),
+    ('/notifications/', 'notifications'),
+    ('/news-admin/', 'news_admin'),
+    ('/events-admin/', 'events_admin'),
+    ('/audit/', 'audit'),
+    ('/users/', 'users'),
+    ('/settings/', 'settings'),
+)
+
+
+def _section_for_path(path):
+    if path == '/':
+        return 'dashboard'
+    for prefix, section in WEB_SECTION_PATH_PREFIXES:
+        if path.startswith(prefix):
+            return section
+    return None
+
+
+class ExceptionLoggingMiddleware(MiddlewareMixin):
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        path = request.path or '/'
+        if path.startswith('/admin/') or path.startswith('/api/') or path.startswith('/static/') or path.startswith('/media/'):
+            return None
+        section = _section_for_path(path)
+        if not section:
+            return None
+        user = getattr(request, 'user', None)
+        if not user or not user.is_authenticated:
+            return None
+        if can_access_section(user, section):
+            return None
+        return HttpResponseForbidden('Bu bölmə üçün icazə yoxdur.')
+
+    def process_exception(self, request, exception):
+        user_id = None
+        if hasattr(request, 'user') and request.user.is_authenticated:
+            user_id = request.user.id
+        logger.exception(
+            'Unhandled exception: path=%s method=%s user_id=%s error=%s',
+            request.path,
+            request.method,
+            user_id,
+            str(exception),
+        )
+        return None

@@ -1,0 +1,1178 @@
+{% extends 'base.html' %}
+{% load l10n %}
+
+{% block title %}Məhsullar{% endblock %}
+{% block extra_head %}
+<style>
+  .mini-sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .mini-card .label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .mini-card .value {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    font-family: "Space Grotesk", sans-serif;
+  }
+  .mini-card .sub {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .mini-card-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+  .mini-card-link:hover {
+    transform: translateY(-2px);
+    border-color: rgba(26, 111, 91, 0.4);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .section-head h3 {
+    margin: 0;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 18px;
+  }
+  .table-wrap {
+    max-height: 320px;
+    overflow: auto;
+  }
+  .table-wrap table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .table-wrap table tbody tr {
+    transition: background 0.15s ease;
+  }
+  .table-wrap table tbody tr:hover {
+    background: #f8fbfa;
+  }
+  .team-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #eef4ff;
+    color: #314a7a;
+    border: 1px solid #d7e3fb;
+    border-radius: 999px;
+    font-size: 11px;
+    padding: 2px 8px;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .team-chip-btn {
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .team-chip-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 12px rgba(27, 94, 32, 0.18);
+  }
+  .team-chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: #16a34a;
+    flex: 0 0 auto;
+  }
+  .team-cell {
+    position: relative;
+  }
+  .team-tooltip {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 6px);
+    min-width: 220px;
+    max-width: 320px;
+    padding: 8px 10px;
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    border-radius: 10px;
+    box-shadow: 0 10px 18px rgba(22, 163, 74, 0.2);
+    display: none;
+    z-index: 8;
+    color: #14532d;
+    font-size: 12px;
+  }
+  .team-cell:hover .team-tooltip {
+    display: block;
+  }
+  .team-tooltip ul {
+    margin: 0;
+    padding-left: 16px;
+  }
+  .table-search-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+  }
+  .table-search-row input {
+    max-width: 260px;
+  }
+  .products-table .action-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .products-table .action-group .btn-outline.small {
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+  .products-table .save-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 72px;
+    min-height: 28px;
+    flex: 0 0 72px;
+  }
+  .stock-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+  }
+  .quick-image-stack {
+    display: grid;
+    gap: 6px;
+    min-width: 88px;
+    justify-items: start;
+  }
+  .quick-image-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+  }
+  .quick-image-preview {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    border: 1px solid #e5e1d9;
+    object-fit: contain;
+    object-position: center;
+    padding: 4px;
+    background: #f7f4ef;
+    display: block;
+    overflow: hidden;
+  }
+  .quick-image-empty {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    border: 1px dashed #d8d2c8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 11px;
+    background: #fcfbf8;
+  }
+  .quick-image-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid #d8d2c8;
+    background: #fff;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2c3a4b;
+  }
+  .quick-image-trigger:hover {
+    border-color: #8ab7e6;
+    color: #0f5e87;
+  }
+  .quick-image-url-btn {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid #d8d2c8;
+    background: #fff;
+    color: #2c3a4b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+    cursor: pointer;
+  }
+  .quick-image-url-btn svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+    pointer-events: none;
+  }
+  .quick-image-url-btn:hover {
+    border-color: #8ab7e6;
+    color: #0f5e87;
+  }
+  .quick-file-input {
+    display: none;
+  }
+  .quick-image-name {
+    max-width: 110px;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .quick-description {
+    min-width: 280px;
+    min-height: 72px;
+    resize: vertical;
+    line-height: 1.4;
+  }
+  .defect-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .defect-item {
+    border: 1px solid #f1d1d1;
+    border-radius: 14px;
+    padding: 12px;
+    background: linear-gradient(180deg, #fff4f4 0%, #fff 62%);
+  }
+  .defect-item .title {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 17px;
+    margin: 0 0 6px;
+  }
+  .defect-item .meta {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .defect-item .val {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  .btn-green {
+    background: #1f8f57;
+    border-color: #1f8f57;
+    color: #fff;
+  }
+  .btn-green:hover {
+    background: #177646;
+    border-color: #177646;
+    color: #fff;
+  }
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter-row select {
+    min-width: 180px;
+  }
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 25, 32, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+  }
+  .modal-overlay.show {
+    display: flex;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 460px;
+    border-radius: 16px;
+    background: #fff;
+    border: 1px solid var(--line);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-head h4 {
+    margin: 0;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 20px;
+  }
+  .modal-body {
+    padding: 14px 16px;
+    display: grid;
+    gap: 10px;
+  }
+  .modal-actions {
+    padding: 12px 16px 16px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">Məhsullar</h2>
+  <div style="display:flex; gap:10px; align-items:center;">
+    <form method="get">
+      {% if request.GET.defect %}
+        <input type="hidden" name="defect" value="{{ request.GET.defect }}" />
+      {% endif %}
+      {% if request.GET.low %}
+        <input type="hidden" name="low" value="{{ request.GET.low }}" />
+      {% endif %}
+      {% if request.GET.sort %}
+        <input type="hidden" name="sort" value="{{ request.GET.sort }}" />
+      {% endif %}
+      {% if request.GET.stock %}
+        <input type="hidden" name="stock" value="{{ request.GET.stock }}" />
+      {% endif %}
+      {{ form.q }}
+      <button class="btn-outline" type="submit">Axtar</button>
+    </form>
+    {% if roles.is_admin or roles.is_operator %}
+      <button class="btn-outline" id="save-all-btn" type="button">Yadda saxla</button>
+      <form method="post" action="/products/generate-barcodes/" style="margin:0;">
+        {% csrf_token %}
+        <button class="btn-outline" type="submit">Barkod/QR yarat</button>
+      </form>
+      <a class="btn" href="/products/new/">Yeni Məhsul</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:12px;">
+  <form method="get" class="filter-row">
+    <input type="hidden" name="q" value="{{ form.q.value|default:'' }}" />
+    <label>
+      <span class="muted">Stok filtri</span><br/>
+      <select name="stock">
+        <option value="all" {% if stock_param == 'all' %}selected{% endif %}>Hamısı</option>
+        <option value="in" {% if stock_param == 'in' %}selected{% endif %}>Stokda var</option>
+        <option value="zero" {% if stock_param == 'zero' %}selected{% endif %}>Stok yoxdur</option>
+        <option value="low" {% if stock_param == 'low' %}selected{% endif %}>Az stok (≤1)</option>
+      </select>
+    </label>
+    <label>
+      <span class="muted">Sıralama</span><br/>
+      <select name="sort">
+        <option value="name_asc" {% if sort_param == 'name_asc' %}selected{% endif %}>Ad (A-Z)</option>
+        <option value="name_desc" {% if sort_param == 'name_desc' %}selected{% endif %}>Ad (Z-A)</option>
+        <option value="stock_desc" {% if sort_param == 'stock_desc' %}selected{% endif %}>Stok çoxdan aza</option>
+        <option value="stock_asc" {% if sort_param == 'stock_asc' %}selected{% endif %}>Stok azdan çoxa</option>
+        <option value="price_desc" {% if sort_param == 'price_desc' %}selected{% endif %}>Qiymət bahadan ucuza</option>
+        <option value="price_asc" {% if sort_param == 'price_asc' %}selected{% endif %}>Qiymət ucuzdan bahaya</option>
+      </select>
+    </label>
+    <label style="display:flex; align-items:center; gap:6px; margin-top:18px;">
+      <input type="checkbox" name="defect" value="1" {% if defect_only %}checked{% endif %} />
+      Yalnız defektlər
+    </label>
+    <button class="btn-outline" type="submit" style="margin-top:18px;">Filtr et</button>
+    <a class="btn-outline" href="/products/" style="margin-top:18px;">Təmizlə</a>
+  </form>
+</div>
+
+{% if roles.is_admin or roles.is_operator %}
+<div class="card" style="margin-bottom:12px;">
+  <form id="bulk-form" method="post">
+    {% csrf_token %}
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <label><input type="checkbox" id="select-all" /> Hamısını seç</label>
+      <select id="bulk-action" name="action">
+        <option value="">Əməliyyat seç</option>
+        {% if roles.is_admin %}
+          <option value="delete">Sil</option>
+        {% endif %}
+      </select>
+      {% if roles.is_admin %}
+        <select id="bulk-reason" name="reason" style="max-width:180px;">
+          <option value="" selected>Səbəb seç</option>
+          {% for value, label in deletion_reasons %}
+          <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+        <select id="bulk-team" name="team" style="max-width:180px;">
+          <option value="">Komanda seç</option>
+          {% for team in teams %}
+          <option value="{{ team.id }}">{{ team.name }}</option>
+          {% endfor %}
+        </select>
+        <input type="text" id="bulk-note" name="note" placeholder="Qeyd (silmə)" style="min-width:200px;" />
+      {% endif %}
+      <button class="btn-outline" type="submit">Tətbiq et</button>
+      <span class="muted" id="bulk-status"></span>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% if status == 'created' %}
+  <div class="card" style="margin-bottom:12px;">Məhsul əlavə olundu.</div>
+  {% elif status == 'updated' %}
+    <div class="card" style="margin-bottom:12px;">Məhsul yeniləndi.</div>
+  {% elif status == 'deleted' %}
+    <div class="card" style="margin-bottom:12px;">Məhsul silindi.</div>
+  {% elif status == 'barcodes' %}
+    <div class="card" style="margin-bottom:12px;">Barkod/QR kodları yaradıldı.</div>
+  {% endif %}
+
+<div class="mini-sections">
+  <div class="card mini-card">
+    <div class="label">Ümumi inventar (ədəd)</div>
+    <div class="value">{{ inventory_total|floatformat:"-3" }}</div>
+    <div class="sub">Anbar + komandaya təhvil verilən aktiv məhsullar</div>
+  </div>
+  <div class="card mini-card">
+    <div class="label">Hazırda anbarda</div>
+    <div class="value">{{ warehouse_total|floatformat:"-3" }}</div>
+    <div class="sub">Hazır mövcud qalıq</div>
+  </div>
+  <div class="card mini-card">
+    <div class="label">Komandalarda (təhvildə)</div>
+    <div class="value">{{ assigned_total|floatformat:"-3" }}</div>
+    <div class="sub">Qaytarılmamış cihaz və avadanlıq</div>
+  </div>
+  <a class="card mini-card mini-card-link" href="/products/?defect=1{% if stock_param %}&stock={{ stock_param }}{% endif %}{% if sort_param %}&sort={{ sort_param }}{% endif %}{% if form.q.value %}&q={{ form.q.value|urlencode }}{% endif %}">
+    <div class="label">Defekt qeydli məhsullar</div>
+    <div class="value">{{ defect_rows_total }}</div>
+    <div class="sub">Defekt/qüsur/nasaz qeydli hərəkətə əsasən</div>
+  </a>
+</div>
+
+<div class="card" style="margin-bottom:12px;">
+  <div class="section-head">
+    <h3>Defekt məhsullar</h3>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <div class="muted">Qeydində defekt/qüsur/nasaz/xarab olan hərəkətlər{% if not defect_all %} (ilk 10){% endif %}</div>
+      {% if has_more_defects and not defect_all %}
+        <a class="btn-outline small btn-green" href="/products/?defect_all=1{% if form.q.value %}&q={{ form.q.value|urlencode }}{% endif %}{% if stock_param %}&stock={{ stock_param }}{% endif %}{% if sort_param %}&sort={{ sort_param }}{% endif %}{% if defect_only %}&defect=1{% endif %}">Daha çox</a>
+      {% elif defect_all and defect_rows_total > 10 %}
+        <a class="btn-outline small" href="/products/?{% if form.q.value %}q={{ form.q.value|urlencode }}&{% endif %}{% if stock_param %}stock={{ stock_param }}&{% endif %}{% if sort_param %}sort={{ sort_param }}&{% endif %}{% if defect_only %}defect=1{% endif %}">Yığ</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="defect-grid">
+    {% for row in defect_rows %}
+      <div class="defect-item">
+        <h4 class="title">{{ row.product__name }}</h4>
+        <div class="meta">Lokasiya: {{ row.location__name|default:"-" }}</div>
+        <div class="val">{{ row.defect_qty|floatformat:"-3" }}</div>
+        <div class="meta">Son qeyd: {{ row.last_seen|date:"Y-m-d H:i" }}</div>
+        <a class="btn-outline small" href="/products/{{ row.product_id }}/view/">Məhsul baxışı</a>
+      </div>
+    {% empty %}
+      <div class="muted">Defekt qeydli məhsul tapılmadı.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-search-row">
+    <input id="products-table-search" type="text" placeholder="Avadanlıqlarda axtar..." />
+  </div>
+  <table class="products-table">
+    <thead>
+      <tr>
+        <th>Seç</th>
+        <th>Məhsul nömrəsi</th>
+        <th>Şəkil</th>
+        <th>Adı</th>
+        <th>Məhsulun təsviri</th>
+        <th>Miqdarı</th>
+        <th>Vəziyyəti</th>
+        <th>Qiyməti</th>
+        <th>Əməliyyat</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in products %}
+      <tr data-product-id="{{ p.id }}" data-unit="{{ p.unit|default:''|lower }}">
+        <td>
+          {% if roles.is_admin or roles.is_operator %}
+            <input type="checkbox" class="row-check" value="{{ p.id }}" />
+          {% else %}
+            -
+          {% endif %}
+        </td>
+        <td>
+          {% if roles.is_admin or roles.is_operator %}
+            <input class="quick-input" data-field="sku" type="text" value="{{ p.sku }}" />
+          {% else %}
+            {{ p.sku }}
+          {% endif %}
+        </td>
+        <td>
+          <div class="quick-image-stack">
+            {% if p.image %}
+              <img class="quick-image-preview" src="{{ p.image.url }}" alt="{{ p.name }}" />
+            {% else %}
+              <div class="quick-image-preview quick-image-empty">Şəkil</div>
+            {% endif %}
+            {% if roles.is_admin or roles.is_operator %}
+              <div class="quick-image-actions">
+                <label class="quick-image-trigger">
+                  Yüklə
+                  <input class="quick-file-input" data-field="image" type="file" accept="image/*" />
+                </label>
+                <button type="button" class="quick-image-url-btn" title="Şəkil linki əlavə et" aria-label="Şəkil linki əlavə et">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M9 12a3 3 0 0 1 0-4.24l2.12-2.12a3 3 0 1 1 4.24 4.24L14.3 10.94" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M15 12a3 3 0 0 1 0 4.24l-2.12 2.12a3 3 0 1 1-4.24-4.24L9.7 13.06" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M10 14l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                  </svg>
+                </button>
+              </div>
+              <div class="quick-image-name">Şəkil seç</div>
+            {% endif %}
+          </div>
+        </td>
+        <td data-col="name">
+          {% if roles.is_admin or roles.is_operator %}
+            <input class="quick-input" data-field="name" type="text" value="{{ p.name }}" />
+          {% else %}
+            {{ p.name }}
+          {% endif %}
+        </td>
+        <td data-col="description">
+          {% if roles.is_admin or roles.is_operator %}
+            <textarea class="quick-input quick-description" data-field="description">{{ p.description }}</textarea>
+          {% else %}
+            {{ p.description|default:"-" }}
+          {% endif %}
+        </td>
+        <td>
+          {% if roles.is_admin or roles.is_operator %}
+            <span class="stock-inline">
+              <input class="quick-input" data-field="quantity" type="number" min="0" step="0.001" value="{{ p.total_quantity|floatformat:'-3'|unlocalize }}" />
+            </span>
+          {% else %}
+            <span class="stock-inline">{{ p.total_quantity|floatformat:"-3" }}</span>
+          {% endif %}
+        </td>
+        <td><span class="status-badge stock-state-badge {{ p.stock_state_class }}">{{ p.stock_state_label }}</span></td>
+        <td>
+          {% if roles.is_admin or roles.is_operator %}
+            <input class="quick-input" data-field="price" type="number" step="0.01" value="{{ p.price|unlocalize }}" />
+          {% else %}
+            {{ p.price|floatformat:"2" }} ₼
+          {% endif %}
+        </td>
+        <td>
+          <div class="action-group">
+            <a class="btn-outline small" href="/products/{{ p.id }}/view/">Baxış</a>
+            {% if roles.is_admin or roles.is_operator %}
+              <button class="btn-outline small quick-save-btn" type="button">Yadda saxla</button>
+              <a class="btn-outline small" href="/products/{{ p.id }}/edit/">Düzəliş</a>
+            {% endif %}
+            {% if roles.is_admin %}
+              <a class="btn-outline small danger" href="/products/{{ p.id }}/delete/">Sil</a>
+            {% endif %}
+            <span class="save-status"></span>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9">Məhsul tapılmadı.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div id="defect-modal" class="modal-overlay" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="defect-modal-title">
+    <div class="modal-head">
+      <h4 id="defect-modal-title">Defekt miqdarını daxil edin</h4>
+      <button type="button" class="btn-outline small" id="defect-modal-close">Bağla</button>
+    </div>
+    <div class="modal-body">
+      <div class="muted" id="defect-modal-product"></div>
+      <div>
+        <label for="defect-modal-qty">Say</label><br/>
+        <input id="defect-modal-qty" type="number" step="1" min="1" placeholder="Miqdar" />
+      </div>
+      <div>
+        <label for="defect-modal-note">Qeyd (opsional)</label><br/>
+        <input id="defect-modal-note" type="text" placeholder="Məs: Qırıq, nasaz..." />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-outline" id="defect-modal-cancel">Ləğv</button>
+      <button type="button" class="btn" id="defect-modal-save">Qeyd et</button>
+    </div>
+  </div>
+</div>
+
+<div id="team-modal" class="modal-overlay" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="team-modal-title">
+    <div class="modal-head">
+      <h4 id="team-modal-title">Komanda bölgüsü</h4>
+      <button type="button" class="btn-outline small" id="team-modal-close">Bağla</button>
+    </div>
+    <div class="modal-body">
+      <div class="muted" id="team-modal-product"></div>
+      <div id="team-modal-list"></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-outline" id="team-modal-cancel">Ləğv</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const bulkForm = document.getElementById('bulk-form');
+  const csrfToken = bulkForm ? bulkForm.querySelector('input[name=csrfmiddlewaretoken]').value : '';
+  const searchInput = document.querySelector('input[name="q"]');
+  const saveAllBtn = document.getElementById('save-all-btn');
+  const selectAll = document.getElementById('select-all');
+  const rowChecks = document.querySelectorAll('.row-check');
+  const bulkAction = document.getElementById('bulk-action');
+  const bulkReason = document.getElementById('bulk-reason');
+  const bulkTeam = document.getElementById('bulk-team');
+  const bulkNote = document.getElementById('bulk-note');
+  const bulkStatus = document.getElementById('bulk-status');
+  const defectModal = document.getElementById('defect-modal');
+  const defectModalQty = document.getElementById('defect-modal-qty');
+  const defectModalNote = document.getElementById('defect-modal-note');
+  const defectModalProduct = document.getElementById('defect-modal-product');
+  const defectModalSave = document.getElementById('defect-modal-save');
+  const defectModalCancel = document.getElementById('defect-modal-cancel');
+  const defectModalClose = document.getElementById('defect-modal-close');
+  const teamModal = document.getElementById('team-modal');
+  const teamModalList = document.getElementById('team-modal-list');
+  const teamModalProduct = document.getElementById('team-modal-product');
+  const teamModalClose = document.getElementById('team-modal-close');
+  const teamModalCancel = document.getElementById('team-modal-cancel');
+  const productsTableSearch = document.getElementById('products-table-search');
+  let defectTarget = null;
+  const setStatus = (el, text, type) => {
+    if (!el) return;
+    el.className = '';
+    if (text) {
+      el.textContent = text;
+      el.classList.add('status-badge');
+      if (type === 'ok') el.classList.add('status-ok');
+      if (type === 'error') el.classList.add('status-error');
+      if (type === 'warn') el.classList.add('status-warn');
+    } else {
+      el.textContent = '';
+    }
+  };
+  const notify = (message, type) => {
+    if (window.showToast && message) {
+      window.showToast(message, type || 'ok');
+    }
+  };
+  const setStatusHtml = (el, html, type) => {
+    if (!el) return;
+    el.className = '';
+    if (html) {
+      el.innerHTML = html;
+      el.classList.add('status-badge');
+      if (type === 'ok') el.classList.add('status-ok');
+      if (type === 'error') el.classList.add('status-error');
+      if (type === 'warn') el.classList.add('status-warn');
+    } else {
+      el.textContent = '';
+    }
+  };
+  const closeDefectModal = () => {
+    if (!defectModal) return;
+    defectModal.classList.remove('show');
+    defectModal.setAttribute('aria-hidden', 'true');
+    defectTarget = null;
+    if (defectModalQty) defectModalQty.value = '';
+    if (defectModalNote) defectModalNote.value = '';
+  };
+  const openDefectModal = (target) => {
+    if (!defectModal || !defectModalQty) return;
+    defectTarget = target;
+    defectModalQty.step = target.isMeterUnit ? '0.001' : '1';
+    defectModalQty.min = target.isMeterUnit ? '0.001' : '1';
+    const nameText = target.row?.querySelector('input[data-field="name"]')?.value
+      || target.row?.querySelector('[data-col="name"]')?.textContent
+      || '';
+    if (defectModalProduct) defectModalProduct.textContent = nameText.trim();
+    defectModal.classList.add('show');
+    defectModal.setAttribute('aria-hidden', 'false');
+    setTimeout(() => defectModalQty.focus(), 20);
+  };
+  if (defectModal) {
+    defectModal.addEventListener('click', (e) => {
+      if (e.target === defectModal) closeDefectModal();
+    });
+  }
+  if (defectModalCancel) defectModalCancel.addEventListener('click', closeDefectModal);
+  if (defectModalClose) defectModalClose.addEventListener('click', closeDefectModal);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && defectModal?.classList.contains('show')) closeDefectModal();
+    if (e.key === 'Escape' && teamModal?.classList.contains('show')) closeTeamModal();
+  });
+
+  const closeTeamModal = () => {
+    if (!teamModal) return;
+    teamModal.classList.remove('show');
+    teamModal.setAttribute('aria-hidden', 'true');
+    if (teamModalList) teamModalList.innerHTML = '';
+  };
+
+  const openTeamModal = (productName, allocations) => {
+    if (!teamModal || !teamModalList) return;
+    if (teamModalProduct) teamModalProduct.textContent = productName || '';
+    const rows = allocations.map((entry) => {
+      const name = entry.team_name || '-';
+      const qty = entry.quantity || '0';
+      const teamId = entry.team_id;
+      const link = teamId ? `<a class="btn-outline small" href="/teams/${teamId}/">Məhsullara bax</a>` : '';
+      return `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px;">
+          <div>
+            <div><strong>${name}</strong></div>
+            <div class="muted">Miqdar: <strong style="color:#15803d;">${qty}</strong></div>
+          </div>
+          <div>${link}</div>
+        </div>
+      `;
+    }).join('');
+    teamModalList.innerHTML = rows || '<div class="muted">Komanda bölgüsü yoxdur.</div>';
+    teamModal.classList.add('show');
+    teamModal.setAttribute('aria-hidden', 'false');
+  };
+
+  if (teamModal) {
+    teamModal.addEventListener('click', (e) => {
+      if (e.target === teamModal) closeTeamModal();
+    });
+  }
+  if (teamModalClose) teamModalClose.addEventListener('click', closeTeamModal);
+  if (teamModalCancel) teamModalCancel.addEventListener('click', closeTeamModal);
+
+  document.querySelectorAll('.team-chip-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const raw = btn.dataset.teamAllocations || '[]';
+      let allocations = [];
+      try {
+        allocations = JSON.parse(raw);
+      } catch (e) {
+        allocations = [];
+      }
+      openTeamModal(btn.dataset.productName || '', allocations);
+    });
+  });
+
+  if (selectAll) {
+    selectAll.addEventListener('change', () => {
+      rowChecks.forEach(chk => { chk.checked = selectAll.checked; });
+    });
+  }
+
+  if (bulkAction) {
+    const syncBulkDeleteFields = () => {
+      const action = bulkAction.value;
+      const reason = bulkReason ? bulkReason.value : '';
+      const isDelete = action === 'delete';
+      const isStartupTeam = reason === 'STARTUP_TEAM';
+      const isOther = reason === 'OTHER' || !reason;
+      if (bulkReason) bulkReason.style.display = isDelete ? 'inline-block' : 'none';
+      if (bulkTeam) bulkTeam.style.display = isDelete && isStartupTeam ? 'inline-block' : 'none';
+      if (bulkNote) bulkNote.style.display = isDelete && isOther ? 'inline-block' : 'none';
+      if (!isDelete) {
+        if (bulkReason) bulkReason.value = '';
+        if (bulkTeam) bulkTeam.value = '';
+        if (bulkNote) bulkNote.value = '';
+      }
+      if (!isStartupTeam && bulkTeam) bulkTeam.value = '';
+    };
+
+    bulkAction.addEventListener('change', () => {
+      syncBulkDeleteFields();
+    });
+    if (bulkReason) {
+      bulkReason.addEventListener('change', syncBulkDeleteFields);
+    }
+    bulkAction.dispatchEvent(new Event('change'));
+  }
+
+  if (bulkForm) bulkForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ids = Array.from(rowChecks).filter(c => c.checked).map(c => c.value);
+    if (!ids.length) {
+      setStatus(bulkStatus, 'Seçim yoxdur', 'warn');
+      notify('Seçim yoxdur', 'warn');
+      return;
+    }
+    const action = bulkAction.value;
+    if (!action) {
+      setStatus(bulkStatus, 'Əməliyyat seçin', 'warn');
+      notify('Əməliyyat seçin', 'warn');
+      return;
+    }
+    if (action === 'delete' && bulkReason && !bulkReason.value) {
+      bulkReason.value = 'OTHER';
+    }
+    setStatus(bulkStatus, 'İcra olunur...', 'warn');
+    const fd = new FormData();
+    fd.append('action', action);
+    ids.forEach(id => fd.append('ids[]', id));
+    if (action === 'delete') {
+      fd.append('reason', bulkReason.value);
+      fd.append('team', bulkTeam.value);
+      fd.append('note', bulkNote.value);
+    }
+    const resp = await fetch('/products/bulk/', {
+      method: 'POST',
+      body: fd,
+      headers: { 'X-CSRFToken': csrfToken },
+      credentials: 'same-origin',
+    });
+    const data = await resp.json();
+    if (!data.ok) {
+      setStatus(bulkStatus, data.error || 'Xəta', 'error');
+      notify(data.error || 'Xəta', 'error');
+      return;
+    }
+    if (data.deleted) {
+      data.deleted.forEach(id => {
+        const row = document.querySelector(`tr[data-product-id=\"${id}\"]`);
+        if (row) row.remove();
+      });
+    }
+    if (data.updated) {
+      Object.entries(data.updated).forEach(([id, qty]) => {
+        const row = document.querySelector(`tr[data-product-id=\"${id}\"]`);
+        if (row) {
+          const qtyInput = row.querySelector('input[data-field=\"quantity\"]');
+          if (qtyInput) qtyInput.value = qty;
+        }
+      });
+    }
+    setStatus(bulkStatus, 'Hazır', 'ok');
+    notify('Əməliyyat tamamlandı', 'ok');
+  });
+
+  const rowHandlers = new Map();
+
+  document.querySelectorAll('tr[data-product-id]').forEach((row) => {
+    const inputs = row.querySelectorAll('.quick-input');
+    const imageInput = row.querySelector('.quick-file-input');
+    const imageUrlBtn = row.querySelector('.quick-image-url-btn');
+    const imageName = row.querySelector('.quick-image-name');
+    const stockStateBadge = row.querySelector('.stock-state-badge');
+    const status = row.querySelector('.save-status');
+    const saveBtn = row.querySelector('.quick-save-btn');
+    const defectBtn = row.querySelector('.defect-btn');
+    const qtyInput = row.querySelector('input[data-field="quantity"]');
+    const unit = (row.dataset.unit || '').trim().toLowerCase();
+    const isMeterUnit = ['m', 'metr', 'meter', 'metre'].includes(unit);
+    if (qtyInput) {
+      qtyInput.step = isMeterUnit ? '0.001' : '1';
+      qtyInput.min = '0';
+      if (!isMeterUnit && qtyInput.value) {
+        const n = Number(qtyInput.value);
+        if (!Number.isNaN(n)) qtyInput.value = String(Math.max(0, Math.round(n)));
+      }
+    }
+    let timer = null;
+    let pendingImageUrl = '';
+    if (!inputs.length || !saveBtn && !bulkForm) {
+      return;
+    }
+
+    const saveRow = async (manual = false) => {
+      if (row.dataset.saving === '1') return;
+      if (qtyInput) {
+        const qtyNumber = Number(qtyInput.value);
+        if (!Number.isNaN(qtyNumber) && qtyNumber < 0) {
+          setStatus(status, 'Miqdar mənfi ola bilməz (minimum 0).', 'warn');
+          notify('Miqdar mənfi ola bilməz (minimum 0).', 'warn');
+          return;
+        }
+      }
+      row.dataset.saving = '1';
+      setStatus(status, 'Saxlanır...', 'warn');
+      const fd = new FormData();
+      fd.append('id', row.dataset.productId);
+      const hadImageFile = Boolean(imageInput?.files?.[0]);
+      const hadImageUrl = Boolean(pendingImageUrl);
+      inputs.forEach(input => {
+        fd.append(input.dataset.field, input.value);
+      });
+      if (hadImageFile) {
+        fd.append('image', imageInput.files[0]);
+      } else if (hadImageUrl) {
+        fd.append('image_url', pendingImageUrl);
+      }
+      const resp = await fetch('/products/quick-update/', {
+        method: 'POST',
+        body: fd,
+        headers: { 'X-CSRFToken': csrfToken },
+        credentials: 'same-origin',
+      });
+      const data = await resp.json();
+      if (!data.ok) {
+        if (data.suggested_sku) {
+          const html = `${data.error}. Təklif: <strong>${data.suggested_sku}</strong>
+            <button class="accept-btn" data-accept="1">Qəbul</button>
+            <button class="btn-outline small danger" data-cancel="1">Ləğv</button>`;
+          setStatusHtml(status, html, 'error');
+          status.querySelector('[data-accept]')?.addEventListener('click', () => {
+            const skuInput = row.querySelector('input[data-field=\"sku\"]');
+            if (skuInput) skuInput.value = data.suggested_sku;
+            row.dataset.saving = '0';
+            saveRow();
+          });
+          status.querySelector('[data-cancel]')?.addEventListener('click', () => {
+            setStatus(status, '', '');
+            row.dataset.saving = '0';
+          });
+        } else {
+          setStatus(status, data.error || 'Xəta', 'error');
+          notify(data.error || 'Xəta', 'error');
+          pendingImageUrl = '';
+        }
+      } else {
+        setStatus(status, 'Saxlandı', 'ok');
+        if (manual) notify('Yadda saxlanıldı', 'ok');
+        if (data.description !== undefined) {
+          const descriptionInput = row.querySelector('textarea[data-field="description"]');
+          if (descriptionInput) descriptionInput.value = data.description;
+        }
+        if (data.quantity) {
+          const qtyInput = row.querySelector('input[data-field=\"quantity\"]');
+          if (qtyInput) qtyInput.value = data.quantity;
+        }
+        if (stockStateBadge) {
+          stockStateBadge.className = `status-badge stock-state-badge ${data.stock_state_class || ''}`.trim();
+          if (data.stock_state_label) stockStateBadge.textContent = data.stock_state_label;
+        }
+        if (hadImageFile || hadImageUrl) {
+          const previewNode = row.querySelector('.quick-image-preview');
+          if (previewNode && data.image_url) {
+            if (previewNode.tagName === 'IMG') {
+              previewNode.src = data.image_url;
+            } else {
+              previewNode.outerHTML = `<img class="quick-image-preview" src="${data.image_url}" alt="${data.name || ''}">`;
+            }
+          }
+          if (imageName) {
+            imageName.textContent = data.image_name || (hadImageUrl ? 'Şəkil linkdən yükləndi' : 'Şəkil yükləndi');
+          }
+          if (imageInput) imageInput.value = '';
+          pendingImageUrl = '';
+        }
+        inputs.forEach(input => {
+          input.dataset.original = input.value;
+        });
+        row.dataset.dirty = '0';
+      }
+      if (!manual && !data?.suggested_sku) {
+        setTimeout(() => { setStatus(status, ''); row.dataset.saving = '0'; }, 1400);
+      } else {
+        row.dataset.saving = '0';
+      }
+    };
+
+    inputs.forEach(input => {
+      input.dataset.original = input.value;
+      input.addEventListener('change', () => {
+        if (timer) clearTimeout(timer);
+        row.dataset.dirty = '1';
+        timer = setTimeout(saveRow, 300);
+      });
+      input.addEventListener('blur', () => {
+        if (timer) clearTimeout(timer);
+        row.dataset.dirty = '1';
+        saveRow(false);
+      });
+    });
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => {
+        if (timer) clearTimeout(timer);
+        row.dataset.dirty = '1';
+        saveRow(true);
+      });
+    }
+
+    if (imageInput) {
+      imageInput.addEventListener('change', () => {
+        const file = imageInput.files?.[0];
+        if (!file) return;
+        if (imageName) imageName.textContent = file.name;
+        const previewNode = row.querySelector('.quick-image-preview');
+        if (previewNode && file.type.startsWith('image/')) {
+          const objectUrl = URL.createObjectURL(file);
+          if (previewNode.tagName === 'IMG') {
+            previewNode.src = objectUrl;
+          } else {
+            previewNode.outerHTML = `<img class="quick-image-preview" src="${objectUrl}" alt="preview">`;
+          }
+        }
+        row.dataset.dirty = '1';
+        saveRow(true);
+      });
+    }
+
+    if (imageUrlBtn) {
+      imageUrlBtn.addEventListener('click', () => {
+        const raw = window.prompt('Şəkil linkini daxil edin (http/https):', '');
+        if (raw === null) return;
+        const cleanUrl = raw.trim();
+        if (!cleanUrl) {
+          notify('Şəkil linki boş ola bilməz.', 'warn');
+          return;
+        }
+        pendingImageUrl = cleanUrl;
+        if (imageName) imageName.textContent = 'Linkdən yüklənir...';
+        row.dataset.dirty = '1';
+        saveRow(true);
+      });
+    }
+
+    if (defectBtn) {
+      defectBtn.addEventListener('click', () => {
+        openDefectModal({ row, status, defectBtn, isMeterUnit, qtyInput });
+      });
+    }
+
+    rowHandlers.set(row.dataset.productId, { row, saveRow });
+  });
+
+  if (productsTableSearch) {
+    let productsSearchTimer = null;
+    productsTableSearch.addEventListener('input', () => {
+      if (productsSearchTimer) clearTimeout(productsSearchTimer);
+      productsSearchTimer = setTimeout(() => {
+        const q = (productsTableSearch.value || '').trim().toLowerCase();
+        document.querySelectorAll('tr[data-product-id]').forEach((row) => {
+          const text = row.textContent.toLowerCase();
+          row.style.display = !q || text.includes(q) ? '' : 'none';
+        });
+      }, 120);
+    });
+  }
+
+  if (saveAllBtn) {
+    saveAllBtn.addEventListener('click', async () => {
+      const selected = Array.from(rowChecks).filter(c => c.checked).map(c => c.value);
+      let targets = selected.length ? selected : Array.from(rowHandlers.keys()).filter(id => {
+        const row = rowHandlers.get(id).row;
+        return row.dataset.dirty === '1';
+      });
+      if (!targets.length) {
+        setStatus(bulkStatus, 'Yadda saxlanacaq dəyişiklik yoxdur', 'warn');
+        return;
+      }
+      setStatus(bulkStatus, 'Yadda saxlanır...', 'warn');
+      for (const id of targets) {
+        const handler = rowHandlers.get(id);
+        if (handler) {
+          await handler.saveRow(true);
+        }
+      }
+      setStatus(bulkStatus, 'Hazır', 'ok');
+      notify('Yadda saxlanıldı', 'ok');
+    });
+  }
+  if (defectModalSave) defectModalSave.addEventListener('click', async () => {
+    if (!defectTarget) return;
+    const { row, status, defectBtn, isMeterUnit, qtyInput } = defectTarget;
+    const qty = String(defectModalQty?.value || '').trim();
+    const note = String(defectModalNote?.value || '').trim();
+    if (!qty || Number(qty) <= 0) {
+      setStatus(status, 'Defekt sayı daxil edin', 'warn');
+      notify('Defekt sayı daxil edin', 'warn');
+      return;
+    }
+    if (!isMeterUnit && !Number.isInteger(Number(qty))) {
+      setStatus(status, 'Bu məhsul üçün yalnız tam ədəd olar', 'warn');
+      notify('Bu məhsul üçün yalnız tam ədəd olar', 'warn');
+      return;
+    }
+    defectBtn.disabled = true;
+    defectModalSave.disabled = true;
+    setStatus(status, 'Defekt qeyd olunur...', 'warn');
+    const fd = new FormData();
+    fd.append('id', row.dataset.productId);
+    fd.append('defect_quantity', qty);
+    if (note) fd.append('note', note);
+    const resp = await fetch('/products/mark-defect/', {
+      method: 'POST',
+      body: fd,
+      headers: { 'X-CSRFToken': csrfToken },
+      credentials: 'same-origin',
+    });
+    const data = await resp.json();
+    defectModalSave.disabled = false;
+    if (!data.ok) {
+      setStatus(status, data.error || 'Xəta', 'error');
+      notify(data.error || 'Xəta', 'error');
+      defectBtn.disabled = false;
+      return;
+    }
+    if (qtyInput && data.quantity) {
+      qtyInput.value = data.quantity;
+      qtyInput.dataset.original = qtyInput.value;
+    }
+    row.dataset.dirty = '0';
+    setStatus(status, `Defekt qeyd olundu (${qty})`, 'ok');
+    notify('Defekt məhsul qeyd edildi', 'ok');
+    defectBtn.disabled = false;
+    closeDefectModal();
+  });
+
+  let searchTimer = null;
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (searchInput.value) {
+          params.set('q', searchInput.value);
+        } else {
+          params.delete('q');
+        }
+        if (!params.get('stock')) params.set('stock', '{{ stock_param }}');
+        if (!params.get('sort')) params.set('sort', '{{ sort_param }}');
+        if ({% if defect_only %}true{% else %}false{% endif %}) {
+          params.set('defect', '1');
+        }
+        window.location.href = `/products/?${params.toString()}`;
+      }, 600);
+    });
+  }
+</script>
+{% endblock %}

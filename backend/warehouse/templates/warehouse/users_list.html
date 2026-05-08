@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}İstifadəçilər{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">İstifadəçilər</h2>
+</div>
+
+<div class="card" style="margin-bottom:12px;">
+  <form method="get" class="toolbar" style="margin:0;">
+    <input
+      class="search-input"
+      type="text"
+      name="q"
+      value="{{ q }}"
+      placeholder="Username və ya email üzrə axtarış"
+    />
+    <select name="role" style="max-width:220px;">
+      <option value="">Bütün rollar</option>
+      {% for role_name in role_choices %}
+        <option value="{{ role_name }}" {% if role_filter == role_name %}selected{% endif %}>{{ role_name }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn-outline small" type="submit">Filtrlə</button>
+    <a class="btn-outline small" href="/users/">Təmizlə</a>
+  </form>
+</div>
+
+{% if status == 'updated' %}
+  <div class="card" style="margin-bottom:12px;">İstifadəçi rolu yeniləndi.</div>
+{% elif status == 'invalid_user' %}
+  <div class="card" style="margin-bottom:12px;">İstifadəçi seçimi yanlışdır.</div>
+{% elif status == 'invalid_role' %}
+  <div class="card" style="margin-bottom:12px;">Rol seçimi yanlışdır.</div>
+{% elif status == 'not_found' %}
+  <div class="card" style="margin-bottom:12px;">İstifadəçi tapılmadı.</div>
+{% elif status == 'superuser_locked' %}
+  <div class="card" style="margin-bottom:12px;">Superuser yalnız Admin rolda qala bilər.</div>
+{% endif %}
+
+<div class="card">
+  <p class="muted">Admin rolu veriləndə istifadəçi bütün admin səlahiyyətlərini alır.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>İstifadəçi adı</th>
+        <th>Email</th>
+        <th>Ad/Soyad</th>
+        <th>Cari rol</th>
+        <th>Status</th>
+        <th>Əməliyyat</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in users %}
+      <tr>
+        <td>{{ row.id }}</td>
+        <td>{{ row.username }}</td>
+        <td>{{ row.email|default:"-" }}</td>
+        <td>
+          {% if row.first_name or row.last_name %}
+            {{ row.first_name }} {{ row.last_name }}
+          {% else %}
+            -
+          {% endif %}
+        </td>
+        <td>{{ row.role }}</td>
+        <td>
+          {% if row.is_superuser %}Superuser · {% endif %}
+          {% if row.is_staff %}Staff · {% endif %}
+          {% if row.is_active %}Aktiv{% else %}Passiv{% endif %}
+        </td>
+        <td>
+          <form method="post" class="action-group">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_user_role" />
+            <input type="hidden" name="user_id" value="{{ row.id }}" />
+            <select name="role">
+              {% for role_name in role_choices %}
+                <option value="{{ role_name }}" {% if row.role == role_name %}selected{% endif %}>{{ role_name }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn-outline small" type="submit">Yadda saxla</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="7">İstifadəçi tapılmadı.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

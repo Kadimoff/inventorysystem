@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block title %}Təchizatçı Sil{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h3>{{ supplier.name }} silinsin?</h3>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn-outline danger" type="submit">Sil</button>
+    <a class="btn-outline" href="/suppliers/">Ləğv et</a>
+  </form>
+</div>
+{% endblock %}

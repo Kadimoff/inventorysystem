@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block title %}Alış Sil{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h3>{{ purchase.product.name }} alışını silmək istəyirsiniz?</h3>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn-outline danger" type="submit">Sil</button>
+    <a class="btn-outline" href="/purchases/">Ləğv et</a>
+  </form>
+</div>
+{% endblock %}

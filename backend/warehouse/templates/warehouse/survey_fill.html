@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}{{ survey.title }} — Doldur{% endblock %}
+
+{% block extra_head %}
+<style>
+  .fill-wrap { max-width: 650px; }
+  .fill-header { margin-bottom: 20px; }
+  .fill-header h2 { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: 22px; }
+  .fill-header p { margin: 6px 0 0; color: var(--muted-strong); font-size: 13px; }
+  .fill-q { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; transition: border-color 0.1s; }
+  .fill-q:focus-within { border-color: var(--accent); }
+  .fill-q-label { font-size: 14px; font-weight: 600; margin-bottom: 8px; display: flex; gap: 6px; }
+  .fill-q-label .fill-req { color: #b42318; }
+  .fill-q-choices label { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; cursor: pointer; }
+  .fill-q-choices input { width: auto; }
+  .fill-rating { display: flex; gap: 6px; }
+  .fill-rating label { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 14px; transition: all 0.1s; }
+  .fill-rating input { display: none; }
+  .fill-rating input:checked + span { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .fill-rating label:hover { border-color: var(--accent); }
+  html[data-ui-theme="dark"] .fill-q { border-color: rgba(255,255,255,0.06); }
+  html[data-ui-theme="dark"] .fill-q:focus-within { border-color: rgba(52,211,153,0.4); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fill-wrap">
+  <div class="fill-header">
+    <h2>{{ survey.title }}</h2>
+    {% if survey.description %}<p>{{ survey.description }}</p>{% endif %}
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    {% for q in questions %}
+    <div class="fill-q">
+      <div class="fill-q-label">
+        <span>{{ forloop.counter }}. {{ q.question_text }}</span>
+        {% if q.is_required %}<span class="fill-req">*</span>{% endif %}
+      </div>
+
+      {% if q.question_type == 'text' %}
+        <input type="text" name="q_{{ q.pk }}" {% if q.is_required %}required{% endif %} />
+
+      {% elif q.question_type == 'textarea' %}
+        <textarea name="q_{{ q.pk }}" rows="3" {% if q.is_required %}required{% endif %}></textarea>
+
+      {% elif q.question_type == 'number' %}
+        <input type="number" name="q_{{ q.pk }}" {% if q.is_required %}required{% endif %} />
+
+      {% elif q.question_type == 'radio' %}
+        <div class="fill-q-choices">
+          {% for choice in q.choices_json %}
+          <label><input type="radio" name="q_{{ q.pk }}" value="{{ choice }}" {% if q.is_required %}required{% endif %} /> {{ choice }}</label>
+          {% endfor %}
+        </div>
+
+      {% elif q.question_type == 'checkbox' %}
+        <div class="fill-q-choices">
+          {% for choice in q.choices_json %}
+          <label><input type="checkbox" name="q_{{ q.pk }}" value="{{ choice }}" /> {{ choice }}</label>
+          {% endfor %}
+        </div>
+
+      {% elif q.question_type == 'rating' %}
+        <div class="fill-rating">
+          {% for i in "12345" %}
+          <label>
+            <input type="radio" name="q_{{ q.pk }}" value="{{ i }}" {% if q.is_required %}required{% endif %} />
+            <span style="display:flex; align-items:center; justify-content:center; width:40px; height:40px; border:2px solid var(--line); border-radius:10px; font-weight:700;">{{ i }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    <div style="display:flex; gap:10px; margin-top:8px;">
+      <button class="btn" type="submit">Göndər</button>
+      <a class="btn-outline" href="/surveys/{{ survey.pk }}/">Ləğv et</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

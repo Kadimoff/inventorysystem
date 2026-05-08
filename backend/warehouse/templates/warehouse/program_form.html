@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}{% if mode == 'edit' %}Proqramı redaktə et{% else %}Yeni proqram{% endif %}{% endblock %}
+
+{% block content %}
+<div style="max-width:600px;">
+  <h2 style="font-family:'Space Grotesk',sans-serif; margin-bottom:16px;">{% if mode == 'edit' %}Proqramı redaktə et{% else %}Yeni proqram{% endif %}</h2>
+
+  <form method="post" class="card" style="display:flex; flex-direction:column; gap:14px; padding:20px;">
+    {% csrf_token %}
+    <div>
+      <label style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.3px; color:var(--muted-strong);">Proqram adı</label>
+      <input type="text" name="name" value="{{ program.name|default:'' }}" required style="margin-top:4px;" />
+    </div>
+    <div>
+      <label style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.3px; color:var(--muted-strong);">Təsvir</label>
+      <textarea name="description" rows="3" style="margin-top:4px;">{{ program.description|default:'' }}</textarea>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+      <div>
+        <label style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.3px; color:var(--muted-strong);">Başlanğıc tarixi</label>
+        <input type="date" name="start_date" value="{{ program.start_date|date:'Y-m-d'|default:'' }}" style="margin-top:4px;" />
+      </div>
+      <div>
+        <label style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.3px; color:var(--muted-strong);">Bitmə tarixi</label>
+        <input type="date" name="end_date" value="{{ program.end_date|date:'Y-m-d'|default:'' }}" style="margin-top:4px;" />
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+      <div>
+        <label style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.3px; color:var(--muted-strong);">Status</label>
+        <select name="status" style="margin-top:4px;">
+          {% for val, label in statuses %}
+          <option value="{{ val }}" {% if program.status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.3px; color:var(--muted-strong);">Maks komanda (0=limitsiz)</label>
+        <input type="number" name="max_teams" value="{{ program.max_teams|default:'0' }}" min="0" style="margin-top:4px;" />
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; margin-top:6px;">
+      <button class="btn" type="submit">Yadda saxla</button>
+      <a class="btn-outline" href="/programs/">Ləğv et</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

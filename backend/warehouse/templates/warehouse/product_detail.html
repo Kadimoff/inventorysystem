@@ -1,0 +1,242 @@
+{% extends 'base.html' %}
+
+{% block title %}Məhsul{% endblock %}
+{% block extra_head %}
+<style>
+  .qty-presets {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .qty-pos {
+    color: #137a41;
+    font-weight: 700;
+  }
+  .qty-neg {
+    color: #b42318;
+    font-weight: 700;
+  }
+  .qty-zero {
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .defect-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 999px;
+    border: 1px solid #f2b8b5;
+    color: #b42318;
+    background: #fff2f1;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-right: 6px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">{{ product.name }}</h2>
+  <a class="btn-outline" href="/products/">Geri</a>
+</div>
+
+{% if status == 'updated' %}
+  <div class="card" style="margin-bottom:12px;">Əməliyyat tətbiq olundu.</div>
+{% endif %}
+{% if error %}
+  <div class="card" style="margin-bottom:12px;"><div class="error">{{ error }}</div></div>
+{% endif %}
+
+<div class="grid-2" style="margin-bottom:16px;">
+  <div class="card">
+    <h3>Qısa vəziyyət</h3>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+      <div style="padding:10px; border:1px solid var(--line); border-radius:12px;">
+        <div class="muted">Təhvil alınıb (ilkin stok)</div>
+        <div style="font-size:26px; font-weight:700;">{{ registered_stock|floatformat:"-3" }}</div>
+      </div>
+      <div style="padding:10px; border:1px solid var(--line); border-radius:12px;">
+        <div class="muted">İstifadədə (komanda/tələbə)</div>
+        <div style="font-size:26px; font-weight:700;">{{ assigned_quantity|floatformat:"-3" }}</div>
+      </div>
+      <div style="padding:10px; border:1px solid var(--line); border-radius:12px;">
+        <div class="muted">Defekt</div>
+        <div style="font-size:26px; font-weight:700;">{{ defect_quantity|floatformat:"-3" }}</div>
+      </div>
+      <div style="padding:10px; border:1px solid var(--line); border-radius:12px;">
+        <div class="muted">Hazırkı stok (əldə qalan)</div>
+        <div style="font-size:26px; font-weight:700;">{{ current_stock|floatformat:"-3" }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Komandalarda bölgü</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Komanda</th>
+          <th>Miqdar</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in assignment_by_team %}
+        <tr>
+          <td>{{ row.team__name }}</td>
+          <td>{{ row.total|floatformat:"-3" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2">Bu məhsul hazırda komandada deyil.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>Məhsul məlumatı</h3>
+    {% if product.image %}
+      <a href="{{ product.image.url }}" target="_blank" style="display:inline-block;">
+        <img src="{{ product.image.url }}" alt="{{ product.name }}" style="width:100%; max-width:520px; border-radius:16px; margin-bottom:12px; object-fit:cover; box-shadow: 0 12px 24px rgba(0,0,0,0.12);" />
+      </a>
+    {% endif %}
+    <p><strong>SKU:</strong> {{ product.sku }}</p>
+    <p><strong>Barcode/QR kodu:</strong> {{ product.barcode_token|default:"-" }}</p>
+    <p><strong>Qiymət:</strong> {{ product.price|floatformat:"2" }} ₼</p>
+    <p><strong>Kateqoriya:</strong> {{ product.category.name|default:"-" }}</p>
+    <p><strong>Ölçü vahidi:</strong> {{ product.unit|default:"-" }}</p>
+    <p><strong>Ümumi stok:</strong> {{ total_quantity|floatformat:"-3" }}</p>
+  </div>
+  <div class="card">
+    <h3>QR / Barkod</h3>
+    <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:center;">
+      <div>
+        <div class="muted" style="margin-bottom:6px;">QR</div>
+        <img src="/products/{{ product.id }}/qr/" alt="QR" style="width:140px; height:140px;" />
+      </div>
+      <div>
+        <div class="muted" style="margin-bottom:6px;">Barkod</div>
+        <img src="/products/{{ product.id }}/barcode/" alt="Barcode" style="height:80px;" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-top:16px;">
+  <div class="card">
+    <h3>Stoklar</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Anbar</th>
+          <th>Miqdar</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in balances %}
+        <tr>
+          <td>{{ b.location.name }}</td>
+          <td>{{ b.quantity|floatformat:"-3" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2">Stok yoxdur.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Sürətli əməliyyat</h3>
+    {% if roles.is_admin or roles.is_operator %}
+    <form method="post">
+      {% csrf_token %}
+      <div style="display:grid; gap:10px;">
+        <div>
+          <label>Əməliyyat</label><br/>
+          <select name="quick_action" id="quick-action">
+            <option value="ADD">Əlavə et (stok artır)</option>
+            <option value="REDUCE">Azalt (stokdan çıx)</option>
+            <option value="DEFECT">Defekt kimi qeyd et</option>
+            <option value="DEFECT_RESTORE">Defektdən çıxar (geri qaytar)</option>
+            <option value="SET">Stoku təyin et</option>
+          </select>
+        </div>
+        <div>
+          <label>Miqdar</label><br/>
+          <input type="number" id="quick-qty" name="quantity" step="{% if is_meter_unit %}0.001{% else %}1{% endif %}" min="{% if is_meter_unit %}0.001{% else %}1{% endif %}" />
+          <div class="qty-presets">
+            <button class="btn-outline small" type="button" data-fill-qty="1">+1</button>
+            <button class="btn-outline small" type="button" data-fill-qty="5">+5</button>
+            <button class="btn-outline small" type="button" data-fill-qty="10">+10</button>
+          </div>
+        </div>
+        <div>
+          <label>Anbar</label><br/>
+          <select name="location">
+            {% for loc in locations %}
+              <option value="{{ loc }}" {% if loc == 'Əsas Anbar' %}selected{% endif %}>{{ loc }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Qeyd</label><br/>
+          <input type="text" name="note" placeholder="Opsional" />
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn" type="submit">Tətbiq et</button>
+      </div>
+    </form>
+    {% else %}
+      <div class="muted">Əməliyyat üçün səlahiyyət yoxdur.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <h3>Son hərəkətlər</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Tarix</th>
+        <th>Anbar</th>
+        <th>Növ</th>
+        <th>Miqdar</th>
+        <th>İstifadəçi</th>
+        <th>Qeyd</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in movements %}
+      <tr>
+        <td>{{ m.created_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ m.location.name }}</td>
+        <td>{{ m.get_movement_type_display }}</td>
+        <td class="{{ m.qty_class }}">{{ m.qty_display }}</td>
+        <td>{{ m.created_by|default:"-" }}</td>
+        <td>
+          {% if m.is_defect_note %}
+            <span class="defect-flag">! Defekt</span>
+          {% endif %}
+          {{ m.note|default:"-" }}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">Hərəkət yoxdur.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<script>
+  const qtyInput = document.getElementById('quick-qty');
+  document.querySelectorAll('[data-fill-qty]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!qtyInput) return;
+      qtyInput.value = btn.dataset.fillQty || '';
+      qtyInput.focus();
+    });
+  });
+</script>
+{% endblock %}

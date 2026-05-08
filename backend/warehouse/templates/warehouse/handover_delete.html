@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block title %}Təhvil Sil{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h3>Təhvil qeydi silinsin?</h3>
+  <p><strong>{{ assignment.product_name }}</strong> -> {{ assignment.team.name }} silinəcək.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn" type="submit">Bəli, sil</button>
+    <a class="btn-outline" href="/handover/">Ləğv et</a>
+  </form>
+</div>
+{% endblock %}

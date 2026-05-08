@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}{{ program.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .pd-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+  .pd-header-icon { width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, #1a6f5b, #2dd4bf); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(26,111,91,0.28); }
+  .pd-header-icon svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pd-header h2 { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: 22px; flex: 1; }
+  .pd-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .pd-meta-pill { font-size: 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted-strong); }
+  .pd-section { margin-top: 20px; }
+  .pd-section h3 { font-size: 16px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .pd-enroll-form { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; flex-wrap: wrap; }
+  .pd-enroll-form select { max-width: 300px; }
+  .pd-team-card { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+  .pd-team-card:hover { border-color: rgba(26,111,91,0.22); }
+  .pd-team-name { font-weight: 600; font-size: 14px; }
+  .pd-team-students { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  html[data-ui-theme="dark"] .pd-header-icon { background: linear-gradient(135deg, #1f7a61, #34d399); }
+  html[data-ui-theme="dark"] .pd-team-card { border-color: rgba(255,255,255,0.06); }
+  html[data-ui-theme="dark"] .pd-team-card:hover { border-color: rgba(52,211,153,0.22); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pd-header">
+  <div class="pd-header-icon">
+    <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+  </div>
+  <h2>{{ program.name }}</h2>
+  {% if roles.is_admin %}
+  <a class="btn-outline" href="/programs/{{ program.pk }}/edit/">Redaktə et</a>
+  <a class="btn-outline danger" href="/programs/{{ program.pk }}/delete/">Sil</a>
+  {% endif %}
+</div>
+
+{% if program.description %}
+<div class="card" style="margin-bottom:16px;">
+  <p style="margin:0; color:var(--muted-strong);">{{ program.description }}</p>
+</div>
+{% endif %}
+
+<div class="pd-meta">
+  <span class="pd-meta-pill">Status: <strong>{{ program.get_status_display }}</strong></span>
+  {% if program.start_date %}<span class="pd-meta-pill">Başlanğıc: <strong>{{ program.start_date }}</strong></span>{% endif %}
+  {% if program.end_date %}<span class="pd-meta-pill">Bitmə: <strong>{{ program.end_date }}</strong></span>{% endif %}
+  {% if program.max_teams %}<span class="pd-meta-pill">Maks komanda: <strong>{{ program.max_teams }}</strong></span>{% endif %}
+</div>
+
+<div class="pd-section">
+  <h3>Qeydiyyatlı komandalar ({{ enrollments|length }})</h3>
+
+  {% if roles.is_admin and available_teams %}
+  <form method="post" action="/programs/{{ program.pk }}/enroll/" class="pd-enroll-form">
+    {% csrf_token %}
+    <select name="team_id">
+      <option value="">Komanda seçin...</option>
+      {% for t in available_teams %}
+      <option value="{{ t.pk }}">{{ t.name }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn" type="submit">Qeydiyyata al</button>
+  </form>
+  {% endif %}
+
+  {% for e in enrollments %}
+  <div class="pd-team-card">
+    <div>
+      <div class="pd-team-name">{{ e.team.name }}</div>
+      <div class="pd-team-students">
+        {% for s in e.team.students.all %}{{ s.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}Tələbə yoxdur{% endfor %}
+        · {{ e.get_status_display }}
+      </div>
+    </div>
+    {% if roles.is_admin %}
+    <form method="post" action="/programs/{{ program.pk }}/remove/{{ e.pk }}/" style="margin:0;">
+      {% csrf_token %}
+      <button class="btn-outline danger" type="submit" style="padding:4px 10px; font-size:12px;">Çıxar</button>
+    </form>
+    {% endif %}
+  </div>
+  {% empty %}
+  <div style="text-align:center; padding:20px; color:var(--muted);">Hələ komanda qeydiyyatı yoxdur.</div>
+  {% endfor %}
+</div>
+
+{% if surveys %}
+<div class="pd-section">
+  <h3>Bu proqramın sorğuları</h3>
+  {% for s in surveys %}
+  <div class="pd-team-card">
+    <div>
+      <div class="pd-team-name">{{ s.title }}</div>
+      <div class="pd-team-students">{{ s.get_status_display }} · {{ s.created_at|date:"d.m.Y" }}</div>
+    </div>
+    <a class="btn-outline" href="/surveys/{{ s.pk }}/" style="padding:4px 10px; font-size:12px;">Bax</a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div style="margin-top:20px;">
+  <a class="btn-outline" href="/programs/">← Proqramlara qayıt</a>
+</div>
+{% endblock %}

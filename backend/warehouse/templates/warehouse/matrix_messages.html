@@ -1,0 +1,3024 @@
+{% extends 'base.html' %}
+{% block title %}Matrix Core Chat{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --mx-bg-primary: #1e1f22;
+    --mx-bg-secondary: #2b2d31;
+    --mx-bg-tertiary: #313338;
+    --mx-bg-accent: #383a40;
+    --mx-bg-hover: #35373c;
+    --mx-bg-active: #404249;
+    --mx-brand: #5865f2;
+    --mx-brand-hover: #4752c4;
+    --mx-green: #23a559;
+    --mx-red: #f23f43;
+    --mx-yellow: #f0b232;
+    --mx-text-primary: #f2f3f5;
+    --mx-text-secondary: #b5bac1;
+    --mx-text-muted: #80848e;
+    --mx-border: #1e1f22;
+    --mx-scrollbar-thumb: #3f4147;
+    --mx-overlay-hover: rgba(255, 255, 255, 0.06);
+    --mx-elevated-bg: #202225;
+    --mx-modal-bg: #1f2125;
+    --mx-status-bg: #2b2d31;
+    --mx-soft-panel-bg: rgba(0, 0, 0, 0.14);
+    --mx-soft-card-bg: rgba(255, 255, 255, 0.04);
+    --mx-row-hover-bg: rgba(0, 0, 0, 0.06);
+    --mx-mobile-btn-bg: rgba(255, 255, 255, 0.08);
+    --mx-server-width: 72px;
+    --mx-sidebar-width: clamp(270px, 26vw, 340px);
+    --mx-member-width: clamp(260px, 23vw, 330px);
+    --mx-header-height: 48px;
+    --mx-radius: 4px;
+    --mx-radius-lg: 8px;
+    --mx-radius-xl: 16px;
+  }
+
+  .content-wrapper,
+  .page-content,
+  .container-fluid {
+    max-width: none !important;
+    width: 100% !important;
+  }
+
+  .mx-app,
+  .mx-app * {
+    box-sizing: border-box;
+  }
+
+  .mx-app {
+    margin: 0;
+    height: calc(100dvh - 84px);
+    min-height: 560px;
+    display: grid;
+    grid-template-columns: var(--mx-sidebar-width) minmax(0, 1fr) var(--mx-member-width);
+    background: var(--mx-bg-primary);
+    color: var(--mx-text-primary);
+    overflow: hidden;
+    border-radius: 14px;
+    border: 1px solid var(--mx-border);
+    font-family: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+
+  .mx-app.mx-theme-light {
+    --mx-bg-primary: #eef2f7;
+    --mx-bg-secondary: #f8fafc;
+    --mx-bg-tertiary: #ffffff;
+    --mx-bg-accent: #e5eaf1;
+    --mx-bg-hover: #edf2f7;
+    --mx-bg-active: #dde5ef;
+    --mx-brand: #2563eb;
+    --mx-brand-hover: #1d4ed8;
+    --mx-green: #16a34a;
+    --mx-red: #dc2626;
+    --mx-yellow: #ca8a04;
+    --mx-text-primary: #0f172a;
+    --mx-text-secondary: #334155;
+    --mx-text-muted: #64748b;
+    --mx-border: #d4dbe5;
+    --mx-scrollbar-thumb: #c0cad8;
+    --mx-overlay-hover: rgba(15, 23, 42, 0.08);
+    --mx-elevated-bg: #f7f9fc;
+    --mx-modal-bg: #ffffff;
+    --mx-status-bg: #eef3fa;
+    --mx-soft-panel-bg: rgba(15, 23, 42, 0.05);
+    --mx-soft-card-bg: rgba(15, 23, 42, 0.05);
+    --mx-row-hover-bg: rgba(15, 23, 42, 0.05);
+    --mx-mobile-btn-bg: rgba(15, 23, 42, 0.08);
+  }
+
+  .mx-scrollable {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mx-scrollbar-thumb) transparent;
+  }
+
+  .mx-scrollable::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .mx-scrollable::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .mx-scrollable::-webkit-scrollbar-thumb {
+    background: var(--mx-scrollbar-thumb);
+    border-radius: 4px;
+  }
+
+  .mx-server-rail {
+    display: none;
+    background: var(--mx-bg-primary);
+    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    border-right: 1px solid #17181a;
+  }
+
+  .mx-rail-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--mx-bg-secondary);
+    color: var(--mx-text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    font-size: 18px;
+    font-weight: 700;
+    transition: border-radius 0.15s ease, background 0.15s ease;
+  }
+
+  .mx-rail-icon.active,
+  .mx-rail-icon:hover {
+    border-radius: 16px;
+    background: var(--mx-brand);
+  }
+
+  .mx-rail-icon--home {
+    color: #d7ddff;
+  }
+
+  .mx-rail-icon--add {
+    color: #9cf7c2;
+    background: #263127;
+  }
+
+  .mx-rail-pill {
+    position: absolute;
+    left: -12px;
+    width: 4px;
+    height: 38px;
+    border-radius: 0 4px 4px 0;
+    background: var(--mx-text-primary);
+  }
+
+  .mx-rail-separator {
+    width: 32px;
+    height: 2px;
+    background: var(--mx-bg-accent);
+    border-radius: 2px;
+  }
+
+  .mx-sidebar,
+  .mx-member-rail {
+    background: var(--mx-bg-secondary);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .mx-sidebar {
+    border-right: 1px solid var(--mx-border);
+  }
+
+  .mx-member-rail {
+    border-left: 1px solid var(--mx-border);
+  }
+
+  .mx-panel-header {
+    min-height: var(--mx-header-height);
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid var(--mx-border);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  }
+
+  .mx-panel-title {
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mx-panel-subtitle {
+    color: var(--mx-text-muted);
+    font-size: 12px;
+  }
+
+  .mx-icon-btn,
+  .mx-chip-btn,
+  .mx-form button {
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  .mx-icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--mx-text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.12s ease, background 0.12s ease;
+  }
+
+  .mx-icon-btn:hover {
+    background: var(--mx-overlay-hover);
+    color: var(--mx-text-primary);
+  }
+
+  .mx-chip-btn {
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: var(--mx-brand);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    transition: background 0.12s ease, opacity 0.12s ease;
+  }
+
+  .mx-chip-btn:hover {
+    background: var(--mx-brand-hover);
+  }
+
+  .mx-chip-btn.secondary {
+    background: var(--mx-bg-accent);
+    color: var(--mx-text-secondary);
+  }
+
+  .mx-chip-btn.secondary:hover {
+    background: var(--mx-bg-hover);
+    color: var(--mx-text-primary);
+  }
+
+  .mx-chip-btn.danger {
+    background: rgba(242, 63, 67, 0.16);
+    color: #ffb6b7;
+  }
+
+  .mx-chip-btn.danger:hover {
+    background: rgba(242, 63, 67, 0.24);
+    color: #fff;
+  }
+
+  .mx-chip-btn:disabled,
+  .mx-icon-btn:disabled,
+  .mx-form button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .mx-sidebar-body,
+  .mx-member-body {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mx-section {
+    padding: 14px 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.18);
+  }
+
+  .mx-section:last-child {
+    border-bottom: 0;
+  }
+
+  .mx-caption {
+    margin-bottom: 8px;
+    color: var(--mx-text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .mx-session-pill {
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--mx-text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .mx-search-wrap {
+    display: grid;
+    gap: 10px;
+  }
+
+  .mx-search-wrap input,
+  .mx-form input,
+  .mx-form select,
+  .mx-form textarea {
+    width: 100%;
+    border: 0;
+    outline: 0;
+    border-radius: 8px;
+    background: var(--mx-bg-primary);
+    color: var(--mx-text-primary);
+    padding: 10px 12px;
+    font: inherit;
+  }
+
+  .mx-form textarea {
+    min-height: 84px;
+    resize: vertical;
+  }
+
+  .mx-form label {
+    display: grid;
+    gap: 6px;
+    color: var(--mx-text-secondary);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .mx-form {
+    display: grid;
+    gap: 10px;
+  }
+
+  .mx-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .mx-form-actions,
+  .mx-inline-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mx-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--mx-text-secondary);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .mx-toggle input {
+    width: auto;
+    accent-color: var(--mx-brand);
+  }
+
+  .mx-channel-list,
+  .mx-archive-list,
+  .mx-member-list {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .mx-channel-list {
+    padding: 10px 8px 12px;
+    flex: 1;
+  }
+
+  .mx-channel-group-title {
+    margin: 8px 4px 6px;
+    color: var(--mx-text-muted);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .mx-channel-item {
+    margin-bottom: 2px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: var(--mx-text-secondary);
+    cursor: pointer;
+    transition: background 0.1s ease, color 0.1s ease;
+  }
+
+  .mx-channel-item--new {
+    animation: mxCardIn 0.5s ease;
+    box-shadow: 0 0 0 1px rgba(88, 101, 242, 0.4) inset;
+  }
+
+  @keyframes mxCardIn {
+    0% {
+      opacity: 0;
+      transform: translateY(8px) scale(0.99);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .mx-channel-item:hover {
+    background: var(--mx-bg-hover);
+  }
+
+  .mx-channel-item.active {
+    background: var(--mx-bg-active);
+    color: var(--mx-text-primary);
+  }
+
+  .mx-channel-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mx-channel-symbol {
+    width: 20px;
+    text-align: center;
+    color: var(--mx-text-muted);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .mx-channel-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .mx-channel-tags {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .mx-mini-badge {
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--mx-text-muted);
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .mx-mini-badge.joined {
+    background: rgba(35, 165, 89, 0.18);
+    color: #82e0ab;
+  }
+
+  .mx-mini-badge.locked {
+    background: rgba(240, 178, 50, 0.18);
+    color: #ffd67f;
+  }
+
+  .mx-channel-preview {
+    margin-top: 6px;
+    color: var(--mx-text-muted);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .mx-channel-actions {
+    margin-top: 8px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .mx-sidebar-foot {
+    padding: 8px;
+    background: var(--mx-bg-primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-top: 1px solid var(--mx-border);
+  }
+
+  .mx-user-avatar,
+  .mx-msg-avatar,
+  .mx-member-avatar {
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .mx-user-avatar {
+    width: 36px;
+    height: 36px;
+    background: var(--mx-brand);
+    position: relative;
+  }
+
+  .mx-user-status {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 12px;
+    height: 12px;
+    border: 3px solid var(--mx-bg-primary);
+    border-radius: 50%;
+    background: var(--mx-green);
+  }
+
+  .mx-user-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mx-user-name {
+    color: var(--mx-text-primary);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mx-user-tag {
+    color: var(--mx-text-muted);
+    font-size: 11px;
+  }
+
+  .mx-chat-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--mx-bg-tertiary);
+  }
+
+  .mx-chat-header {
+    min-height: var(--mx-header-height);
+    padding: 0 16px;
+    border-bottom: 1px solid var(--mx-border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  }
+
+  .mx-chat-glyph {
+    color: var(--mx-text-muted);
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .mx-chat-heading {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .mx-chat-title {
+    color: var(--mx-text-primary);
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mx-chat-topic {
+    min-width: 0;
+    padding-left: 10px;
+    border-left: 1px solid var(--mx-bg-accent);
+    color: var(--mx-text-muted);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mx-chat-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mx-badge-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mx-chat-stream {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 18px 0 10px;
+  }
+
+  .mx-chat-welcome {
+    padding: 0 16px 22px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--mx-bg-accent);
+  }
+
+  .mx-chat-welcome-icon {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 16px;
+    border-radius: 24px;
+    background: var(--mx-bg-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+    font-weight: 700;
+  }
+
+  .mx-chat-welcome h2 {
+    margin: 0 0 8px;
+    font-size: 30px;
+    line-height: 1.1;
+  }
+
+  .mx-chat-welcome p {
+    margin: 0;
+    color: var(--mx-text-secondary);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .mx-empty-state {
+    margin: 0 16px;
+    padding: 16px;
+    border-radius: 10px;
+    background: var(--mx-soft-card-bg);
+    color: var(--mx-text-secondary);
+    font-size: 14px;
+  }
+
+  .mx-message-group {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    padding: 2px 16px;
+  }
+
+  .mx-message-group:hover {
+    background: var(--mx-row-hover-bg);
+  }
+
+  .mx-message-group.first {
+    margin-top: 16px;
+  }
+
+  .mx-msg-avatar,
+  .mx-msg-avatar-spacer {
+    width: 40px;
+  }
+
+  .mx-msg-avatar {
+    height: 40px;
+    margin-top: 2px;
+    font-size: 14px;
+  }
+
+  .mx-msg-avatar-spacer {
+    flex-shrink: 0;
+  }
+
+  .mx-message-body {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mx-message-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+
+  .mx-message-author {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--mx-text-primary);
+  }
+
+  .mx-message-time {
+    color: var(--mx-text-muted);
+    font-size: 11px;
+  }
+
+  .mx-message-text {
+    color: var(--mx-text-primary);
+    font-size: 15px;
+    line-height: 1.42;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .mx-message-text a {
+    color: #9ecbff;
+    text-decoration: underline;
+  }
+
+  .mx-message-hover-time {
+    position: absolute;
+    left: 20px;
+    top: 14px;
+    display: none;
+    color: var(--mx-text-muted);
+    font-size: 11px;
+  }
+
+  .mx-message-group:hover .mx-message-hover-time {
+    display: block;
+  }
+
+  .mx-system-line {
+    padding: 10px 16px 2px;
+    color: var(--mx-text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .mx-chat-footer {
+    padding: 0 16px 20px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .mx-typing-indicator {
+    min-height: 18px;
+    color: var(--mx-text-muted);
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mx-typing-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .mx-typing-dots span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--mx-text-muted);
+    animation: mxTyping 1s infinite ease-in-out;
+  }
+
+  .mx-typing-dots span:nth-child(2) { animation-delay: 0.16s; }
+  .mx-typing-dots span:nth-child(3) { animation-delay: 0.32s; }
+
+  @keyframes mxTyping {
+    0%, 80%, 100% { transform: scale(0.8); opacity: 0.4; }
+    40% { transform: scale(1.1); opacity: 1; }
+  }
+
+  .mx-input-box {
+    min-height: 52px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--mx-bg-accent);
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .mx-input-side {
+    width: 36px;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--mx-text-muted);
+    font-size: 18px;
+  }
+
+  .mx-message-input {
+    flex: 1;
+    min-height: 46px;
+    max-height: 220px;
+    padding: 13px 0;
+    resize: vertical;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--mx-text-primary);
+    font: inherit;
+  }
+
+  .mx-message-input::placeholder {
+    color: var(--mx-text-muted);
+  }
+
+  .mx-send-btn {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    border: 0;
+    background: var(--mx-brand);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.12s ease, opacity 0.12s ease;
+  }
+
+  .mx-send-btn:hover {
+    background: var(--mx-brand-hover);
+  }
+
+  .mx-send-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .mx-member-head {
+    padding: 16px 12px 6px;
+    color: var(--mx-text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .mx-member-list {
+    padding: 0 8px 12px;
+    flex: 1;
+  }
+
+  .mx-member-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.1s ease;
+  }
+
+  .mx-member-item:hover,
+  .mx-member-item.selected {
+    background: var(--mx-bg-hover);
+  }
+
+  .mx-member-avatar {
+    width: 34px;
+    height: 34px;
+    position: relative;
+    font-size: 13px;
+  }
+
+  .mx-member-dot {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--mx-bg-secondary);
+    border-radius: 50%;
+  }
+
+  .mx-member-dot.online {
+    background: var(--mx-green);
+  }
+
+  .mx-member-dot.offline {
+    background: #80848e;
+  }
+
+  .mx-member-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mx-member-name {
+    color: var(--mx-text-secondary);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mx-member-item:hover .mx-member-name,
+  .mx-member-item.selected .mx-member-name {
+    color: var(--mx-text-primary);
+  }
+
+  .mx-member-meta {
+    color: var(--mx-text-muted);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mx-member-role {
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(88, 101, 242, 0.16);
+    color: #c5ccff;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .mx-member-actions {
+    padding: 12px;
+    display: grid;
+    gap: 12px;
+    border-top: 1px solid rgba(0, 0, 0, 0.18);
+  }
+
+  .mx-subpanel {
+    border-radius: 12px;
+    background: var(--mx-soft-panel-bg);
+    padding: 12px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .mx-subpanel-title {
+    color: var(--mx-text-primary);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .mx-subpanel-note {
+    color: var(--mx-text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .mx-archive-list {
+    display: grid;
+    gap: 8px;
+    max-height: 190px;
+  }
+
+  .mx-archive-item {
+    padding: 10px;
+    border-radius: 8px;
+    background: var(--mx-soft-card-bg);
+  }
+
+  .mx-archive-title {
+    color: var(--mx-text-primary);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .mx-archive-meta,
+  .mx-archive-reason {
+    color: var(--mx-text-muted);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .mx-status-bar {
+    min-height: 30px;
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--mx-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--mx-status-bg);
+  }
+
+  .mx-status-text {
+    font-size: 12px;
+    color: var(--mx-text-secondary);
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mx-status-text.ok {
+    color: #8fe2b2;
+  }
+
+  .mx-status-text.warn {
+    color: #ffd67f;
+  }
+
+  .mx-status-text.error {
+    color: #ffb4b6;
+  }
+
+  .mx-mobile-btn {
+    display: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 0;
+    background: var(--mx-mobile-btn-bg);
+    color: var(--mx-text-primary);
+    cursor: pointer;
+  }
+
+  .mx-toast-stack {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 1200;
+    display: grid;
+    gap: 8px;
+    max-width: min(360px, calc(100vw - 20px));
+  }
+
+  .mx-toast {
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--mx-elevated-bg);
+    color: var(--mx-text-primary);
+    padding: 10px 12px;
+    font-size: 12px;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.32);
+  }
+
+  .mx-toast.ok {
+    border-color: rgba(35, 165, 89, 0.36);
+  }
+
+  .mx-toast.warn {
+    border-color: rgba(240, 178, 50, 0.36);
+  }
+
+  .mx-toast.error {
+    border-color: rgba(242, 63, 67, 0.36);
+  }
+
+  .mx-drawer-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.42);
+    z-index: 900;
+  }
+
+  .mx-modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.52);
+    z-index: 1300;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .mx-modal-backdrop.open {
+    display: flex;
+  }
+
+  .mx-modal {
+    width: min(430px, 100%);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--mx-modal-bg);
+    color: var(--mx-text-primary);
+    padding: 14px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .mx-modal-title {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .mx-modal-note {
+    font-size: 12px;
+    color: var(--mx-text-secondary);
+  }
+
+  .mx-tone-blue { background: #5865f2; }
+  .mx-tone-green { background: #23a559; }
+  .mx-tone-yellow { background: #f0b232; }
+  .mx-tone-red { background: #f23f43; }
+  .mx-tone-teal { background: #1abc9c; }
+  .mx-tone-purple { background: #9b59b6; }
+  .mx-tone-orange { background: #e67e22; }
+  .mx-tone-pink { background: #e91e8c; }
+
+  /* Clean Redesign */
+  .mx-app {
+    position: relative;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.24);
+  }
+
+  .mx-app::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(900px 420px at 16% -10%, rgba(88, 101, 242, 0.18), transparent 64%),
+      radial-gradient(760px 360px at 102% 112%, rgba(26, 188, 156, 0.16), transparent 62%);
+    z-index: 0;
+  }
+
+  .mx-app > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .mx-server-rail {
+    display: none !important;
+  }
+
+  .mx-sidebar,
+  .mx-member-rail,
+  .mx-chat-main {
+    backdrop-filter: blur(8px);
+    animation: mxPanelIn 0.34s ease both;
+  }
+
+  .mx-sidebar,
+  .mx-member-rail {
+    background: color-mix(in srgb, var(--mx-bg-secondary) 90%, transparent);
+  }
+
+  .mx-chat-main {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--mx-bg-tertiary) 96%, #ffffff 4%), var(--mx-bg-tertiary));
+  }
+
+  @keyframes mxPanelIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .mx-panel-header {
+    background: color-mix(in srgb, var(--mx-bg-secondary) 92%, transparent);
+  }
+
+  .mx-sidebar-body {
+    padding: 10px;
+    gap: 10px;
+    overflow: auto;
+  }
+
+  .mx-section {
+    border: 1px solid color-mix(in srgb, var(--mx-border) 78%, #ffffff 22%);
+    border-bottom: 1px solid color-mix(in srgb, var(--mx-border) 78%, #ffffff 22%);
+    border-radius: 12px;
+    background: var(--mx-soft-card-bg);
+    animation: mxSectionIn 0.4s ease both;
+  }
+
+  .mx-section:nth-of-type(2) { animation-delay: 0.04s; }
+  .mx-section:nth-of-type(3) { animation-delay: 0.08s; }
+  .mx-section:nth-of-type(4) { animation-delay: 0.12s; }
+
+  @keyframes mxSectionIn {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .mx-channel-list {
+    padding: 4px;
+  }
+
+  .mx-channel-item {
+    margin-bottom: 8px;
+    border: 1px solid color-mix(in srgb, var(--mx-border) 74%, #ffffff 26%);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--mx-bg-accent) 72%, transparent);
+    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .mx-channel-item:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--mx-brand) 36%, var(--mx-border));
+  }
+
+  .mx-channel-item.active {
+    border-color: color-mix(in srgb, var(--mx-brand) 48%, var(--mx-border));
+  }
+
+  .mx-chat-header,
+  .mx-status-bar {
+    background: color-mix(in srgb, var(--mx-bg-tertiary) 86%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .mx-chat-stream {
+    padding-top: 10px;
+  }
+
+  .mx-message-group {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .mx-message-body {
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--mx-border) 72%, #ffffff 28%);
+    background: color-mix(in srgb, var(--mx-soft-card-bg) 90%, transparent);
+  }
+
+  .mx-message-group:hover {
+    background: transparent;
+  }
+
+  .mx-message-group:hover .mx-message-body {
+    background: color-mix(in srgb, var(--mx-soft-card-bg) 78%, var(--mx-bg-hover) 22%);
+  }
+
+  .mx-chat-footer {
+    padding-bottom: 14px;
+  }
+
+  .mx-input-box {
+    border: 1px solid color-mix(in srgb, var(--mx-border) 70%, #ffffff 30%);
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+
+  .mx-member-head {
+    padding-top: 12px;
+  }
+
+  .mx-member-list {
+    padding-top: 6px;
+  }
+
+  .mx-member-item {
+    border: 1px solid transparent;
+    border-radius: 12px;
+    transition: border-color 0.14s ease, background 0.14s ease, transform 0.14s ease;
+  }
+
+  .mx-member-item:hover,
+  .mx-member-item.selected {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--mx-brand) 28%, var(--mx-border));
+  }
+
+  .mx-member-actions {
+    border-top-color: color-mix(in srgb, var(--mx-border) 75%, #ffffff 25%);
+  }
+
+  .mx-subpanel {
+    border: 1px solid color-mix(in srgb, var(--mx-border) 76%, #ffffff 24%);
+  }
+
+  .mx-toast {
+    backdrop-filter: blur(8px);
+  }
+
+  @media (max-width: 1440px) {
+    .mx-app {
+      grid-template-columns: 286px minmax(0, 1fr) 290px;
+    }
+  }
+
+  @media (max-width: 1180px) {
+    .mx-app {
+      grid-template-columns: 286px minmax(0, 1fr);
+    }
+
+    .mx-member-rail {
+      display: none;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .mx-app {
+      height: calc(100dvh - 56px);
+      grid-template-columns: 1fr;
+      position: relative;
+      border-radius: 0;
+      border: 0;
+    }
+
+    .mx-server-rail {
+      display: none;
+    }
+
+    .mx-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(340px, 92vw);
+      z-index: 1000;
+      transform: translateX(-105%);
+      transition: transform 0.18s ease;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .mx-member-rail {
+      display: flex;
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(360px, 94vw);
+      z-index: 1000;
+      transform: translateX(105%);
+      transition: transform 0.18s ease;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .mx-app.mobile-sidebar-open .mx-sidebar {
+      transform: translateX(0);
+    }
+
+    .mx-app.mobile-members-open .mx-member-rail {
+      transform: translateX(0);
+    }
+
+    .mx-app.mobile-sidebar-open .mx-drawer-backdrop,
+    .mx-app.mobile-members-open .mx-drawer-backdrop {
+      display: block;
+    }
+
+    .mx-chat-main {
+      min-width: 0;
+    }
+
+    .mx-mobile-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+</style>
+
+<div class="mx-app">
+  <div class="mx-drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="mx-server-rail">
+    <div class="mx-rail-icon mx-rail-icon--home active">
+      <span class="mx-rail-pill"></span>
+      M
+    </div>
+    <div class="mx-rail-separator"></div>
+    <div class="mx-rail-icon">#</div>
+    <div class="mx-rail-icon">!</div>
+    <div class="mx-rail-icon">@</div>
+    <div class="mx-rail-separator"></div>
+    <div class="mx-rail-icon mx-rail-icon--add">+</div>
+  </aside>
+
+  <aside class="mx-sidebar">
+    <div class="mx-panel-header">
+      <div>
+        <div class="mx-panel-title">Matrix Core Chat</div>
+        <div class="mx-panel-subtitle">Minimal və şık canlı chat paneli</div>
+      </div>
+      <div class="mx-inline-actions">
+        <button type="button" class="mx-icon-btn" id="theme-toggle-btn" title="Dark/Light">☀️</button>
+        <button type="button" class="mx-icon-btn" id="bootstrap-btn" title="Session yarat">⚡</button>
+        <button type="button" class="mx-icon-btn" id="refresh-all-btn" title="Tam yenilə">↻</button>
+      </div>
+    </div>
+
+    <div class="mx-sidebar-body">
+      <section class="mx-section">
+        <div class="mx-caption">Session və axtarış</div>
+        <div class="mx-search-wrap">
+          <input id="workspace-search" type="search" placeholder="Workspace axtar">
+          <label class="mx-toggle">
+            <input type="checkbox" id="auto-refresh-toggle">
+            Auto refresh (15s)
+          </label>
+        </div>
+        <div class="mx-session-pill" id="session-status">Session yoxlanılır...</div>
+      </section>
+
+      <section class="mx-section" style="padding-bottom: 8px;">
+        <div class="mx-caption">Workspace Registry</div>
+        <div class="mx-panel-subtitle">Normal user-lar aktiv otaqları görə bilir</div>
+        <div class="mx-inline-actions" id="workspace-mode-tabs" style="margin-top:8px;">
+          <button type="button" class="mx-chip-btn secondary" data-mode="all">Aktiv otaqlar</button>
+          <button type="button" class="mx-chip-btn secondary" data-mode="joined">Qoşulduqlarım</button>
+        </div>
+      </section>
+
+      <div class="mx-channel-list mx-scrollable" id="workspace-list"></div>
+
+      <section class="mx-section">
+        <div class="mx-caption">Yeni workspace</div>
+        <form id="workspace-create-form" class="mx-form">
+          <label>
+            Ad
+            <input type="text" id="workspace-create-name" maxlength="120" required>
+          </label>
+          <label>
+            Mövzu
+            <input type="text" id="workspace-create-topic" maxlength="255">
+          </label>
+          <div class="mx-form-row">
+            <label>
+              Növ
+              <select id="workspace-create-kind">
+                <option value="room">Room</option>
+                <option value="channel">Channel</option>
+              </select>
+            </label>
+            <label>
+              Giriş
+              <select id="workspace-create-privacy">
+                <option value="public">Public</option>
+                <option value="private">Private</option>
+              </select>
+            </label>
+          </div>
+          <label id="workspace-create-code-wrap" style="display:none;">
+            Shared code
+            <input type="password" id="workspace-create-code" minlength="4" maxlength="64">
+          </label>
+          <div class="mx-form-actions">
+            <button type="submit" class="mx-chip-btn">Workspace yarat</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="mx-section">
+        <div class="mx-inline-actions" style="justify-content: space-between; align-items: center;">
+          <div class="mx-caption" style="margin: 0;">Archive</div>
+          <button type="button" class="mx-chip-btn secondary" id="archive-refresh-btn">Yenilə</button>
+        </div>
+        <div class="mx-archive-list mx-scrollable" id="archive-list">
+          <div class="mx-archive-item">
+            <div class="mx-archive-meta">Archive görünmür və ya boşdur.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="mx-sidebar-foot">
+      <div class="mx-user-avatar">
+        {{ matrix_chat_profile_name|slice:":1"|upper }}
+        <span class="mx-user-status"></span>
+      </div>
+      <div class="mx-user-info">
+        <div class="mx-user-name">{{ matrix_chat_profile_name }}</div>
+        <div class="mx-user-tag">{{ matrix_chat_profile_role }} · @{{ matrix_chat_profile_username }}</div>
+      </div>
+      <button type="button" class="mx-icon-btn" id="message-refresh-btn" title="Mesajları yenilə">✦</button>
+    </div>
+  </aside>
+
+  <main class="mx-chat-main">
+    <div class="mx-chat-header">
+      <button type="button" class="mx-mobile-btn" id="mobile-sidebar-btn" title="Sidebar">☰</button>
+      <div class="mx-chat-glyph">#</div>
+      <div class="mx-chat-heading">
+        <div class="mx-chat-title" id="active-room-name">Workspace seçilməyib</div>
+        <div class="mx-chat-topic" id="active-room-meta">Joined workspace seçdikdən sonra timeline burada açılır.</div>
+      </div>
+      <div class="mx-chat-toolbar">
+        <div class="mx-badge-row" id="active-room-badges"></div>
+        <div class="mx-inline-actions" id="active-room-actions"></div>
+      </div>
+      <button type="button" class="mx-mobile-btn" id="mobile-members-btn" title="Members">⋮</button>
+    </div>
+
+    <div class="mx-status-bar">
+      <div class="mx-status-text" id="chat-status-text">Sistem hazırdır.</div>
+      <div class="mx-inline-actions">
+        <button type="button" class="mx-chip-btn secondary" id="status-clear-btn">Təmizlə</button>
+      </div>
+    </div>
+
+    <div class="mx-chat-stream mx-scrollable" id="message-list">
+      <div class="mx-chat-welcome">
+        <div class="mx-chat-welcome-icon">#</div>
+        <h2>Matrix Core Chat</h2>
+        <p>Workspace seç, explicit join et və sonra mesaj axını burada açılsın.</p>
+      </div>
+    </div>
+
+    <div class="mx-chat-footer">
+      <div class="mx-typing-indicator" id="typing-indicator">Heç kim yazmır.</div>
+      <form id="message-form">
+        <div class="mx-input-box">
+          <div class="mx-input-side">+</div>
+          <textarea
+            id="message-text"
+            class="mx-message-input"
+            placeholder="Mesaj yazın..."
+            disabled
+          ></textarea>
+          <button type="submit" class="mx-send-btn" id="message-send-btn" disabled>➤</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <aside class="mx-member-rail">
+    <div class="mx-panel-header">
+      <div>
+        <div class="mx-panel-title">Members və Control</div>
+        <div class="mx-panel-subtitle">Moderation, settings, metadata</div>
+      </div>
+      <button type="button" class="mx-chip-btn secondary" id="members-refresh-btn" disabled>Yenilə</button>
+    </div>
+
+    <div class="mx-member-head">Workspace members</div>
+    <div class="mx-member-list mx-scrollable" id="member-list">
+      <div class="mx-empty-state">Joined workspace seçildikdə member siyahısı görünəcək.</div>
+    </div>
+
+    <div class="mx-member-actions mx-scrollable">
+      <section class="mx-subpanel" id="workspace-settings-panel">
+        <div class="mx-subpanel-title">Workspace settings</div>
+        <div class="mx-subpanel-note">Name, topic, privacy və shared code yalnız manage icazəsi olduqda yenilənir.</div>
+        <form id="workspace-settings-form" class="mx-form">
+          <label>
+            Ad
+            <input type="text" id="workspace-settings-name" maxlength="120" disabled>
+          </label>
+          <label>
+            Mövzu
+            <input type="text" id="workspace-settings-topic" maxlength="255" disabled>
+          </label>
+          <label>
+            Giriş
+            <select id="workspace-settings-privacy" disabled>
+              <option value="public">Public</option>
+              <option value="private">Private</option>
+            </select>
+          </label>
+          <div class="mx-form-actions">
+            <button type="submit" class="mx-chip-btn" id="workspace-settings-save" disabled>Metadata saxla</button>
+            <button type="button" class="mx-chip-btn secondary" id="workspace-settings-topic-save" disabled>Yalnız topic</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="mx-subpanel" id="workspace-code-panel">
+        <div class="mx-subpanel-title">Shared code</div>
+        <form id="workspace-code-form" class="mx-form">
+          <label>
+            Yeni code
+            <input type="password" id="workspace-settings-code" minlength="4" maxlength="64" disabled>
+          </label>
+          <div class="mx-form-actions">
+            <button type="submit" class="mx-chip-btn" id="workspace-code-save" disabled>Code yenilə</button>
+            <button type="button" class="mx-chip-btn secondary" id="workspace-code-clear" disabled>Code sil</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="mx-subpanel" id="moderation-panel">
+        <div class="mx-subpanel-title">Moderation</div>
+        <div class="mx-subpanel-note">Member seçdikdə target sahəsi avtomatik dolur.</div>
+        <form id="moderation-form" class="mx-form">
+          <label>
+            Action
+            <select id="moderation-action" disabled>
+              <option value="kick">Kick</option>
+              <option value="ban">Ban</option>
+              <option value="unban">Unban</option>
+            </select>
+          </label>
+          <label>
+            Target username və ya Matrix user id
+            <input type="text" id="moderation-target" placeholder="username və ya @u1_x:server" disabled>
+          </label>
+          <label>
+            Səbəb
+            <input type="text" id="moderation-reason" maxlength="255" disabled>
+          </label>
+          <button type="submit" class="mx-chip-btn" id="moderation-submit" disabled>İcra et</button>
+        </form>
+      </section>
+    </div>
+  </aside>
+</div>
+<div class="mx-toast-stack" id="toast-stack"></div>
+<div class="mx-modal-backdrop" id="prompt-modal">
+  <div class="mx-modal">
+    <div class="mx-modal-title" id="prompt-modal-title">Məlumat daxil edin</div>
+    <div class="mx-modal-note" id="prompt-modal-note"></div>
+    <input type="text" id="prompt-modal-input">
+    <div class="mx-form-actions">
+      <button type="button" class="mx-chip-btn secondary" id="prompt-modal-cancel">Ləğv et</button>
+      <button type="button" class="mx-chip-btn" id="prompt-modal-ok">Təsdiqlə</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const csrfToken = '{{ csrf_token }}';
+  const matrixEnabled = {{ matrix_enabled|yesno:"true,false" }};
+  const query = new URLSearchParams(window.location.search || '');
+  const state = {
+    session: null,
+    workspaces: [],
+    archived: [],
+    activeWorkspaceId: null,
+    messages: [],
+    roomMembers: [],
+    appMemberships: [],
+    filter: '',
+    autoRefresh: false,
+    refreshTimer: null,
+    selectedModerationTarget: '',
+    mobileSidebarOpen: false,
+    mobileMembersOpen: false,
+    routeRoomId: (query.get('room_id') || '').trim(),
+    routeWorkspaceId: Number.parseInt(query.get('workspace_id') || '', 10) || null,
+    routeAutoJoin: ['1', 'true', 'yes', 'on'].includes((query.get('auto_join') || '').trim().toLowerCase()),
+    routeHandled: false,
+    promptResolver: null,
+    newWorkspaceIds: {},
+    workspaceMode: 'all',
+    loadingWorkspace: false,
+    loadingActive: false,
+    typingUsers: [],
+    typingPollTimer: null,
+    typingHeartbeatTimer: null,
+    typingPauseTimer: null,
+    isTyping: false,
+    typingLoading: false,
+    theme: 'dark',
+  };
+
+  const tones = [
+    'mx-tone-blue',
+    'mx-tone-green',
+    'mx-tone-yellow',
+    'mx-tone-red',
+    'mx-tone-teal',
+    'mx-tone-purple',
+    'mx-tone-orange',
+    'mx-tone-pink',
+  ];
+
+  const nodes = {
+    sessionStatus: document.getElementById('session-status'),
+    workspaceList: document.getElementById('workspace-list'),
+    archiveList: document.getElementById('archive-list'),
+    workspaceSearch: document.getElementById('workspace-search'),
+    workspaceModeTabs: document.getElementById('workspace-mode-tabs'),
+    createForm: document.getElementById('workspace-create-form'),
+    createPrivacy: document.getElementById('workspace-create-privacy'),
+    createCodeWrap: document.getElementById('workspace-create-code-wrap'),
+    activeRoomName: document.getElementById('active-room-name'),
+    activeRoomMeta: document.getElementById('active-room-meta'),
+    activeRoomBadges: document.getElementById('active-room-badges'),
+    activeRoomActions: document.getElementById('active-room-actions'),
+    messageList: document.getElementById('message-list'),
+    messageForm: document.getElementById('message-form'),
+    messageText: document.getElementById('message-text'),
+    messageSendBtn: document.getElementById('message-send-btn'),
+    typingIndicator: document.getElementById('typing-indicator'),
+    messageRefreshBtn: document.getElementById('message-refresh-btn'),
+    settingsForm: document.getElementById('workspace-settings-form'),
+    settingsName: document.getElementById('workspace-settings-name'),
+    settingsTopic: document.getElementById('workspace-settings-topic'),
+    settingsPrivacy: document.getElementById('workspace-settings-privacy'),
+    settingsSave: document.getElementById('workspace-settings-save'),
+    settingsTopicSave: document.getElementById('workspace-settings-topic-save'),
+    workspaceSettingsPanel: document.getElementById('workspace-settings-panel'),
+    workspaceCodePanel: document.getElementById('workspace-code-panel'),
+    moderationPanel: document.getElementById('moderation-panel'),
+    codeForm: document.getElementById('workspace-code-form'),
+    settingsCode: document.getElementById('workspace-settings-code'),
+    codeSave: document.getElementById('workspace-code-save'),
+    codeClear: document.getElementById('workspace-code-clear'),
+    memberList: document.getElementById('member-list'),
+    membersRefreshBtn: document.getElementById('members-refresh-btn'),
+    moderationForm: document.getElementById('moderation-form'),
+    moderationAction: document.getElementById('moderation-action'),
+    moderationTarget: document.getElementById('moderation-target'),
+    moderationReason: document.getElementById('moderation-reason'),
+    moderationSubmit: document.getElementById('moderation-submit'),
+    bootstrapBtn: document.getElementById('bootstrap-btn'),
+    refreshAllBtn: document.getElementById('refresh-all-btn'),
+    themeToggleBtn: document.getElementById('theme-toggle-btn'),
+    archiveRefreshBtn: document.getElementById('archive-refresh-btn'),
+    autoRefreshToggle: document.getElementById('auto-refresh-toggle'),
+    appRoot: document.querySelector('.mx-app'),
+    drawerBackdrop: document.getElementById('drawer-backdrop'),
+    mobileSidebarBtn: document.getElementById('mobile-sidebar-btn'),
+    mobileMembersBtn: document.getElementById('mobile-members-btn'),
+    statusText: document.getElementById('chat-status-text'),
+    statusClearBtn: document.getElementById('status-clear-btn'),
+    toastStack: document.getElementById('toast-stack'),
+    promptModal: document.getElementById('prompt-modal'),
+    promptModalTitle: document.getElementById('prompt-modal-title'),
+    promptModalNote: document.getElementById('prompt-modal-note'),
+    promptModalInput: document.getElementById('prompt-modal-input'),
+    promptModalCancel: document.getElementById('prompt-modal-cancel'),
+    promptModalOk: document.getElementById('prompt-modal-ok'),
+  };
+
+  async function api(path, options = {}) {
+    const { timeoutMs = 12000, ...requestOptions } = options;
+    const headers = { 'X-CSRFToken': csrfToken, ...(requestOptions.headers || {}) };
+    if (requestOptions.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+    }
+    const controller = new AbortController();
+    const timeoutRef = window.setTimeout(() => controller.abort(), timeoutMs);
+    let response;
+    try {
+      response = await fetch(path, {
+        credentials: 'same-origin',
+        headers,
+        ...requestOptions,
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (error && error.name === 'AbortError') {
+        throw new Error('Server cavab gecikdi, yenidən yoxlayın.');
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timeoutRef);
+    }
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || body.ok === false) {
+      const error = new Error(body?.error?.message || `Request failed: ${response.status}`);
+      error.apiCode = body?.error?.code || '';
+      error.httpStatus = response.status;
+      throw error;
+    }
+    return body;
+  }
+
+  function setStatus(message, tone = 'ok') {
+    nodes.statusText.textContent = message || '';
+    nodes.statusText.classList.remove('ok', 'warn', 'error');
+    nodes.statusText.classList.add(tone);
+  }
+
+  function pushToast(message, tone = 'ok', ttlMs = 3500) {
+    const item = document.createElement('div');
+    item.className = `mx-toast ${tone}`;
+    item.textContent = message;
+    nodes.toastStack.appendChild(item);
+    window.setTimeout(() => {
+      item.remove();
+    }, ttlMs);
+  }
+
+  function reportError(error, fallbackMessage = 'Əməliyyat zamanı xəta baş verdi.') {
+    const message = (error && error.message) ? error.message : fallbackMessage;
+    setStatus(message, 'error');
+    pushToast(message, 'error', 4800);
+  }
+
+  function syncMobilePanels() {
+    nodes.appRoot.classList.toggle('mobile-sidebar-open', state.mobileSidebarOpen);
+    nodes.appRoot.classList.toggle('mobile-members-open', state.mobileMembersOpen);
+  }
+
+  function closeMobilePanels() {
+    state.mobileSidebarOpen = false;
+    state.mobileMembersOpen = false;
+    syncMobilePanels();
+  }
+
+  function toggleMobileSidebar() {
+    state.mobileSidebarOpen = !state.mobileSidebarOpen;
+    if (state.mobileSidebarOpen) {
+      state.mobileMembersOpen = false;
+    }
+    syncMobilePanels();
+  }
+
+  function toggleMobileMembers() {
+    state.mobileMembersOpen = !state.mobileMembersOpen;
+    if (state.mobileMembersOpen) {
+      state.mobileSidebarOpen = false;
+    }
+    syncMobilePanels();
+  }
+
+  function promptValue({ title, note = '', placeholder = '', password = false, defaultValue = '' }) {
+    nodes.promptModalTitle.textContent = title || 'Məlumat daxil edin';
+    nodes.promptModalNote.textContent = note || '';
+    nodes.promptModalInput.value = defaultValue || '';
+    nodes.promptModalInput.placeholder = placeholder || '';
+    nodes.promptModalInput.type = password ? 'password' : 'text';
+    nodes.promptModal.classList.add('open');
+    nodes.promptModalInput.focus();
+    nodes.promptModalInput.select();
+    return new Promise((resolve) => {
+      state.promptResolver = resolve;
+    });
+  }
+
+  function closePrompt(result) {
+    if (state.promptResolver) {
+      state.promptResolver(result);
+      state.promptResolver = null;
+    }
+    nodes.promptModal.classList.remove('open');
+    nodes.promptModalInput.value = '';
+    nodes.promptModalInput.type = 'text';
+  }
+
+  function stripRouteQuery() {
+    if (!window.history || !window.history.replaceState) {
+      return;
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete('room_id');
+    url.searchParams.delete('workspace_id');
+    url.searchParams.delete('auto_join');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+  }
+
+  function applyTheme(theme) {
+    state.theme = theme === 'light' ? 'light' : 'dark';
+    nodes.appRoot.classList.toggle('mx-theme-light', state.theme === 'light');
+    if (nodes.themeToggleBtn) {
+      nodes.themeToggleBtn.textContent = state.theme === 'light' ? '🌙' : '☀️';
+      nodes.themeToggleBtn.title = state.theme === 'light' ? 'Dark mode' : 'Light mode';
+    }
+    try {
+      localStorage.setItem('matrix.chat.theme.v1', state.theme);
+    } catch (error) {
+      // ignore storage errors
+    }
+  }
+
+  function initTheme() {
+    let preferred = 'dark';
+    try {
+      const stored = localStorage.getItem('matrix.chat.theme.v1');
+      if (stored === 'light' || stored === 'dark') {
+        preferred = stored;
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+        preferred = 'light';
+      }
+    } catch (error) {
+      preferred = 'dark';
+    }
+    applyTheme(preferred);
+  }
+
+  function toggleTheme() {
+    applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  }
+
+  function escapeHtml(value) {
+    return String(value || '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function initials(value) {
+    const raw = String(value || '').trim();
+    if (!raw) {
+      return '?';
+    }
+    const parts = raw.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) {
+      return parts[0].slice(0, 2).toUpperCase();
+    }
+    return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase();
+  }
+
+  function toneClass(value) {
+    let sum = 0;
+    for (const char of String(value || 'matrix')) {
+      sum += char.charCodeAt(0);
+    }
+    return tones[sum % tones.length];
+  }
+
+  function formatStamp(value) {
+    const raw = String(value || '').trim();
+    if (!raw) {
+      return '';
+    }
+    const parsed = new Date(raw);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleString('az-AZ', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+    return raw;
+  }
+
+  function relativePreview(item) {
+    return [item.preview || item.topic || '', item.id || '']
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  function activeWorkspace() {
+    return state.workspaces.find((item) => item.workspace_id === state.activeWorkspaceId) || null;
+  }
+
+  function memberRoleMap() {
+    return new Map((state.appMemberships || []).map((item) => [item.user_id, item.role]));
+  }
+
+  function filteredWorkspaces() {
+    const token = state.filter.trim().toLowerCase();
+    return state.workspaces
+      .filter((item) => {
+        if (state.workspaceMode === 'joined') {
+          return Boolean(item.joined);
+        }
+        return true;
+      })
+      .filter((item) => {
+        if (!token) {
+          return true;
+        }
+        return [item.name, item.topic, item.preview, item.id]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(token));
+      });
+  }
+
+  function renderWorkspaceModeTabs() {
+    const buttons = nodes.workspaceModeTabs?.querySelectorAll('button[data-mode]') || [];
+    buttons.forEach((button) => {
+      const isActive = button.dataset.mode === state.workspaceMode;
+      button.classList.toggle('secondary', !isActive);
+    });
+  }
+
+  function renderTypingIndicator() {
+    const workspace = activeWorkspace();
+    if (!workspace || !workspace.joined) {
+      nodes.typingIndicator.textContent = 'Typing göstəricisi join-dan sonra aktiv olur.';
+      return;
+    }
+    if (!state.typingUsers.length) {
+      nodes.typingIndicator.textContent = 'Heç kim yazmır.';
+      return;
+    }
+    const names = state.typingUsers
+      .map((item) => {
+        const username = (item.username || '').trim();
+        if (username) {
+          return `@${username}`;
+        }
+        return (item.display_name || '').trim();
+      })
+      .filter(Boolean);
+    const label = names.length === 1
+      ? `${escapeHtml(names[0])} yazır`
+      : `${escapeHtml(names.slice(0, 2).join(', '))}${names.length > 2 ? ` +${names.length - 2}` : ''} yazır`;
+    nodes.typingIndicator.innerHTML = `${label} <span class="mx-typing-dots"><span></span><span></span><span></span></span>`;
+  }
+
+  async function refreshTypingUsers() {
+    if (state.typingLoading) {
+      return;
+    }
+    const workspace = activeWorkspace();
+    if (!workspace || !workspace.joined || !workspace.id) {
+      state.typingUsers = [];
+      renderTypingIndicator();
+      return;
+    }
+    const roomId = workspace.id;
+    state.typingLoading = true;
+    try {
+      const body = await api(`/api/v1/matrix/rooms/${encodeURIComponent(roomId)}/typing/`);
+      const current = activeWorkspace();
+      if (!current || current.id !== roomId) {
+        return;
+      }
+      state.typingUsers = body.items || [];
+      renderTypingIndicator();
+    } finally {
+      state.typingLoading = false;
+    }
+  }
+
+  function stopTypingPolling() {
+    if (state.typingPollTimer) {
+      clearInterval(state.typingPollTimer);
+      state.typingPollTimer = null;
+    }
+    state.typingUsers = [];
+    renderTypingIndicator();
+  }
+
+  function startTypingPolling() {
+    stopTypingPolling();
+    const workspace = activeWorkspace();
+    if (!workspace || !workspace.joined) {
+      return;
+    }
+    refreshTypingUsers().catch(() => {});
+    state.typingPollTimer = setInterval(() => {
+      if (document.hidden) {
+        return;
+      }
+      refreshTypingUsers().catch(() => {});
+    }, 3000);
+  }
+
+  async function sendTypingState(isTyping) {
+    const workspace = activeWorkspace();
+    if (!workspace || !workspace.joined || !workspace.id) {
+      return;
+    }
+    await api(`/api/v1/matrix/rooms/${encodeURIComponent(workspace.id)}/typing/`, {
+      method: 'POST',
+      body: JSON.stringify({ is_typing: Boolean(isTyping) }),
+    });
+  }
+
+  function stopTyping(options = {}) {
+    const silent = Boolean(options.silent);
+    if (state.typingHeartbeatTimer) {
+      clearInterval(state.typingHeartbeatTimer);
+      state.typingHeartbeatTimer = null;
+    }
+    if (state.typingPauseTimer) {
+      clearTimeout(state.typingPauseTimer);
+      state.typingPauseTimer = null;
+    }
+    if (!state.isTyping) {
+      return;
+    }
+    state.isTyping = false;
+    if (!silent) {
+      sendTypingState(false).catch(() => {});
+    }
+  }
+
+  function touchTyping() {
+    const workspace = activeWorkspace();
+    if (!workspace || !workspace.joined || nodes.messageText.disabled) {
+      stopTyping({ silent: true });
+      return;
+    }
+    const hasContent = Boolean((nodes.messageText.value || '').trim());
+    if (!hasContent) {
+      stopTyping();
+      return;
+    }
+    if (!state.isTyping) {
+      state.isTyping = true;
+      sendTypingState(true).catch(() => {});
+    }
+    if (!state.typingHeartbeatTimer) {
+      state.typingHeartbeatTimer = setInterval(() => {
+        if (state.isTyping) {
+          sendTypingState(true).catch(() => {});
+        }
+      }, 2500);
+    }
+    if (state.typingPauseTimer) {
+      clearTimeout(state.typingPauseTimer);
+    }
+    state.typingPauseTimer = setTimeout(() => {
+      stopTyping();
+    }, 3200);
+  }
+
+  function setAutoRefresh(enabled) {
+    state.autoRefresh = Boolean(enabled);
+    nodes.autoRefreshToggle.checked = state.autoRefresh;
+    if (state.refreshTimer) {
+      clearInterval(state.refreshTimer);
+      state.refreshTimer = null;
+    }
+    if (state.autoRefresh) {
+      state.refreshTimer = setInterval(async () => {
+        if (document.hidden) {
+          return;
+        }
+        await refreshWorkspaceRegistry();
+        if (activeWorkspace()?.joined) {
+          await loadActiveWorkspaceData();
+        }
+      }, 15000);
+    }
+  }
+
+  function renderSession() {
+    const item = state.session || {};
+    if (!item.enabled) {
+      nodes.sessionStatus.textContent = item.message || 'Matrix deaktivdir.';
+      setStatus(nodes.sessionStatus.textContent, 'warn');
+      return;
+    }
+    const flags = [];
+    if (item.is_admin) {
+      flags.push('admin');
+    }
+    if (item.is_super_admin) {
+      flags.push('super');
+    }
+    nodes.sessionStatus.textContent = [
+      `Aktiv session: ${item.user_id || item.matrix_user_id || 'hazırdır'}`,
+      flags.length ? flags.join(' · ') : '',
+    ].filter(Boolean).join(' · ');
+    setStatus('Matrix session aktivdir. Workspace seçə bilərsiniz.', 'ok');
+  }
+
+  function renderWorkspaces() {
+    const items = filteredWorkspaces()
+      .slice()
+      .sort((a, b) => {
+        if (Boolean(a.joined) !== Boolean(b.joined)) {
+          return a.joined ? -1 : 1;
+        }
+        return String(a.name || '').localeCompare(String(b.name || ''), 'az');
+      });
+    renderWorkspaceModeTabs();
+    if (!items.length) {
+      nodes.workspaceList.innerHTML = '<div class="mx-empty-state">Uyğun workspace tapılmadı.</div>';
+      return;
+    }
+
+    const renderWorkspaceCard = (item) => {
+      const isActive = item.workspace_id === state.activeWorkspaceId;
+      const joinLabel = item.is_private && !item.can_join_without_password ? 'Code ilə join' : 'Join';
+      const isNew = Boolean(state.newWorkspaceIds[String(item.workspace_id || '')]);
+      return `
+        <article class="mx-channel-item ${isActive ? 'active' : ''} ${isNew ? 'mx-channel-item--new' : ''}" data-select-id="${item.workspace_id || ''}">
+          <div class="mx-channel-top">
+            <div class="mx-channel-symbol">${item.is_private ? '🔒' : '#'}</div>
+            <div class="mx-channel-name">${escapeHtml(item.name || item.id || 'Workspace')}</div>
+            <div class="mx-channel-tags">
+              <span class="mx-mini-badge ${item.joined ? 'joined' : ''}">${item.joined ? 'joined' : 'idle'}</span>
+              <span class="mx-mini-badge ${item.is_locked ? 'locked' : ''}">${item.kind || 'room'}</span>
+            </div>
+          </div>
+          <div class="mx-channel-preview">${escapeHtml(relativePreview(item) || (item.is_private ? 'Şəxsi workspace' : 'Public workspace'))}</div>
+          <div class="mx-channel-actions">
+            ${item.workspace_id ? `<button type="button" class="mx-chip-btn secondary" data-action="open" data-id="${item.workspace_id}">Seç</button>` : ''}
+            ${item.workspace_id && !item.joined ? `<button type="button" class="mx-chip-btn" data-action="join" data-id="${item.workspace_id}">${joinLabel}</button>` : ''}
+            ${item.can_leave ? `<button type="button" class="mx-chip-btn secondary" data-action="leave" data-id="${item.workspace_id}">Leave</button>` : ''}
+            ${item.can_manage_workspace ? `<button type="button" class="mx-chip-btn danger" data-action="close" data-id="${item.workspace_id}">Close</button>` : ''}
+          </div>
+        </article>
+      `;
+    };
+
+    if (state.workspaceMode === 'joined') {
+      nodes.workspaceList.innerHTML = [
+        '<div class="mx-channel-group-title">Qoşulduqlarım</div>',
+        items.map(renderWorkspaceCard).join(''),
+      ].join('');
+      return;
+    }
+
+    const joinedItems = items.filter((item) => item.joined);
+    const activeItems = items.filter((item) => !item.joined);
+    const parts = [];
+    if (joinedItems.length) {
+      parts.push('<div class="mx-channel-group-title">Qoşulduqlarım</div>');
+      parts.push(joinedItems.map(renderWorkspaceCard).join(''));
+    }
+    if (activeItems.length) {
+      parts.push('<div class="mx-channel-group-title">Digər aktiv otaqlar</div>');
+      parts.push(activeItems.map(renderWorkspaceCard).join(''));
+    }
+    nodes.workspaceList.innerHTML = parts.join('');
+  }
+
+  function renderArchive() {
+    if (!state.archived.length) {
+      nodes.archiveList.innerHTML = '<div class="mx-archive-item"><div class="mx-archive-meta">Archive görünmür və ya boşdur.</div></div>';
+      return;
+    }
+    nodes.archiveList.innerHTML = state.archived.map((item) => `
+      <article class="mx-archive-item">
+        <div class="mx-archive-title">${escapeHtml(item.name || item.matrix_room_id)}</div>
+        <div class="mx-archive-meta">${escapeHtml(formatStamp(item.deleted_at) || '')} · ${item.is_private ? 'private' : 'public'} · ${escapeHtml(item.kind || 'room')}</div>
+        <div class="mx-archive-reason">${escapeHtml(item.reason || 'reason qeyd edilməyib')}</div>
+      </article>
+    `).join('');
+  }
+
+  function renderMessages() {
+    const workspace = activeWorkspace();
+    if (!workspace) {
+      nodes.messageList.innerHTML = `
+        <div class="mx-chat-welcome">
+          <div class="mx-chat-welcome-icon">#</div>
+          <h2>Matrix Core Chat</h2>
+          <p>Sol paneldən workspace seç. Bu layout istinad verdiyin Discord stilinə uyğunlaşdırılıb.</p>
+        </div>
+      `;
+      return;
+    }
+    if (!workspace.joined) {
+      nodes.messageList.innerHTML = `
+        <div class="mx-chat-welcome">
+          <div class="mx-chat-welcome-icon">${workspace.is_private ? '🔒' : '#'}</div>
+          <h2>${escapeHtml(workspace.name || 'Workspace')}</h2>
+          <p>${escapeHtml(workspace.topic || 'Timeline açmaq üçün explicit join et.')}</p>
+        </div>
+        <div class="mx-empty-state">Bu workspace hazırda seçilib, amma timeline üçün hələ join olunmayıb.</div>
+      `;
+      return;
+    }
+    if (!state.messages.length) {
+      nodes.messageList.innerHTML = `
+        <div class="mx-chat-welcome">
+          <div class="mx-chat-welcome-icon">${workspace.is_private ? '🔒' : '#'}</div>
+          <h2>${escapeHtml(workspace.name || 'Workspace')}</h2>
+          <p>${escapeHtml(workspace.topic || 'İlk mesajı göndərmək üçün composer aşağıdadır.')}</p>
+        </div>
+        <div class="mx-empty-state">Mesaj yoxdur. İlk mesajı sən göndərə bilərsən.</div>
+      `;
+      return;
+    }
+
+    const parts = [
+      `
+        <div class="mx-chat-welcome">
+          <div class="mx-chat-welcome-icon">${workspace.is_private ? '🔒' : '#'}</div>
+          <h2>${escapeHtml(workspace.name || 'Workspace')}</h2>
+          <p>${escapeHtml(workspace.topic || 'Core Matrix timeline')}</p>
+        </div>
+      `,
+      '<div class="mx-system-line">Timeline</div>',
+    ];
+
+    state.messages.forEach((item, index) => {
+      const author = item.sender_display_name || item.sender || item.user_id || 'Unknown';
+      const rawText = item.body || item.text || '';
+      const isFileMessage = (item.msgtype || '').startsWith('m.') && (item.msgtype || '') !== 'm.text' && (item.download_url || item.url);
+      const textNode = isFileMessage
+        ? `<a href="${escapeHtml(item.download_url || '#')}" target="_blank" rel="noopener noreferrer">${escapeHtml(rawText || 'Fayl')}</a>`
+        : escapeHtml(rawText);
+      const currentKey = `${author}::${item.created_at || item.origin_server_ts || ''}`.slice(0, 32);
+      const prev = state.messages[index - 1];
+      const prevAuthor = prev ? (prev.sender_display_name || prev.sender || prev.user_id || 'Unknown') : '';
+      const isFirst = index === 0 || prevAuthor !== author;
+      parts.push(`
+        <article class="mx-message-group ${isFirst ? 'first' : ''}">
+          ${isFirst ? `<div class="mx-msg-avatar ${toneClass(author)}">${escapeHtml(initials(author))}</div>` : '<div class="mx-msg-avatar-spacer"></div>'}
+          <div class="mx-message-hover-time">${escapeHtml(formatStamp(item.created_at || item.origin_server_ts || ''))}</div>
+          <div class="mx-message-body">
+            ${isFirst ? `
+              <div class="mx-message-meta">
+                <div class="mx-message-author">${escapeHtml(author)}</div>
+                <div class="mx-message-time">${escapeHtml(formatStamp(item.created_at || item.origin_server_ts || item.timestamp || ''))}</div>
+              </div>
+            ` : ''}
+            <div class="mx-message-text" data-msg-key="${escapeHtml(currentKey)}">${textNode}</div>
+          </div>
+        </article>
+      `);
+    });
+
+    nodes.messageList.innerHTML = parts.join('');
+    nodes.messageList.scrollTop = nodes.messageList.scrollHeight;
+  }
+
+  function renderMembers() {
+    const workspace = activeWorkspace();
+    if (!workspace || !workspace.joined) {
+      nodes.memberList.innerHTML = '<div class="mx-empty-state">Joined workspace seçildikdə member siyahısı görünəcək.</div>';
+      return;
+    }
+    if (!state.roomMembers.length) {
+      nodes.memberList.innerHTML = '<div class="mx-empty-state">Member tapılmadı.</div>';
+      return;
+    }
+
+    const roles = memberRoleMap();
+    nodes.memberList.innerHTML = state.roomMembers.map((item) => {
+      const label = item.display_name || item.username || item.user_id || 'Unknown';
+      const handle = item.username || item.user_id || '';
+      const appRole = item.user_pk ? roles.get(item.user_pk) : '';
+      const selected = state.selectedModerationTarget && (
+        state.selectedModerationTarget === item.username || state.selectedModerationTarget === item.user_id
+      );
+      return `
+        <article
+          class="mx-member-item ${selected ? 'selected' : ''}"
+          data-username="${escapeHtml(item.username || '')}"
+          data-user-id="${escapeHtml(item.user_id || '')}"
+        >
+          <div class="mx-member-avatar ${toneClass(label)}">
+            ${escapeHtml(initials(label))}
+            <span class="mx-member-dot ${item.is_online ? 'online' : 'offline'}"></span>
+          </div>
+          <div class="mx-member-info">
+            <div class="mx-member-name">${escapeHtml(label)}</div>
+            <div class="mx-member-meta">${escapeHtml(handle)}${item.platform_role_label ? ` · ${escapeHtml(item.platform_role_label)}` : ''}</div>
+          </div>
+          ${appRole ? `<span class="mx-member-role">${escapeHtml(appRole)}</span>` : ''}
+        </article>
+      `;
+    }).join('');
+  }
+
+  function renderWorkspaceSettings() {
+    const workspace = activeWorkspace();
+    const canManage = Boolean(workspace && workspace.can_manage_workspace);
+    nodes.workspaceSettingsPanel.style.display = canManage ? 'grid' : 'none';
+    nodes.workspaceCodePanel.style.display = canManage ? 'grid' : 'none';
+    nodes.settingsName.disabled = !canManage;
+    nodes.settingsTopic.disabled = !canManage;
+    nodes.settingsPrivacy.disabled = !canManage;
+    nodes.settingsSave.disabled = !canManage;
+    nodes.settingsTopicSave.disabled = !canManage;
+    nodes.settingsCode.disabled = !canManage || !workspace || !workspace.is_private;
+    nodes.codeSave.disabled = !canManage || !workspace || !workspace.is_private;
+    nodes.codeClear.disabled = !canManage || !workspace || !workspace.is_private;
+
+    nodes.settingsName.value = workspace?.name || '';
+    nodes.settingsTopic.value = workspace?.topic || '';
+    nodes.settingsPrivacy.value = workspace?.is_private ? 'private' : 'public';
+    nodes.settingsCode.value = '';
+  }
+
+  function renderActiveWorkspace() {
+    const workspace = activeWorkspace();
+    if (!workspace) {
+      stopTyping({ silent: true });
+      stopTypingPolling();
+      nodes.activeRoomName.textContent = 'Workspace seçilməyib';
+      nodes.activeRoomMeta.textContent = 'Joined workspace seçdikdən sonra timeline burada açılır.';
+      nodes.activeRoomBadges.innerHTML = '';
+      nodes.activeRoomActions.innerHTML = '';
+      nodes.messageText.disabled = true;
+      nodes.messageSendBtn.disabled = true;
+      nodes.messageRefreshBtn.disabled = true;
+      nodes.membersRefreshBtn.disabled = true;
+      nodes.moderationAction.disabled = true;
+      nodes.moderationTarget.disabled = true;
+      nodes.moderationReason.disabled = true;
+      nodes.moderationSubmit.disabled = true;
+      renderMessages();
+      renderMembers();
+      renderWorkspaceSettings();
+      setStatus('Workspace seçin və ya yenisini yaradın.', 'warn');
+      renderTypingIndicator();
+      return;
+    }
+
+    nodes.activeRoomName.textContent = workspace.name || workspace.id;
+    nodes.activeRoomMeta.textContent = [
+      workspace.topic || 'topic yoxdur',
+      workspace.id || '',
+      workspace.joined ? 'joined' : 'not joined',
+    ].filter(Boolean).join(' · ');
+    nodes.activeRoomBadges.innerHTML = `
+      <span class="mx-mini-badge ${workspace.joined ? 'joined' : ''}">${workspace.joined ? 'joined' : 'idle'}</span>
+      <span class="mx-mini-badge ${workspace.is_locked ? 'locked' : ''}">${workspace.is_private ? 'private' : 'public'}</span>
+      <span class="mx-mini-badge">${escapeHtml(workspace.kind || 'room')}</span>
+      ${workspace.my_role ? `<span class="mx-mini-badge">${escapeHtml(workspace.my_role)}</span>` : ''}
+    `;
+
+    nodes.activeRoomActions.innerHTML = `
+      ${!workspace.joined ? `<button type="button" class="mx-chip-btn" data-room-action="join">Join</button>` : ''}
+      ${workspace.joined ? `<button type="button" class="mx-chip-btn secondary" data-room-action="refresh">Refresh</button>` : ''}
+      ${workspace.can_leave ? `<button type="button" class="mx-chip-btn secondary" data-room-action="leave">Leave</button>` : ''}
+      ${workspace.can_manage_workspace ? `<button type="button" class="mx-chip-btn danger" data-room-action="close">Close</button>` : ''}
+    `;
+
+    nodes.messageText.disabled = !workspace.joined;
+    nodes.messageSendBtn.disabled = !workspace.joined;
+    nodes.messageRefreshBtn.disabled = !workspace.joined;
+    nodes.membersRefreshBtn.disabled = !workspace.joined;
+
+    const canModerate = Boolean(workspace.joined && workspace.can_moderate);
+    nodes.moderationPanel.style.display = canModerate ? 'grid' : 'none';
+    nodes.moderationAction.disabled = !canModerate;
+    nodes.moderationTarget.disabled = !canModerate;
+    nodes.moderationReason.disabled = !canModerate;
+    nodes.moderationSubmit.disabled = !canModerate;
+
+    nodes.messageText.placeholder = workspace.joined
+      ? `# ${workspace.name || 'workspace'} üçün mesaj yazın`
+      : 'Mesaj yazmaq üçün əvvəlcə join olun';
+    setStatus(
+      workspace.joined
+        ? `${workspace.name || 'Workspace'} açıqdır. Yazışma aktivdir.`
+        : `${workspace.name || 'Workspace'} seçilib, amma hələ join olunmayıb.`,
+      workspace.joined ? 'ok' : 'warn'
+    );
+
+    if (!workspace.joined) {
+      stopTyping({ silent: true });
+      stopTypingPolling();
+    } else {
+      startTypingPolling();
+    }
+
+    renderMessages();
+    renderMembers();
+    renderWorkspaceSettings();
+    renderTypingIndicator();
+  }
+
+  async function loadSession() {
+    try {
+      const body = await api('/api/v1/matrix/session/?ensure=0');
+      state.session = body.item || {};
+      if (!state.session.enabled && matrixEnabled) {
+        setStatus('Session tapılmadı. Auto bootstrap yoxlanır...', 'warn');
+      }
+    } catch (error) {
+      state.session = { enabled: false, message: error.message };
+      reportError(error, 'Session yüklənə bilmədi.');
+    }
+    renderSession();
+  }
+
+  async function bootstrapSession() {
+    try {
+      const body = await api('/api/v1/matrix/bootstrap/', {
+        method: 'POST',
+        body: '{}',
+      });
+      state.session = body.item || {};
+      renderSession();
+      pushToast('Matrix session hazırdır.', 'ok');
+    } catch (error) {
+      nodes.sessionStatus.textContent = error.message;
+      reportError(error, 'Matrix bootstrap uğursuz oldu.');
+    }
+  }
+
+  async function applyRouteSelection() {
+    if (state.routeHandled || (!state.routeRoomId && !state.routeWorkspaceId)) {
+      return;
+    }
+
+    let workspace = null;
+    if (state.routeWorkspaceId) {
+      workspace = state.workspaces.find((item) => item.workspace_id === state.routeWorkspaceId) || null;
+    }
+    if (!workspace && state.routeRoomId) {
+      workspace = state.workspaces.find((item) => (item.id || '').trim() === state.routeRoomId) || null;
+    }
+    if (!workspace) {
+      return;
+    }
+
+    state.routeHandled = true;
+    state.activeWorkspaceId = workspace.workspace_id;
+    renderWorkspaces();
+    renderActiveWorkspace();
+
+    if (state.routeAutoJoin && !workspace.joined) {
+      await joinWorkspace(workspace.workspace_id);
+    } else if (workspace.joined) {
+      await loadActiveWorkspaceData();
+    }
+    stripRouteQuery();
+  }
+
+  async function refreshWorkspaceRegistry() {
+    if (state.loadingWorkspace) {
+      return;
+    }
+    state.loadingWorkspace = true;
+    try {
+      const body = await api('/api/v1/matrix/rooms/');
+      state.workspaces = body.items || [];
+      if (state.activeWorkspaceId && !activeWorkspace()) {
+        state.activeWorkspaceId = null;
+        state.messages = [];
+        state.roomMembers = [];
+        state.appMemberships = [];
+      }
+      renderWorkspaces();
+      renderActiveWorkspace();
+      await applyRouteSelection();
+    } finally {
+      state.loadingWorkspace = false;
+    }
+  }
+
+  async function loadArchived() {
+    try {
+      const body = await api('/api/v1/matrix/workspaces/archived/');
+      state.archived = body.items || [];
+    } catch (error) {
+      state.archived = [];
+      reportError(error, 'Archive siyahısı yüklənmədi.');
+    }
+    renderArchive();
+  }
+
+  async function loadActiveWorkspaceData() {
+    if (state.loadingActive) {
+      return;
+    }
+    state.loadingActive = true;
+    const workspace = activeWorkspace();
+    if (!workspace || !workspace.joined) {
+      state.messages = [];
+      state.roomMembers = [];
+      state.appMemberships = [];
+      renderActiveWorkspace();
+      state.loadingActive = false;
+      return;
+    }
+    try {
+      const membershipJob = workspace.workspace_id
+        ? api(`/api/v1/matrix/workspaces/${workspace.workspace_id}/memberships/`).catch(() => ({ items: [] }))
+        : Promise.resolve({ items: [] });
+      const jobs = [
+        api(`/api/v1/matrix/rooms/${encodeURIComponent(workspace.id)}/messages/`),
+        api(`/api/v1/matrix/rooms/${encodeURIComponent(workspace.id)}/members/`),
+        membershipJob,
+      ];
+
+      const [messagesBody, membersBody, membershipsBody] = await Promise.all(jobs);
+      state.messages = messagesBody.items || [];
+      state.roomMembers = membersBody.items || [];
+      state.appMemberships = membershipsBody.items || [];
+      renderActiveWorkspace();
+      setStatus('Mesajlar və üzvlər yeniləndi.', 'ok');
+    } finally {
+      state.loadingActive = false;
+    }
+  }
+
+  async function createWorkspace(event) {
+    event.preventDefault();
+    const isPrivate = nodes.createPrivacy.value === 'private';
+    const payload = {
+      name: document.getElementById('workspace-create-name').value.trim(),
+      topic: document.getElementById('workspace-create-topic').value.trim(),
+      kind: document.getElementById('workspace-create-kind').value,
+      is_private: isPrivate,
+      access_code: isPrivate ? document.getElementById('workspace-create-code').value.trim() : '',
+    };
+    try {
+      const body = await api('/api/v1/matrix/workspaces/', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      const workspaceId = body?.item?.id || null;
+      nodes.createForm.reset();
+      nodes.createCodeWrap.style.display = 'none';
+      if (workspaceId) {
+        state.newWorkspaceIds[String(workspaceId)] = true;
+      }
+      await refreshWorkspaceRegistry();
+      if (workspaceId) {
+        state.activeWorkspaceId = workspaceId;
+        renderWorkspaces();
+        renderActiveWorkspace();
+        window.setTimeout(() => {
+          delete state.newWorkspaceIds[String(workspaceId)];
+          renderWorkspaces();
+        }, 2200);
+      }
+      pushToast('Workspace yaradıldı.', 'ok');
+      setStatus('Yeni workspace yaradıldı və siyahı yeniləndi.', 'ok');
+    } catch (error) {
+      reportError(error, 'Workspace yaratmaq mümkün olmadı.');
+    }
+  }
+
+  async function joinWorkspace(workspaceId) {
+    const workspace = state.workspaces.find((item) => item.workspace_id === Number(workspaceId));
+    if (!workspace) {
+      return;
+    }
+    let accessCode = '';
+    if (workspace.is_private && !workspace.can_join_without_password) {
+      accessCode = await promptValue({
+        title: 'Private Workspace',
+        note: `${workspace.name || 'Workspace'} üçün şifrə daxil edin.`,
+        placeholder: 'Şifrə',
+        password: true,
+      }) || '';
+      if (!accessCode) {
+        setStatus('Join ləğv edildi.', 'warn');
+        return;
+      }
+    }
+    try {
+      await api(`/api/v1/matrix/workspaces/${workspaceId}/join/`, {
+        method: 'POST',
+        body: JSON.stringify({ access_code: accessCode }),
+      });
+      workspace.joined = true;
+      workspace.can_join_without_password = true;
+      workspace.is_member = true;
+      state.activeWorkspaceId = Number(workspaceId);
+      renderWorkspaces();
+      renderActiveWorkspace();
+      await loadActiveWorkspaceData();
+      await refreshWorkspaceRegistry();
+      closeMobilePanels();
+      pushToast(`${workspace.name || 'Workspace'} üçün join uğurludur.`, 'ok');
+      setStatus(`${workspace.name || 'Workspace'} otağına qoşuldunuz.`, 'ok');
+    } catch (error) {
+      if (error && error.apiCode === 'password_required') {
+        setStatus('Şifrə yanlışdır.', 'warn');
+        pushToast('Şifrə yanlışdır. Yenidən yoxlayın.', 'warn', 4200);
+        return;
+      }
+      if (error && error.apiCode === 'matrix_forbidden') {
+        setStatus('Şifrə doğrudur, amma Matrix qoşulma icazəsi alınmadı.', 'warn');
+        pushToast('Şifrə doğrudur, amma Matrix icazəsi alınmadı. Admin dəvətini yoxlayın.', 'warn', 5000);
+        return;
+      }
+      reportError(error, 'Workspace-ə qoşulmaq mümkün olmadı.');
+    }
+  }
+
+  async function leaveWorkspace(workspaceId) {
+    try {
+      await api(`/api/v1/matrix/workspaces/${workspaceId}/leave/`, {
+        method: 'POST',
+        body: '{}',
+      });
+      if (state.activeWorkspaceId === Number(workspaceId)) {
+        state.messages = [];
+        state.roomMembers = [];
+        state.appMemberships = [];
+      }
+      await refreshWorkspaceRegistry();
+      renderActiveWorkspace();
+      pushToast('Workspace-dən ayrıldınız.', 'warn');
+    } catch (error) {
+      reportError(error, 'Workspace-dən ayrılmaq mümkün olmadı.');
+    }
+  }
+
+  async function closeWorkspace(workspaceId) {
+    const reason = await promptValue({
+      title: 'Workspace Bağla',
+      note: 'Bağlama səbəbini yazın (optional).',
+      placeholder: 'Səbəb',
+    });
+    if (reason === null) {
+      setStatus('Close əməliyyatı ləğv edildi.', 'warn');
+      return;
+    }
+    try {
+      await api(`/api/v1/matrix/workspaces/${workspaceId}/close/`, {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      });
+      if (state.activeWorkspaceId === Number(workspaceId)) {
+        state.activeWorkspaceId = null;
+        state.messages = [];
+        state.roomMembers = [];
+        state.appMemberships = [];
+      }
+      await refreshWorkspaceRegistry();
+      await loadArchived();
+      pushToast('Workspace archive-ə göndərildi.', 'warn');
+    } catch (error) {
+      reportError(error, 'Workspace bağlamaq mümkün olmadı.');
+    }
+  }
+
+  async function sendMessage(event) {
+    event.preventDefault();
+    const workspace = activeWorkspace();
+    const text = nodes.messageText.value.trim();
+    if (!workspace || !workspace.joined || !text) {
+      return;
+    }
+    try {
+      stopTyping();
+      await api(`/api/v1/matrix/rooms/${encodeURIComponent(workspace.id)}/messages/`, {
+        method: 'POST',
+        body: JSON.stringify({ text }),
+      });
+      nodes.messageText.value = '';
+      await loadActiveWorkspaceData();
+      setStatus('Mesaj göndərildi.', 'ok');
+    } catch (error) {
+      reportError(error, 'Mesaj göndərmək mümkün olmadı.');
+    }
+  }
+
+  async function saveWorkspaceSettings(event) {
+    event.preventDefault();
+    const workspace = activeWorkspace();
+    if (!workspace || !workspace.can_manage_workspace) {
+      return;
+    }
+    const payload = {
+      name: nodes.settingsName.value.trim(),
+      topic: nodes.settingsTopic.value.trim(),
+      is_private: nodes.settingsPrivacy.value === 'private',
+    };
+    try {
+      await api(`/api/v1/matrix/workspaces/${workspace.workspace_id}/update/`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      await refreshWorkspaceRegistry();
+      pushToast('Workspace metadata yeniləndi.', 'ok');
+    } catch (error) {
+      reportError(error, 'Workspace metadata yenilənmədi.');
+    }
+  }
+
+  async function saveWorkspaceTopicOnly() {
+    const workspace = activeWorkspace();
+    if (!workspace || !workspace.can_manage_workspace) {
+      return;
+    }
+    try {
+      await api(`/api/v1/matrix/workspaces/${workspace.workspace_id}/topic/`, {
+        method: 'POST',
+        body: JSON.stringify({ topic: nodes.settingsTopic.value.trim() }),
+      });
+      await refreshWorkspaceRegistry();
+      pushToast('Workspace topic yeniləndi.', 'ok');
+    } catch (error) {
+      reportError(error, 'Topic yenilənmədi.');
+    }
+  }
+
+  async function saveWorkspaceCode(event) {
+    event.preventDefault();
+    const workspace = activeWorkspace();
+    if (!workspace || !workspace.can_manage_workspace || !workspace.is_private) {
+      return;
+    }
+    const accessCode = nodes.settingsCode.value.trim();
+    if (!accessCode) {
+      setStatus('Yeni shared code daxil edin.', 'warn');
+      pushToast('Yeni shared code daxil edin.', 'warn');
+      return;
+    }
+    try {
+      await api(`/api/v1/matrix/workspaces/${workspace.workspace_id}/update/`, {
+        method: 'POST',
+        body: JSON.stringify({ access_code: accessCode }),
+      });
+      nodes.settingsCode.value = '';
+      await refreshWorkspaceRegistry();
+      pushToast('Shared code yeniləndi.', 'ok');
+    } catch (error) {
+      reportError(error, 'Shared code yenilənmədi.');
+    }
+  }
+
+  async function clearWorkspaceCode() {
+    const workspace = activeWorkspace();
+    if (!workspace || !workspace.can_manage_workspace || !workspace.is_private) {
+      return;
+    }
+    const answer = await promptValue({
+      title: 'Shared Code Sil',
+      note: 'Təsdiq üçün "DELETE" yazın.',
+      placeholder: 'DELETE',
+      defaultValue: '',
+    });
+    if ((answer || '').trim().toUpperCase() !== 'DELETE') {
+      setStatus('Code silmə ləğv edildi.', 'warn');
+      return;
+    }
+    try {
+      await api(`/api/v1/matrix/workspaces/${workspace.workspace_id}/update/`, {
+        method: 'POST',
+        body: JSON.stringify({ access_code: '' }),
+      });
+      await refreshWorkspaceRegistry();
+      pushToast('Shared code silindi.', 'warn');
+    } catch (error) {
+      reportError(error, 'Shared code silinmədi.');
+    }
+  }
+
+  async function runModeration(event) {
+    event.preventDefault();
+    const workspace = activeWorkspace();
+    if (!workspace || !workspace.can_moderate || !workspace.joined) {
+      return;
+    }
+    const action = nodes.moderationAction.value;
+    const target = nodes.moderationTarget.value.trim();
+    if (!target) {
+      setStatus('Moderation target tələb olunur.', 'warn');
+      return;
+    }
+    const path = `/api/v1/matrix/rooms/${encodeURIComponent(workspace.id)}/moderation/${action}/`;
+    try {
+      await api(path, {
+        method: 'POST',
+        body: JSON.stringify({
+          username: target,
+          target_user_id: target,
+          reason: nodes.moderationReason.value.trim(),
+        }),
+      });
+      nodes.moderationReason.value = '';
+      await loadActiveWorkspaceData();
+      pushToast(`Moderation (${action}) icra edildi.`, 'ok');
+    } catch (error) {
+      reportError(error, 'Moderation əməliyyatı uğursuz oldu.');
+    }
+  }
+
+  function selectWorkspace(workspaceId) {
+    state.activeWorkspaceId = Number(workspaceId);
+    renderWorkspaces();
+    renderActiveWorkspace();
+    loadActiveWorkspaceData().catch((error) => reportError(error, 'Workspace məlumatları yüklənmədi.'));
+    closeMobilePanels();
+  }
+
+  nodes.createPrivacy.addEventListener('change', () => {
+    nodes.createCodeWrap.style.display = nodes.createPrivacy.value === 'private' ? 'block' : 'none';
+  });
+
+  nodes.workspaceSearch.addEventListener('input', (event) => {
+    state.filter = event.target.value || '';
+    renderWorkspaces();
+  });
+  nodes.workspaceModeTabs?.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-mode]');
+    if (!button) {
+      return;
+    }
+    const mode = button.dataset.mode === 'joined' ? 'joined' : 'all';
+    state.workspaceMode = mode;
+    renderWorkspaces();
+  });
+
+  nodes.workspaceList.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (button) {
+      const action = button.dataset.action;
+      const workspaceId = button.dataset.id;
+      if (action === 'open') {
+        selectWorkspace(workspaceId);
+        return;
+      }
+      if (action === 'join') {
+        joinWorkspace(workspaceId);
+        return;
+      }
+      if (action === 'leave') {
+        leaveWorkspace(workspaceId);
+        return;
+      }
+      if (action === 'close') {
+        closeWorkspace(workspaceId);
+        return;
+      }
+    }
+    const card = event.target.closest('[data-select-id]');
+    if (card && card.dataset.selectId) {
+      selectWorkspace(card.dataset.selectId);
+    }
+  });
+
+  nodes.activeRoomActions.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-room-action]');
+    if (!button) {
+      return;
+    }
+    const workspace = activeWorkspace();
+    if (!workspace) {
+      return;
+    }
+    const action = button.dataset.roomAction;
+    if (action === 'join') {
+      joinWorkspace(workspace.workspace_id);
+      return;
+    }
+    if (action === 'refresh') {
+      loadActiveWorkspaceData().catch((error) => reportError(error, 'Məlumatlar yenilənmədi.'));
+      return;
+    }
+    if (action === 'leave') {
+      leaveWorkspace(workspace.workspace_id);
+      return;
+    }
+    if (action === 'close') {
+      closeWorkspace(workspace.workspace_id);
+    }
+  });
+
+  nodes.memberList.addEventListener('click', (event) => {
+    const memberCard = event.target.closest('.mx-member-item');
+    if (!memberCard) {
+      return;
+    }
+    const username = memberCard.dataset.username || memberCard.dataset.userId || '';
+    state.selectedModerationTarget = username;
+    nodes.moderationTarget.value = username;
+    renderMembers();
+  });
+
+  nodes.createForm.addEventListener('submit', createWorkspace);
+  nodes.messageForm.addEventListener('submit', sendMessage);
+  nodes.messageText.addEventListener('input', touchTyping);
+  nodes.messageText.addEventListener('blur', () => {
+    if (state.typingPauseTimer) {
+      clearTimeout(state.typingPauseTimer);
+    }
+    state.typingPauseTimer = setTimeout(() => stopTyping(), 1200);
+  });
+  nodes.messageText.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      nodes.messageForm.requestSubmit();
+    }
+  });
+  nodes.settingsForm.addEventListener('submit', saveWorkspaceSettings);
+  nodes.codeForm.addEventListener('submit', saveWorkspaceCode);
+  nodes.bootstrapBtn.addEventListener('click', bootstrapSession);
+  nodes.refreshAllBtn.addEventListener('click', async () => {
+    await loadSession();
+    await refreshWorkspaceRegistry();
+    await loadArchived();
+    if (activeWorkspace()?.joined) {
+      await loadActiveWorkspaceData();
+    }
+    setStatus('Tam yeniləmə tamamlandı.', 'ok');
+  });
+  nodes.messageRefreshBtn.addEventListener('click', () => loadActiveWorkspaceData().catch((error) => reportError(error, 'Mesajlar yenilənmədi.')));
+  nodes.membersRefreshBtn.addEventListener('click', () => loadActiveWorkspaceData().catch((error) => reportError(error, 'Üzvlər yenilənmədi.')));
+  nodes.archiveRefreshBtn.addEventListener('click', () => loadArchived().catch(() => {}));
+  nodes.settingsTopicSave.addEventListener('click', saveWorkspaceTopicOnly);
+  nodes.codeClear.addEventListener('click', clearWorkspaceCode);
+  nodes.moderationForm.addEventListener('submit', runModeration);
+  nodes.themeToggleBtn.addEventListener('click', toggleTheme);
+  nodes.autoRefreshToggle.addEventListener('change', (event) => setAutoRefresh(event.target.checked));
+  nodes.mobileSidebarBtn.addEventListener('click', toggleMobileSidebar);
+  nodes.mobileMembersBtn.addEventListener('click', toggleMobileMembers);
+  nodes.drawerBackdrop.addEventListener('click', closeMobilePanels);
+  nodes.statusClearBtn.addEventListener('click', () => setStatus('Sistem hazırdır.', 'ok'));
+  nodes.promptModalCancel.addEventListener('click', () => closePrompt(null));
+  nodes.promptModalOk.addEventListener('click', () => closePrompt(nodes.promptModalInput.value));
+  nodes.promptModalInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closePrompt(null);
+      return;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      closePrompt(nodes.promptModalInput.value);
+    }
+  });
+  nodes.promptModal.addEventListener('click', (event) => {
+    if (event.target === nodes.promptModal) {
+      closePrompt(null);
+    }
+  });
+
+  async function boot() {
+    initTheme();
+    await loadSession();
+    if (matrixEnabled && !(state.session && state.session.enabled)) {
+      await bootstrapSession();
+    }
+    await refreshWorkspaceRegistry();
+    await loadArchived();
+    setAutoRefresh(true);
+    if (!state.routeHandled) {
+      await applyRouteSelection();
+    }
+    renderActiveWorkspace();
+  }
+
+  boot().catch((error) => {
+    nodes.sessionStatus.textContent = error.message;
+  });
+
+  window.addEventListener('beforeunload', () => {
+    setAutoRefresh(false);
+    stopTypingPolling();
+    stopTyping({ silent: true });
+  });
+})();
+</script>
+{% endblock %}

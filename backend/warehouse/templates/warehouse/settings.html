@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+{% load money %}
+
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">Settings</h2>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h3>Database</h3>
+    <p><strong>Engine:</strong> {{ db_engine }}</p>
+    <p><strong>Name:</strong> {{ db_name }}</p>
+  </div>
+  <div class="card">
+    <h3>Regional</h3>
+    <p><strong>Timezone:</strong> {{ timezone }}</p>
+    <p class="muted">Gələcəkdə buradan default anbar və s. idarə ediləcək.</p>
+  </div>
+  <div class="card">
+    <h3>İstifadəçi</h3>
+    <p class="muted">Admin bütün sistemə girişə malikdir. Operator və Tələbə icazələri aşağıdakı matrisdən idarə olunur.</p>
+    <a class="btn-outline" href="/admin/">Admin aç</a>
+  </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+  <h3>Role Access Matrix (Web + API)</h3>
+  <p class="muted">Checkbox seçimi aktivdirsə həmin rol üçün giriş icazəsi verilir. Admin üçün məhdudiyyət tətbiq edilmir.</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_role_permissions">
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Web Bölmə</th>
+            {% for role_name in manageable_roles %}
+              <th>{{ role_name }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in web_permission_rows %}
+            <tr>
+              <td>{{ row.label }}</td>
+              {% for cell in row.cells %}
+                <td>
+                  <input type="checkbox" name="{{ cell.field_name }}" value="1" {% if cell.checked %}checked{% endif %}>
+                </td>
+              {% endfor %}
+            </tr>
+          {% empty %}
+            <tr><td colspan="3">Web icazə siyahısı boşdur.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="overflow-x:auto; margin-top:12px;">
+      <table>
+        <thead>
+          <tr>
+            <th>API İcazə</th>
+            {% for role_name in manageable_roles %}
+              <th>{{ role_name }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in api_permission_rows %}
+            <tr>
+              <td>{{ row.label }}</td>
+              {% for cell in row.cells %}
+                <td>
+                  <input type="checkbox" name="{{ cell.field_name }}" value="1" {% if cell.checked %}checked{% endif %}>
+                </td>
+              {% endfor %}
+            </tr>
+          {% empty %}
+            <tr><td colspan="3">API icazə siyahısı boşdur.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:12px;">
+      <button class="btn-outline" type="submit">İcazələri yadda saxla</button>
+    </div>
+  </form>
+  {% if permission_status == 'saved' %}
+    <div class="card" style="margin-top:12px;">Role icazələri yeniləndi.</div>
+  {% endif %}
+</div>
+
+<div class="card" style="margin-top:20px;">
+  <h3>API Operations</h3>
+  <p class="muted">Prod izləmə üçün API limit, audit status və sürətli endpoint keçidləri.</p>
+  <div style="display:flex; gap:20px; flex-wrap:wrap;">
+    <div><strong>Rate Limit:</strong> {{ api_rate_limit_per_minute }} / dəqiqə</div>
+    <div>
+      <strong>Audit Log:</strong>
+      {% if api_audit_log_enabled %}Aktiv{% else %}Sönülü{% endif %}
+    </div>
+  </div>
+  <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+    <a class="btn-outline" href="{{ graphql_url }}" target="_blank" rel="noopener">GraphQL UI</a>
+    <a class="btn-outline" href="{{ rest_audit_url }}" target="_blank" rel="noopener">REST Audit API</a>
+    <a class="btn-outline" href="{{ drf_audit_url }}" target="_blank" rel="noopener">DRF Audit API</a>
+  </div>
+
+  <div style="margin-top:14px;">
+    <h3>Son API Sorğuları</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Tarix</th>
+          <th>Framework</th>
+          <th>Method</th>
+          <th>Endpoint</th>
+          <th>Status</th>
+          <th>Müddət (ms)</th>
+          <th>İstifadəçi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in api_recent_logs %}
+        <tr>
+          <td>{{ row.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td>{{ row.framework }}</td>
+          <td>{{ row.method }}</td>
+          <td>{{ row.endpoint }}</td>
+          <td>{{ row.status_code }}</td>
+          <td>{{ row.duration_ms }}</td>
+          <td>{% if row.user %}{{ row.user.username }}{% else %}-{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">API log qeydi yoxdur.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card dark-card" style="margin-top:20px;">
+  <h3>Hərəkət Arxivi (Dark Mode)</h3>
+  <p class="muted">Seçilən aralığı Excel faylı kimi arxivə yazır və sistemdən silir.</p>
+  {% if roles.is_admin %}
+  <form method="post" action="/operations/archive/">
+    {% csrf_token %}
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <select name="range">
+        <option value="7">Son 7 gün</option>
+        <option value="30" selected>Son 30 gün</option>
+        <option value="90">Son 90 gün</option>
+        <option value="all">Hamısı</option>
+      </select>
+      <button class="btn-outline" type="submit">Arxivlə və təmizlə</button>
+    </div>
+  </form>
+  {% else %}
+    <div class="muted">Arxiv əməliyyatı yalnız admin üçündür.</div>
+  {% endif %}
+  {% if archive_status == 'success' %}
+    <div class="card" style="margin-top:12px;">Arxiv yaradıldı və hərəkətlər silindi.</div>
+  {% elif archive_status == 'empty' %}
+    <div class="card" style="margin-top:12px;">Arxivlənəcək hərəkət yoxdur.</div>
+  {% elif archive_status == 'error' %}
+    <div class="card" style="margin-top:12px;">Arxiv zamanı xəta baş verdi.</div>
+  {% endif %}
+
+  <div style="margin-top:16px;">
+    <h3>Arxiv Logları</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Tarix</th>
+          <th>Fayl</th>
+          <th>Qeyd sayı</th>
+          <th>Əməliyyat</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in archives %}
+        <tr>
+          <td>{{ a.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ a.file_name }}</td>
+          <td>{{ a.record_count }}</td>
+          <td><a class="btn-outline row-action" href="/operations/archive/{{ a.id }}/">Yüklə</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">Arxiv yoxdur.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+  <h3>Stok Consistency Check</h3>
+  <p class="muted">Balance ilə movement cəmini müqayisə edir (product + location).</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="consistency_check">
+    <button class="btn-outline" type="submit">Yoxla</button>
+  </form>
+
+  {% if consistency_status == 'ok' %}
+    <div class="card" style="margin-top:12px;">Uyğunsuzluq tapılmadı.</div>
+  {% elif consistency_status == 'mismatch' %}
+    <div class="card" style="margin-top:12px;">Uyğunsuzluq tapıldı: {{ consistency_count }}</div>
+  {% endif %}
+
+  {% if consistency_report %}
+  <div style="margin-top:12px;">
+    <table>
+      <thead>
+        <tr>
+          <th>Məhsul</th>
+          <th>Anbar</th>
+          <th>Balance</th>
+          <th>Movement cəmi</th>
+          <th>Fərq</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in consistency_report %}
+        <tr>
+          <td>{{ row.product }}</td>
+          <td>{{ row.location }}</td>
+          <td title="{{ row.balance_quantity|qty_full }}">{{ row.balance_quantity|qty_compact }}</td>
+          <td title="{{ row.movement_quantity|qty_full }}">{{ row.movement_quantity|qty_compact }}</td>
+          <td title="{{ row.difference|qty_full }}">{{ row.difference|qty_compact }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

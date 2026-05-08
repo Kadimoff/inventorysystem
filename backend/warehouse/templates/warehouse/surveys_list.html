@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Sorğular{% endblock %}
+
+{% block extra_head %}
+<style>
+  .sv-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .sv-header h2 { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: 22px; }
+  .sv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .sv-card { padding: 20px; transition: transform 0.12s, box-shadow 0.12s; cursor: pointer; }
+  .sv-card:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(15,23,42,0.10); }
+  .sv-card h3 { margin: 0 0 6px; font-size: 16px; }
+  .sv-card p { margin: 0; color: var(--muted); font-size: 13px; }
+  .sv-meta { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .sv-meta-item { font-size: 12px; color: var(--muted-strong); }
+  .sv-status { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .sv-status.active { background: #e8f6ee; color: #15803d; }
+  .sv-status.draft { background: #f3f4f6; color: #6b7280; }
+  .sv-status.closed { background: #fee2e2; color: #b91c1c; }
+  html[data-ui-theme="dark"] .sv-status.active { background: rgba(22,100,70,0.22); color: #5ee8a8; }
+  html[data-ui-theme="dark"] .sv-status.draft { background: rgba(255,255,255,0.06); color: #95a6a0; }
+  html[data-ui-theme="dark"] .sv-status.closed { background: rgba(185,28,28,0.18); color: #fca5a5; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sv-header">
+  <h2>Sorğular</h2>
+  {% if roles.is_admin %}
+  <a class="btn" href="/surveys/new/">+ Yeni sorğu</a>
+  {% endif %}
+</div>
+
+<div class="sv-grid">
+  {% for s in surveys %}
+  <div class="card sv-card" onclick="location.href='/surveys/{{ s.pk }}/'">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+      <h3>{{ s.title }}</h3>
+      <span class="sv-status {{ s.status }}">{{ s.get_status_display }}</span>
+    </div>
+    {% if s.description %}<p>{{ s.description|truncatewords:15 }}</p>{% endif %}
+    <div class="sv-meta">
+      <div class="sv-meta-item">{{ s.question_count }} sual</div>
+      <div class="sv-meta-item">{{ s.response_count }} cavab</div>
+      <div class="sv-meta-item">{{ s.created_at|date:"d.m.Y" }}</div>
+    </div>
+  </div>
+  {% empty %}
+  <div style="text-align:center; padding:40px; color:var(--muted);">Sorğu tapılmadı.</div>
+  {% endfor %}
+</div>
+{% endblock %}

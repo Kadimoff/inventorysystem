@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block title %}{% if mode == 'edit' %}Sorğunu redaktə et{% else %}Yeni sorğu{% endif %}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .sf-wrap { max-width: 700px; }
+  .sf-questions { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+  .sf-q-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; position: relative; }
+  .sf-q-card .sf-q-remove { position: absolute; top: 10px; right: 10px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; }
+  .sf-q-row { display: grid; grid-template-columns: 1fr 160px 60px; gap: 8px; align-items: end; }
+  .sf-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; color: var(--muted-strong); margin-bottom: 4px; }
+  html[data-ui-theme="dark"] .sf-q-card { border-color: rgba(255,255,255,0.06); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sf-wrap">
+  <h2 style="font-family:'Space Grotesk',sans-serif; margin-bottom:16px;">{% if mode == 'edit' %}Sorğunu redaktə et{% else %}Yeni sorğu{% endif %}</h2>
+
+  <form method="post" id="survey-form" class="card" style="padding:20px;">
+    {% csrf_token %}
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <div>
+        <div class="sf-label">Sorğu başlığı</div>
+        <input type="text" name="title" value="{{ survey.title|default:'' }}" required />
+      </div>
+      <div>
+        <div class="sf-label">Təsvir</div>
+        <textarea name="description" rows="2">{{ survey.description|default:'' }}</textarea>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px;">
+        <div>
+          <div class="sf-label">Proqram (opsional)</div>
+          <select name="program">
+            <option value="">Seçilməyib</option>
+            {% for p in programs %}
+            <option value="{{ p.pk }}" {% if survey.program_id == p.pk %}selected{% endif %}>{{ p.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <div class="sf-label">Status</div>
+          <select name="status">
+            {% for val, label in statuses %}
+            <option value="{{ val }}" {% if survey.status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <div class="sf-label">Son tarix</div>
+          <input type="datetime-local" name="deadline" value="{{ survey.deadline|date:'Y-m-d\TH:i'|default:'' }}" />
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin:20px 0 8px; font-size:15px;">Suallar</h3>
+    <div class="sf-questions" id="questions-container">
+      {% if mode == 'edit' %}
+        {% for q in survey.questions.all %}
+        <div class="sf-q-card" data-idx="{{ forloop.counter0 }}">
+          <button type="button" class="sf-q-remove" onclick="this.parentElement.remove()">&times;</button>
+          <div class="sf-q-row">
+            <div>
+              <div class="sf-label">Sual mətni</div>
+              <input type="text" name="q_{{ forloop.counter0 }}_text" value="{{ q.question_text }}" required />
+            </div>
+            <div>
+              <div class="sf-label">Növ</div>
+              <select name="q_{{ forloop.counter0 }}_type">
+                {% for tval, tlabel in question_types %}
+                <option value="{{ tval }}" {% if q.question_type == tval %}selected{% endif %}>{{ tlabel }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <div class="sf-label">Məcburi</div>
+              <input type="checkbox" name="q_{{ forloop.counter0 }}_required" {% if q.is_required %}checked{% endif %} style="width:auto; margin-top:8px;" />
+            </div>
+          </div>
+          {% if q.choices_json %}
+          <div style="margin-top:8px;">
+            <div class="sf-label">Seçimlər (hər sətir = 1 seçim)</div>
+            <textarea name="q_{{ forloop.counter0 }}_choices" rows="3">{% for c in q.choices_json %}{{ c }}{% if not forloop.last %}
+{% endif %}{% endfor %}</textarea>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    <button type="button" class="btn-outline" id="add-question-btn" style="margin-top:12px;">+ Sual əlavə et</button>
+
+    <div style="display:flex; gap:10px; margin-top:20px;">
+      <button class="btn" type="submit">Yadda saxla</button>
+      <a class="btn-outline" href="/surveys/">Ləğv et</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  const container = document.getElementById('questions-container');
+  const questionTypes = [{% for tval, tlabel in question_types %}['{{ tval }}','{{ tlabel }}'],{% endfor %}];
+  let qIdx = container.children.length;
+
+  document.getElementById('add-question-btn').addEventListener('click', () => {
+    const card = document.createElement('div');
+    card.className = 'sf-q-card';
+    const i = qIdx++;
+    card.innerHTML = `
+      <button type="button" class="sf-q-remove" onclick="this.parentElement.remove()">&times;</button>
+      <div class="sf-q-row">
+        <div>
+          <div class="sf-label">Sual mətni</div>
+          <input type="text" name="q_${i}_text" required />
+        </div>
+        <div>
+          <div class="sf-label">Növ</div>
+          <select name="q_${i}_type">
+            ${questionTypes.map(([v,l]) => `<option value="${v}">${l}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <div class="sf-label">Məcburi</div>
+          <input type="checkbox" name="q_${i}_required" checked style="width:auto; margin-top:8px;" />
+        </div>
+      </div>
+      <div style="margin-top:8px;">
+        <div class="sf-label">Seçimlər (radio/checkbox üçün, hər sətir = 1 seçim)</div>
+        <textarea name="q_${i}_choices" rows="2"></textarea>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  document.getElementById('survey-form').addEventListener('submit', () => {
+    const cards = container.querySelectorAll('.sf-q-card');
+    cards.forEach((card, idx) => {
+      card.querySelectorAll('input, select, textarea').forEach(el => {
+        if (el.name) {
+          el.name = el.name.replace(/q_\d+_/, `q_${idx}_`);
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

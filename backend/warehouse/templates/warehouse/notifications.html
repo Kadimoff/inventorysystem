@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Bildirişlər{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">Bildirişlər</h2>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <div class="pill-group">
+      <a class="pill {% if show != 'unread' %}active{% endif %}" href="/notifications/">Hamısı</a>
+      <a class="pill {% if show == 'unread' %}active{% endif %}" href="/notifications/?show=unread">Oxunmamış</a>
+    </div>
+    <form method="post" style="margin:0;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="mark_all" />
+      <button class="btn-outline" type="submit">Hamısını oxunmuş et</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>Tarix</th>
+        <th>Vəziyyəti</th>
+        <th>Məzmun</th>
+        <th>Status</th>
+        <th>Əməliyyat</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for n in notifications %}
+      <tr>
+        <td>{{ n.created_at|date:"Y-m-d H:i" }}</td>
+        <td>
+          {% if n.level == 'ERROR' %}
+            <span class="status-badge status-error">Stok bitdi</span>
+          {% elif n.level == 'WARN' %}
+            <span class="status-badge status-warn">Diqqət!</span>
+          {% else %}
+            <span class="status-badge status-ok">Info</span>
+          {% endif %}
+        </td>
+        <td>{{ n.message }}</td>
+        <td>{% if n.is_read %}Oxunub{% else %}Yeni{% endif %}</td>
+        <td>
+          {% if not n.is_read %}
+          <form method="post" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="mark" />
+            <input type="hidden" name="id" value="{{ n.id }}" />
+            <button class="btn-outline small" type="submit">Oxundu</button>
+          </form>
+          {% else %}-{% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">Bildiriş yoxdur.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block title %}Komanda Sil{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h3>Komandanı silmək istəyirsiniz?</h3>
+  <p><strong>{{ team.name }}</strong> silinəcək.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn" type="submit">Bəli, sil</button>
+    <a class="btn-outline" href="/teams/">Ləğv et</a>
+  </form>
+</div>
+{% endblock %}

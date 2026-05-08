@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Təchizatçılar{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">Təchizatçılar</h2>
+  {% if roles.is_admin %}
+    <a class="btn" href="/suppliers/new/">Yeni Təchizatçı</a>
+  {% endif %}
+</div>
+
+{% if status == 'created' %}
+  <div class="card" style="margin-bottom:12px;">Təchizatçı əlavə olundu.</div>
+{% elif status == 'updated' %}
+  <div class="card" style="margin-bottom:12px;">Təchizatçı yeniləndi.</div>
+{% elif status == 'deleted' %}
+  <div class="card" style="margin-bottom:12px;">Təchizatçı silindi.</div>
+{% endif %}
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>Ad</th>
+        <th>Əlaqə</th>
+        <th>Email</th>
+        <th>Telefon</th>
+        <th>Əməliyyat</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in suppliers %}
+      <tr>
+        <td>{{ s.name }}</td>
+        <td>{{ s.contact_person|default:"-" }}</td>
+        <td>{{ s.email|default:"-" }}</td>
+        <td>{{ s.phone|default:"-" }}</td>
+        <td>
+          {% if roles.is_admin %}
+            <a class="btn-outline small" href="/suppliers/{{ s.id }}/edit/">Düzəliş</a>
+            <a class="btn-outline small danger" href="/suppliers/{{ s.id }}/delete/">Sil</a>
+          {% else %}
+            -
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">Təchizatçı yoxdur.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

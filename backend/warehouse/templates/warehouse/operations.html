@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+
+{% block title %}Əməliyyatlar{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">Əməliyyatlar</h2>
+</div>
+
+<div class="grid-2">
+  <div class="card accent-blue">
+    <h3>Excel ilə daxil et</h3>
+    <p class="muted">Faylı yüklə, sütunları seç, preview et və import et.</p>
+    {% if roles.is_admin or roles.is_operator %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="stage" value="preview" />
+      <div style="margin-bottom:12px;">
+        <div class="file-drop" id="import-drop">
+          <div class="file-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z" stroke="#1a6f5b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M14 3v5h5" stroke="#1a6f5b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M8 13h8M8 17h8" stroke="#1a6f5b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="file-title">Faylı bura sürüklə və burax</div>
+            <div class="file-sub">və ya seçmək üçün kliklə</div>
+            <div class="file-sub" id="import-file-name">Seçilən fayl yoxdur</div>
+          </div>
+          <input class="file-input-hidden" type="file" name="file" id="import-file" accept=".xlsx,.xls,.csv" />
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label>Default Anbar</label><br/>
+        {{ form.default_location }}
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn" type="submit">Preview et</button>
+        <a class="btn-outline" href="/operations/template/">Şablonu yüklə</a>
+      </div>
+      <div class="muted" style="margin-top:10px;">Şablon sütunları: sku/sıra, name/ad, unit/ölçü vahidi, quantity/miqdar. Digər sütunlar ignor edilir.</div>
+    </form>
+    {% else %}
+      <div class="muted">Import üçün səlahiyyət yoxdur.</div>
+    {% endif %}
+  </div>
+  <div class="card accent-green" style="display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center;">
+    <h3>Excelə çıxart</h3>
+    <p class="muted">Məhsullar və stok məlumatlarını bir kliklə yüklə.</p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+      <a class="btn" href="/operations/export/">Excelə çıxart</a>
+      <a class="btn-outline" href="/operations/template/">Şablonu yüklə</a>
+    </div>
+  </div>
+</div>
+
+{% if preview_error %}
+  <div class="card" style="margin-top:16px;">
+    <div class="error">{{ preview_error }}</div>
+  </div>
+{% endif %}
+
+{% if preview %}
+  <div class="card" style="margin-top:16px;">
+    <h3>Preview və Sütun Seçimi</h3>
+    {% if preview.mapping_source == 'saved' %}
+      <div class="status-badge status-ok" style="margin-bottom:10px;">Yadda saxlanmış mapping tətbiq olundu: {{ preview.mapping_name }}</div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="stage" value="import" />
+      <input type="hidden" name="file_id" value="{{ preview.file_id }}" />
+      <input type="hidden" name="file_name" value="{{ preview.file_name }}" />
+      <div class="grid" style="margin-bottom:12px;">
+        <div>
+          <label>Sheet</label><br/>
+          <select name="sheet_name">
+            {% for s in preview.sheet_names %}
+            <option value="{{ s }}" {% if s == preview.sheet_name %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Sıra / SKU sütunu</label><br/>
+          <select name="map_sku">
+            <option value="">-</option>
+            {% for c in preview.columns %}
+            <option value="{{ c }}" {% if preview.mapping.sku == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Avadanlıq adı sütunu</label><br/>
+          <select name="map_name">
+            <option value="">-</option>
+            {% for c in preview.columns %}
+            <option value="{{ c }}" {% if preview.mapping.name == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Avadanlığın təsviri sütunu</label><br/>
+          <select name="map_description">
+            <option value="">-</option>
+            {% for c in preview.columns %}
+            <option value="{{ c }}" {% if preview.mapping.description == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Miqdar sütunu</label><br/>
+          <select name="map_quantity">
+            <option value="">-</option>
+            {% for c in preview.columns %}
+            <option value="{{ c }}" {% if preview.mapping.quantity == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Ölçü vahidi</label><br/>
+          <select name="map_unit">
+            <option value="">-</option>
+            {% for c in preview.columns %}
+            <option value="{{ c }}" {% if preview.mapping.unit == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="muted" style="margin-bottom:12px;">Avadanlığın təsviri varsa məhsulun təsviri kimi yazılır. Qiymət, kateqoriya və Excel-dəki ayrıca anbar sütunu isə istifadə olunmur. Stok seçdiyiniz `Default Anbar`-a yazılır.</div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+        <label style="display:flex; gap:6px; align-items:center;">
+          <input type="checkbox" name="save_mapping" value="1" checked />
+          Mapping-i yadda saxla
+        </label>
+        <input type="text" name="mapping_name" placeholder="Mapping adı (opsional)" style="max-width:260px;" value="{{ preview.mapping_name }}" />
+      </div>
+      <div style="margin-bottom:12px;">
+        <button class="btn" type="submit">Import et</button>
+        <button class="btn-outline" type="submit" name="stage" value="preview">Preview yenilə</button>
+      </div>
+    </form>
+    <div class="card" style="margin-top:12px;">
+      <table>
+        <thead>
+          <tr>
+            {% for c in preview.columns %}
+            <th>{{ c }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in preview.rows %}
+          <tr>
+            {% for cell in row %}
+            <td>{{ cell }}</td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+{% if errors %}
+  <div class="card" style="margin-top:16px;">
+    <div class="error">
+      <strong>Xətalar:</strong>
+      <ul>
+        {% for err in errors %}
+        <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+
+{% if stats %}
+  <div class="card" style="margin-top:16px;">
+    <h3>Nəticə</h3>
+    <p>Yaradılan: {{ stats.created }}</p>
+    <p>Yenilənən: {{ stats.updated }}</p>
+    <p>Movement yazılan: {{ stats.movements }}</p>
+  </div>
+{% endif %}
+
+<div class="card" style="margin-top:16px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+    <h3 style="margin:0;">Son {{ movement_limit }} Əməliyyat</h3>
+    {% if movement_total > movement_limit %}
+      <button class="btn-outline" id="more-movements-btn" type="button">Daha çox (+100)</button>
+    {% endif %}
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Tarix</th>
+        <th>Məhsul</th>
+        <th>Anbar</th>
+        <th>Növ</th>
+        <th>Miqdar</th>
+        <th>İstifadəçi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for mv in recent_movements %}
+      <tr>
+        <td>{{ mv.created_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ mv.product.name }}</td>
+        <td>{{ mv.location.name }}</td>
+        <td>{{ mv.get_movement_type_display }}</td>
+        <td>{{ mv.quantity }}</td>
+        <td>{{ mv.created_by|default:"-" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">Hərəkət yoxdur</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+  const moreBtn = document.getElementById('more-movements-btn');
+  if (moreBtn) {
+    moreBtn.addEventListener('click', () => {
+      const params = new URLSearchParams(window.location.search);
+      const current = parseInt(params.get('limit') || '{{ movement_limit }}', 10);
+      const next = current + 100;
+      params.set('limit', next.toString());
+      window.location.href = `/operations/?${params.toString()}`;
+    });
+  }
+
+  const importDrop = document.getElementById('import-drop');
+  const importInput = document.getElementById('import-file');
+  const importName = document.getElementById('import-file-name');
+
+  const setFileName = (files) => {
+    if (!importName) return;
+    if (files && files.length) {
+      importName.textContent = files[0].name;
+    } else {
+      importName.textContent = 'Seçilən fayl yoxdur';
+    }
+  };
+
+  if (importDrop && importInput) {
+    importDrop.addEventListener('click', () => importInput.click());
+    importInput.addEventListener('change', () => setFileName(importInput.files));
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      importDrop.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        importDrop.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      importDrop.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        importDrop.classList.remove('dragover');
+      });
+    });
+    importDrop.addEventListener('drop', (e) => {
+      const files = e.dataTransfer.files;
+      if (files && files.length) {
+        const dt = new DataTransfer();
+        Array.from(files).forEach(f => dt.items.add(f));
+        importInput.files = dt.files;
+        setFileName(importInput.files);
+      }
+    });
+  }
+</script>
+{% endblock %}

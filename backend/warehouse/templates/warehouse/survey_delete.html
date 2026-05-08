@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Sorğunu sil{% endblock %}
+{% block content %}
+<div style="max-width:480px;">
+  <div class="card" style="padding:24px;">
+    <h2 style="margin:0 0 12px;">Sorğunu silmək istəyirsiniz?</h2>
+    <p style="color:var(--muted);">\"{{ survey.title }}\" sorğusu və bütün cavablar silinəcək.</p>
+    <form method="post" style="display:flex; gap:10px; margin-top:16px;">
+      {% csrf_token %}
+      <button class="btn danger" type="submit">Sil</button>
+      <a class="btn-outline" href="/surveys/{{ survey.pk }}/">Ləğv et</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

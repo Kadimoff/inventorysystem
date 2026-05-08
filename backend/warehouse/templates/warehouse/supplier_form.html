@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Təchizatçı{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">{% if mode == 'edit' %}Təchizatçı Düzəliş{% else %}Yeni Təchizatçı{% endif %}</h2>
+  <a class="btn-outline" href="/suppliers/">Geri</a>
+</div>
+
+<div class="card">
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn" type="submit">Yadda saxla</button>
+  </form>
+</div>
+{% endblock %}

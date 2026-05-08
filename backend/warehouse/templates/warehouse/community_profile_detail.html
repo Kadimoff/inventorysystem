@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ student.full_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .profile-hero {
+    border-radius: 18px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07);
+  }
+  .profile-head {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .profile-avatar {
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 700;
+    overflow: hidden;
+  }
+  .profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .profile-name {
+    margin: 0;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 26px;
+  }
+  .profile-meta {
+    font-size: 13px;
+    color: var(--muted-strong);
+  }
+  .profile-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .chip-row {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #eef2ff;
+    color: #3730a3;
+  }
+  .grid {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .card-block {
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: #ffffff;
+    padding: 14px;
+  }
+  .card-block h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+  }
+  .skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .skill {
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 12px;
+    background: #ecfdf3;
+    color: #166534;
+  }
+  .links {
+    display: grid;
+    gap: 8px;
+  }
+  .muted-msg {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-hero">
+  <div class="profile-head">
+    <div class="profile-avatar">
+      {% if photo_url %}
+        <img src="{{ photo_url }}" alt="{{ student.full_name }}" />
+      {% else %}
+        {{ initials }}
+      {% endif %}
+    </div>
+    <div>
+      <h2 class="profile-name">{{ student.full_name }}</h2>
+      <div class="profile-meta">{{ student.faculty|default:"Fakültə göstərilməyib" }}</div>
+      <div class="profile-meta">{{ availability_label }}{% if student.looking_for_role %} · Axtarır: {{ student.looking_for_role }}{% endif %}</div>
+    </div>
+    <div class="profile-actions">
+      <a class="btn-outline" href="/community/profiles/">Siyahıya qayıt</a>
+      {% if can_start_dm %}
+        <button id="dm-start-btn" class="btn" type="button">Mesaj göndər</button>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="chip-row">
+    {% if is_me %}
+      <span class="chip">Mənim profilim</span>
+    {% endif %}
+    {% if student.is_verified_profile %}
+      <span class="chip">Verified</span>
+    {% endif %}
+    {% for role in roles %}
+      <span class="chip">{{ role.name }}</span>
+    {% endfor %}
+  </div>
+  <p id="dm-status" class="muted-msg"></p>
+</div>
+
+<div class="grid">
+  <section class="card-block">
+    <h3>Bio</h3>
+    <p>{{ student.bio|default:"Bio əlavə edilməyib." }}</p>
+    <div class="muted-msg">Lokasiya: {{ student.location|default:"-" }}</div>
+    <div class="muted-msg">Komanda: {{ student.team.name|default:"-" }}</div>
+  </section>
+
+  <section class="card-block">
+    <h3>Skill-lər</h3>
+    <div class="skills">
+      {% for item in skills %}
+        <span class="skill">{{ item.skill.name }} · {{ item.get_level_display }}</span>
+      {% empty %}
+        <span class="muted-msg">Skill əlavə edilməyib.</span>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card-block">
+    <h3>Maraq sahələri</h3>
+    <div class="skills">
+      {% for tag in interest_tags %}
+        <span class="skill">#{{ tag }}</span>
+      {% empty %}
+        <span class="muted-msg">Maraq tag-i yoxdur.</span>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card-block">
+    <h3>Linklər</h3>
+    <div class="links">
+      {% if student.github_url %}
+        <a href="{{ student.github_url }}" target="_blank" rel="noopener noreferrer">GitHub</a>
+      {% endif %}
+      {% if student.linkedin_url %}
+        <a href="{{ student.linkedin_url }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      {% endif %}
+      {% if student.website_url %}
+        <a href="{{ student.website_url }}" target="_blank" rel="noopener noreferrer">Website</a>
+      {% endif %}
+      {% if not student.github_url and not student.linkedin_url and not student.website_url %}
+        <span class="muted-msg">Profil linkləri əlavə edilməyib.</span>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{% if can_start_dm and dm_target_user_id %}
+<script>
+  (function() {
+    const button = document.getElementById('dm-start-btn');
+    const statusNode = document.getElementById('dm-status');
+    const targetUserId = {{ dm_target_user_id }};
+    if (!button || !targetUserId) {
+      return;
+    }
+
+    async function startDm() {
+      button.disabled = true;
+      statusNode.textContent = 'DM hazırlanır...';
+      try {
+        const response = await fetch('/api/v1/matrix/dm/start/', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target_user_id: targetUserId }),
+        });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          const message = (payload && payload.error && payload.error.message) || 'DM başlatmaq mümkün olmadı.';
+          throw new Error(message);
+        }
+        const roomId = (payload.item && payload.item.room_id) || '';
+        statusNode.textContent = roomId
+          ? `DM otağı hazırdır (${roomId}). Mesajlar panelinə yönləndirilirsiniz...`
+          : 'DM otağı hazırdır. Mesajlar panelinə yönləndirilirsiniz...';
+        if (roomId) {
+          window.location.href = `/messages/?room_id=${encodeURIComponent(roomId)}&auto_join=1`;
+        } else {
+          window.location.href = '/messages/';
+        }
+      } catch (error) {
+        statusNode.textContent = error.message || 'Xəta baş verdi.';
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    button.addEventListener('click', startDm);
+  })();
+</script>
+{% elif not matrix_enabled %}
+  <p class="muted-msg" style="margin-top:10px;">Mesajlaşma üçün Matrix hazırda deaktivdir.</p>
+{% endif %}
+{% endblock %}

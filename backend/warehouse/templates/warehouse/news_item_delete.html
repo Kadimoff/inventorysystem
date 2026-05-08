@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">{{ page_title }}</h2>
+  <a class="btn-outline" href="{{ back_url }}">Geri</a>
+</div>
+
+<div class="card">
+  <p><strong>{{ item.title }}</strong> silinsin?</p>
+  <p class="muted">Bu əməliyyat geri qaytarılmır.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn-outline danger" type="submit">Sil</button>
+  </form>
+</div>
+{% endblock %}

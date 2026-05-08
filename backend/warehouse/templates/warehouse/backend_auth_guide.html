@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Backend Guide: Giriş və Qeydiyyat</title>
+  <style>
+    :root {
+      --bg: #0f1722;
+      --card: #111b28;
+      --line: #294055;
+      --accent: #1a8a67;
+      --ink: #e7f1f7;
+      --muted: #9db2c2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: radial-gradient(1200px 700px at 10% 5%, #15354e, #0f1722);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+    .shell {
+      width: min(980px, 100%);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(17, 27, 40, 0.94);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+    .head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(120deg, #0c2a3f, #154764);
+    }
+    .head h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+    .head p {
+      margin: 6px 0 0;
+      color: #c5d8e4;
+      font-size: 13px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+    .panel {
+      padding: 16px;
+      border-right: 1px solid var(--line);
+    }
+    .panel:last-child { border-right: 0; }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+    }
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+    form { display: grid; gap: 8px; }
+    input {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid #35526a;
+      border-radius: 9px;
+      background: #0f1f2d;
+      color: #e7f1f7;
+      font-size: 13px;
+    }
+    button {
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 10px 11px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-outline {
+      background: transparent;
+      color: #d4e5ef;
+      border-color: #3e627d;
+    }
+    .foot {
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    pre {
+      margin: 0;
+      padding: 12px 16px 16px;
+      color: #d7e8f2;
+      font-size: 12px;
+      max-height: 220px;
+      overflow: auto;
+      border-top: 1px solid var(--line);
+      background: #0b1522;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+      .panel { border-right: 0; border-bottom: 1px solid var(--line); }
+      .panel:last-child { border-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <section class="shell">
+    <header class="head">
+      <h1>Backend Guide: Qeydiyyat və Giriş</h1>
+      <p>Yeni user-lər auto yaradılır. Uğurlu girişdən sonra birbaşa Matrix mesaj səhifəsinə keçə bilərsiniz. Matrix aktiv: {% if matrix_enabled %}Bəli{% else %}Xeyr{% endif %}</p>
+    </header>
+    <div class="grid">
+      <section class="panel">
+        <h2>Qeydiyyat (Auto User)</h2>
+        <div class="muted">Bu panel `public quick-register` endpoint-ə bağlıdır.</div>
+        <form id="quick-register-form">
+          <input id="reg-username" type="text" placeholder="username" required />
+          <input id="reg-password" type="password" placeholder="password (min 6)" required />
+          <input id="reg-fullname" type="text" placeholder="ad soyad (opsional)" />
+          <input id="reg-email" type="email" placeholder="email (opsional)" />
+          <button class="btn" type="submit">Qeydiyyatdan keç</button>
+        </form>
+      </section>
+      <section class="panel">
+        <h2>Giriş</h2>
+        <div class="muted">Mövcud `public login` endpoint-i istifadə olunur.</div>
+        <form id="login-form">
+          <input id="login-identifier" type="text" placeholder="username və ya email" required />
+          <input id="login-password" type="password" placeholder="password" required />
+          <button class="btn" type="submit">Daxil ol</button>
+        </form>
+        <button class="btn" id="auto-chat-btn" type="button" style="margin-top: 10px;">Bir kliklə ASOIU Comunity aç</button>
+        <button class="btn-outline" id="go-messages-btn" type="button" style="margin-top: 10px;">Mesajlara keç</button>
+      </section>
+    </div>
+    <div class="foot">
+      <div>API: <code>/api/v1/public/quick-register/</code> və <code>/api/v1/public/login/</code></div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <a href="/admin/" style="color:#c9ddef;">Django Admin</a>
+      </div>
+    </div>
+    <pre id="console">Hazırdır.</pre>
+  </section>
+
+  <script>
+    (function () {
+      const printEl = document.getElementById('console');
+      const regForm = document.getElementById('quick-register-form');
+      const loginForm = document.getElementById('login-form');
+      const autoChatBtn = document.getElementById('auto-chat-btn');
+      const goMessagesBtn = document.getElementById('go-messages-btn');
+      if (!printEl || !regForm || !loginForm || !goMessagesBtn || !autoChatBtn) return;
+
+      const AUTO_CREDS_KEY = 'asoiu.community.auto_creds.v1';
+      const CHAT_ENTRY_URL = '/messages/';
+
+      const loadAutoCreds = () => {
+        try {
+          const raw = localStorage.getItem(AUTO_CREDS_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !parsed.identifier || !parsed.password) return null;
+          return parsed;
+        } catch (err) {
+          return null;
+        }
+      };
+
+      const saveAutoCreds = (identifier, password) => {
+        try {
+          localStorage.setItem(AUTO_CREDS_KEY, JSON.stringify({ identifier, password }));
+        } catch (err) {
+          // ignore local storage errors in private mode
+        }
+      };
+
+      const randomToken = (len = 10) => {
+        const source = 'abcdefghijklmnopqrstuvwxyz0123456789';
+        let out = '';
+        for (let i = 0; i < len; i += 1) {
+          out += source[Math.floor(Math.random() * source.length)];
+        }
+        return out;
+      };
+
+      const makeAutoIdentity = () => {
+        const suffix = `${Date.now().toString(36)}${randomToken(5)}`.slice(-12);
+        const username = `asoiu_${suffix}`;
+        const password = `As0iu!${randomToken(8)}`;
+        return { username, password };
+      };
+
+      const print = (data) => {
+        if (typeof data === 'string') {
+          printEl.textContent = data;
+          return;
+        }
+        try {
+          printEl.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+          printEl.textContent = String(data);
+        }
+      };
+
+      const callApi = async (url, options = {}) => {
+        const response = await fetch(url, {
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+          ...options,
+        });
+        const body = await response.json().catch(() => ({}));
+        return { status: response.status, body };
+      };
+
+      regForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const payload = {
+          username: document.getElementById('reg-username').value.trim(),
+          password: document.getElementById('reg-password').value.trim(),
+          full_name: document.getElementById('reg-fullname').value.trim(),
+          email: document.getElementById('reg-email').value.trim(),
+        };
+        if (!payload.username || !payload.password) return;
+        const result = await callApi('/api/v1/public/quick-register/', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        print(result.body || result);
+        if (result.body?.ok) {
+          saveAutoCreds(payload.username, payload.password);
+          window.location.href = CHAT_ENTRY_URL;
+        }
+      });
+
+      loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const payload = {
+          identifier: document.getElementById('login-identifier').value.trim(),
+          password: document.getElementById('login-password').value.trim(),
+        };
+        if (!payload.identifier || !payload.password) return;
+        const result = await callApi('/api/v1/public/login/', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        print(result.body || result);
+        if (result.body?.ok) {
+          saveAutoCreds(payload.identifier, payload.password);
+          window.location.href = CHAT_ENTRY_URL;
+        }
+      });
+
+      autoChatBtn.addEventListener('click', async () => {
+        autoChatBtn.disabled = true;
+        print('Auto hesab yoxlanılır...');
+        try {
+          const existing = loadAutoCreds();
+          if (existing) {
+            const loginExisting = await callApi('/api/v1/public/login/', {
+              method: 'POST',
+              body: JSON.stringify({
+                identifier: existing.identifier,
+                password: existing.password,
+              }),
+            });
+            if (loginExisting.body?.ok) {
+              print(loginExisting.body || loginExisting);
+              window.location.href = CHAT_ENTRY_URL;
+              return;
+            }
+          }
+
+          const identity = makeAutoIdentity();
+          const registerResult = await callApi('/api/v1/public/quick-register/', {
+            method: 'POST',
+            body: JSON.stringify({
+              username: identity.username,
+              password: identity.password,
+              full_name: 'ASOIU Community User',
+            }),
+          });
+          if (registerResult.body?.ok) {
+            saveAutoCreds(identity.username, identity.password);
+            print(registerResult.body || registerResult);
+            window.location.href = CHAT_ENTRY_URL;
+            return;
+          }
+          print(registerResult.body || registerResult);
+        } catch (err) {
+          print({ ok: false, error: String(err) });
+        } finally {
+          autoChatBtn.disabled = false;
+        }
+      });
+
+      goMessagesBtn.addEventListener('click', () => {
+        window.location.href = '/messages/';
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Idealise I Incubation Timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --a1: #00f5ff;
+    --a2: #7b2fff;
+    --a3: #ff2f7b;
+    --bg: #04050e;
+    --glass-bg: rgba(255,255,255,0.04);
+    --glass-border: rgba(255,255,255,0.1);
+    --danger: #ff1744;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: 'Share Tech Mono', monospace;
+    cursor: none;
+    user-select: none;
+  }
+
+  /* ── BACKGROUND LAYERS ── */
+  #bg-wrap {
+    position: fixed; inset: 0; z-index: 0;
+    overflow: hidden;
+  }
+  #bg-wrap::after {
+    content: '';
+    position: absolute;
+    inset: -20%;
+    pointer-events: none;
+    opacity: 0;
+    background: conic-gradient(from 0deg, transparent, rgba(0,245,255,0.12), transparent, rgba(255,47,123,0.12), transparent);
+    filter: blur(28px);
+    transition: opacity 0.35s ease;
+    animation: bgHoverSpin 8s linear infinite;
+  }
+
+  /* Gradient blobs */
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.35;
+    animation: blobFloat linear infinite;
+    mix-blend-mode: screen;
+  }
+  .blob-1 {
+    width: 700px; height: 700px;
+    background: radial-gradient(circle, var(--a2), transparent 70%);
+    top: -200px; left: -200px;
+    animation-duration: 22s;
+  }
+  .blob-2 {
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, var(--a1), transparent 70%);
+    bottom: -150px; right: -100px;
+    animation-duration: 18s;
+    animation-direction: reverse;
+  }
+  .blob-3 {
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, var(--a3), transparent 70%);
+    top: 40%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation-duration: 26s;
+  }
+  body.bg-hover .blob { opacity: 0.55; }
+  body.bg-hover .blob-1 { animation-duration: 12s; }
+  body.bg-hover .blob-2 { animation-duration: 10s; }
+  body.bg-hover .blob-3 { animation-duration: 14s; }
+  body.bg-hover #bg-wrap::after { opacity: 1; }
+  body.bg-hover #grid { opacity: 0.55; }
+  body.bg-hover #noise { opacity: 0.09; }
+
+  @keyframes blobFloat {
+    0%   { transform: translate(0, 0) scale(1); }
+    25%  { transform: translate(60px, -80px) scale(1.05); }
+    50%  { transform: translate(-40px, 60px) scale(0.95); }
+    75%  { transform: translate(80px, 30px) scale(1.03); }
+    100% { transform: translate(0, 0) scale(1); }
+  }
+  @keyframes bgHoverSpin {
+    0%   { transform: rotate(0deg) scale(1.02); }
+    100% { transform: rotate(360deg) scale(1.12); }
+  }
+
+  /* Noise overlay via SVG filter */
+  #noise {
+    position: fixed; inset: 0; z-index: 1;
+    pointer-events: none;
+    opacity: 0.055;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+  }
+
+  /* Grid lines */
+  #grid {
+    position: fixed; inset: 0; z-index: 1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  #app {
+    position: relative; z-index: 10;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: stretch;
+    padding: 2.5vh 2.5vw;
+    gap: 0;
+  }
+
+  /* ── GLASS PANEL ── */
+  #panel {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: 5vh 6vw;
+    border-radius: 32px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.05) inset,
+      0 32px 80px rgba(0,0,0,0.6),
+      0 0 60px rgba(var(--a2-rgb, 123,47,255), 0.15);
+    text-align: center;
+    min-width: 0;
+    transition: box-shadow 0.6s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  #panel::before {
+    content: '';
+    position: absolute;
+    inset: -1px; border-radius: 32px;
+    background: linear-gradient(135deg, var(--a1), var(--a2), var(--a3));
+    z-index: -1;
+    opacity: 0.18;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: destination-out;
+    mask-composite: exclude;
+    padding: 1px;
+  }
+
+  /* ── TITLE ── */
+  #title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(34px, 4.7vw, 72px);
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--a1) 0%, var(--a2) 50%, var(--a3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 24px rgba(0,245,255,0.4));
+    transition: filter 0.4s, letter-spacing 0.4s, transform 0.4s;
+    cursor: default;
+    margin-bottom: 36px;
+    position: relative;
+  }
+
+  #title:hover {
+    filter: drop-shadow(0 0 48px rgba(0,245,255,0.85)) drop-shadow(0 0 16px var(--a3));
+    letter-spacing: 0.14em;
+    transform: scale(1.04);
+  }
+
+  /* glitch layers */
+  #title::before, #title::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    background: inherit;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    opacity: 0;
+  }
+  #title:hover::before {
+    opacity: 0.6;
+    animation: glitchA 0.3s steps(2) infinite;
+    clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%);
+  }
+  #title:hover::after {
+    opacity: 0.5;
+    animation: glitchB 0.25s steps(2) infinite;
+    clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%);
+    filter: hue-rotate(90deg);
+  }
+
+  @keyframes glitchA {
+    0%   { transform: translate(-3px, 0); }
+    50%  { transform: translate(3px, 0); }
+    100% { transform: translate(-3px, 0); }
+  }
+  @keyframes glitchB {
+    0%   { transform: translate(3px, 0); }
+    50%  { transform: translate(-3px, 0); }
+    100% { transform: translate(3px, 0); }
+  }
+
+  /* ── TIMER DISPLAY ── */
+  #timer-wrap {
+    position: relative;
+    margin-bottom: 12px;
+  }
+
+  #timer {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(140px, 20vw, 320px);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #fff;
+    text-shadow:
+      0 0 20px rgba(0,245,255,0.6),
+      0 0 60px rgba(0,245,255,0.3);
+    transition: color 0.4s, text-shadow 0.4s;
+    line-height: 1;
+  }
+
+  #timer.overtime {
+    color: var(--danger);
+    text-shadow:
+      0 0 20px rgba(255,23,68,0.8),
+      0 0 60px rgba(255,23,68,0.4);
+    animation: dangerPulse 1s ease-in-out infinite;
+  }
+  #timer.timeup {
+    color: #ffd166;
+    text-shadow:
+      0 0 20px rgba(255,209,102,0.85),
+      0 0 56px rgba(255,209,102,0.4);
+    animation: timeUpPulse 0.85s ease-in-out infinite;
+  }
+  @keyframes timeUpPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.72; }
+  }
+
+  @keyframes dangerPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+  }
+
+  #overtime-label {
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    color: var(--danger);
+    text-transform: uppercase;
+    margin-top: 4px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    height: 20px;
+    font-family: 'Orbitron', sans-serif;
+  }
+  #overtime-label.visible { opacity: 1; }
+
+  /* progress bar */
+  #progress-track {
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    margin: 20px 0 28px;
+    overflow: hidden;
+  }
+  #progress-bar {
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--a2), var(--a1));
+    transition: width 0.5s linear, background 0.5s;
+    transform-origin: left;
+  }
+  #progress-bar.overtime {
+    background: var(--danger);
+    width: 100% !important;
+    animation: progressDanger 0.5s steps(2) infinite;
+  }
+  #progress-bar.timeup {
+    background: #ffd166;
+    width: 100% !important;
+    animation: progressTimeUp 0.85s ease-in-out infinite;
+  }
+  @keyframes progressTimeUp {
+    0%, 100% { opacity: 0.95; }
+    50% { opacity: 0.45; }
+  }
+  @keyframes progressDanger {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* ── BUTTONS ── */
+  #controls {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 14px 32px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.85);
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.25s ease;
+    backdrop-filter: blur(8px);
+  }
+
+  .btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, var(--a1), var(--a2));
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .btn:hover::before { opacity: 0.15; }
+  .btn:hover {
+    border-color: var(--a1);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4), 0 0 20px rgba(0,245,255,0.2);
+  }
+  .btn:active { transform: translateY(0); }
+
+  .btn-start  { border-color: rgba(0,245,255,0.4); color: var(--a1); }
+  .btn-pause  { border-color: rgba(123,47,255,0.4); color: var(--a2); }
+  .btn-stop   { border-color: rgba(255,23,68,0.4);  color: var(--danger); }
+  .btn-reset  { border-color: rgba(255,255,255,0.2); }
+
+  .btn-start:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.4), 0 0 24px rgba(0,245,255,0.35); }
+  .btn-pause:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.4), 0 0 24px rgba(123,47,255,0.35); }
+  .btn-stop:hover  { box-shadow: 0 8px 24px rgba(0,0,0,0.4), 0 0 24px rgba(255,23,68,0.4); }
+
+  .btn:disabled { opacity: 0.3; pointer-events: none; }
+
+  /* ── STATUS ── */
+  #status {
+    margin-top: 24px;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: rgba(255,255,255,0.3);
+    text-transform: uppercase;
+    height: 16px;
+    transition: color 0.3s;
+  }
+
+  /* ── CLOSE HINT ── */
+  #close-hint {
+    position: fixed;
+    top: 20px; right: 24px;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: rgba(255,255,255,0.15);
+    z-index: 100;
+  }
+
+  /* ── SCAN LINE ── */
+  #scanline {
+    position: fixed; inset: 0; z-index: 2;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 3px,
+      rgba(0,0,0,0.06) 3px,
+      rgba(0,0,0,0.06) 4px
+    );
+  }
+
+  /* ── CUSTOM CURSOR ── */
+  #cursor {
+    position: fixed;
+    width: 16px; height: 16px;
+    border: 1.5px solid var(--a1);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: width 0.15s, height 0.15s, border-color 0.4s;
+    mix-blend-mode: difference;
+  }
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div id="bg-wrap">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+<div id="noise"></div>
+<div id="grid"></div>
+<div id="scanline"></div>
+
+<!-- Custom cursor -->
+<div id="cursor"></div>
+
+<!-- Close hint -->
+<div id="close-hint">ESC — CLOSE</div>
+
+<!-- App -->
+<div id="app">
+  <div id="panel">
+    <div id="title" data-text="IDEALISE I INCUBATION">IDEALISE I INCUBATION</div>
+
+    <div id="timer-wrap">
+      <div id="timer">04:00</div>
+      <div id="overtime-label">⚠ OVERTIME</div>
+    </div>
+
+    <div id="progress-track">
+      <div id="progress-bar" style="width:100%"></div>
+    </div>
+
+    <div id="controls">
+      <button class="btn btn-start"  id="btn-start"  onclick="timerStart()">▶ START</button>
+      <button class="btn btn-pause"  id="btn-pause"  onclick="timerPause()" disabled>⏸ PAUSE</button>
+      <button class="btn btn-stop"   id="btn-stop"   onclick="timerStop()"  disabled>■ STOP</button>
+      <button class="btn btn-reset"  id="btn-reset"  onclick="timerReset()">↺ RESET</button>
+      <button class="btn btn-stop"   id="btn-exit"   onclick="quitProgram()">✕ EXIT</button>
+    </div>
+
+    <div id="status">READY</div>
+  </div>
+</div>
+
+<script>
+/* Qt bridge script for reliable app exit in PySide6 */
+</script>
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script>
+/* ── CONFIG ── */
+const TOTAL_MS   = 4 * 60 * 1000;   // 4 dəqiqə
+const OVERTIME_TRIGGER_MS = -3000;  // vaxt bitəndən 3 sn sonra overtime say
+const ACCENT_PALETTES = [
+  ['#00f5ff', '#7b2fff', '#ff2f7b'],
+  ['#00ffa3', '#2f7bff', '#ffaa00'],
+  ['#ff6b00', '#ff00c8', '#00e5ff'],
+  ['#aaff00', '#00d4ff', '#ff0066'],
+  ['#ff9500', '#7000ff', '#00ffb3'],
+  ['#ff0080', '#8000ff', '#00ffff'],
+];
+
+/* ── STATE ── */
+let intervalId   = null;
+let startEpoch   = null;   // Date.now() when timer last started
+let elapsedMs    = 0;      // accumulated ms before current start
+let running      = false;
+let overtime     = false;
+let finished     = false;
+let timeUpNotified = false;
+let overtimeNotified = false;
+let appBridge    = null;
+
+/* ── DOM ── */
+const $timer    = document.getElementById('timer');
+const $otLabel  = document.getElementById('overtime-label');
+const $bar      = document.getElementById('progress-bar');
+const $status   = document.getElementById('status');
+const $start    = document.getElementById('btn-start');
+const $pause    = document.getElementById('btn-pause');
+const $stop     = document.getElementById('btn-stop');
+const $reset    = document.getElementById('btn-reset');
+const $panel    = document.getElementById('panel');
+const $title    = document.getElementById('title');
+
+/* ── QT BRIDGE ── */
+if (window.qt && window.QWebChannel) {
+  new QWebChannel(qt.webChannelTransport, channel => {
+    appBridge = channel.objects.appBridge || null;
+  });
+}
+
+function quitProgram() {
+  if (appBridge && typeof appBridge.quit_app === 'function') {
+    appBridge.quit_app();
+    return;
+  }
+  window.close();
+}
+
+/* ── AUDIO (WebAudio beep) ── */
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function beep(freq=880, dur=0.25, type='sine', vol=0.5) {
+  const ctx = getAudio();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctx.currentTime);
+  gain.gain.setValueAtTime(vol, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + dur + 0.05);
+}
+function alarmSound() {
+  beep(880, 0.25, 'sawtooth', 0.4);
+  setTimeout(() => beep(660, 0.25, 'sawtooth', 0.35), 280);
+  setTimeout(() => beep(440, 0.4,  'sawtooth', 0.3),  560);
+}
+function timeUpSound() {
+  beep(990, 0.18, 'square', 0.5);
+  setTimeout(() => beep(1320, 0.2, 'square', 0.45), 160);
+}
+function overtimeSound() {
+  beep(420, 0.28, 'sawtooth', 0.45);
+  setTimeout(() => beep(360, 0.3, 'sawtooth', 0.4), 240);
+  setTimeout(() => beep(300, 0.32, 'sawtooth', 0.35), 520);
+}
+
+/* ── FORMAT ── */
+function fmtTime(ms) {
+  const total_s = Math.floor(Math.abs(ms) / 1000);
+  const m = Math.floor(total_s / 60);
+  const s = total_s % 60;
+  const sign = ms < 0 ? '+' : '';
+  return `${sign}${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+/* ── RENDER ── */
+function render() {
+  const totalElapsed = running ? (elapsedMs + (Date.now() - startEpoch)) : elapsedMs;
+  const remaining = TOTAL_MS - totalElapsed;  // negative = overtime
+
+  $timer.textContent = fmtTime(remaining);
+  $timer.classList.remove('timeup', 'overtime');
+  $bar.classList.remove('timeup', 'overtime');
+
+  if (remaining <= OVERTIME_TRIGGER_MS) {
+    $timer.classList.add('overtime');
+    $bar.classList.add('overtime');
+    $otLabel.classList.add('visible');
+    $otLabel.textContent = '⚠ OVERTIME';
+    $status.style.color = 'var(--danger)';
+  } else if (remaining <= 0) {
+    $timer.classList.add('timeup');
+    $bar.classList.add('timeup');
+    $otLabel.classList.add('visible');
+    $otLabel.textContent = 'TIME UP';
+    $status.style.color = '#ffd166';
+  } else {
+    const pct = Math.max(0, (remaining / TOTAL_MS) * 100);
+    $bar.style.width = pct + '%';
+    $otLabel.textContent = '⚠ OVERTIME';
+    $otLabel.classList.remove('visible');
+    $status.style.color = '';
+  }
+}
+
+function tick() {
+  const totalElapsed = elapsedMs + (Date.now() - startEpoch);
+  const remaining = TOTAL_MS - totalElapsed;
+
+  if (remaining <= 0 && !timeUpNotified) {
+    finished = true;
+    timeUpNotified = true;
+    $status.textContent = 'TIME UP';
+    timeUpSound();
+  }
+
+  if (remaining <= OVERTIME_TRIGGER_MS && !overtimeNotified) {
+    overtime = true;
+    overtimeNotified = true;
+    $status.textContent = 'OVERTIME';
+    overtimeSound();
+    setTimeout(alarmSound, 120);
+  }
+
+  render();
+}
+
+/* ── CONTROLS ── */
+function timerStart() {
+  if (running) return;
+  getAudio(); // unlock audio context on user gesture
+  running = true;
+  startEpoch = Date.now();
+  intervalId = setInterval(tick, 250);
+  $start.disabled = true;
+  $pause.disabled = false;
+  $stop.disabled  = false;
+  $status.textContent = overtime ? 'OVERTIME' : 'RUNNING';
+  $status.style.color = '';
+}
+
+function timerPause() {
+  if (!running) return;
+  running = false;
+  elapsedMs += Date.now() - startEpoch;
+  clearInterval(intervalId);
+  render();
+  $start.disabled = false;
+  $pause.disabled = true;
+  $status.textContent = 'PAUSED';
+}
+
+function timerStop() {
+  running = false;
+  clearInterval(intervalId);
+  elapsedMs += startEpoch ? (Date.now() - startEpoch) : 0;
+  startEpoch = null;
+  render();
+  $start.disabled = false;
+  $pause.disabled = true;
+  $stop.disabled  = true;
+  $status.textContent = 'STOPPED';
+}
+
+function timerReset() {
+  running = false;
+  overtime = false;
+  finished = false;
+  timeUpNotified = false;
+  overtimeNotified = false;
+  clearInterval(intervalId);
+  elapsedMs = 0;
+  startEpoch = null;
+  $timer.textContent = '04:00';
+  $timer.classList.remove('timeup');
+  $timer.classList.remove('overtime');
+  $bar.classList.remove('timeup');
+  $bar.classList.remove('overtime');
+  $bar.style.width = '100%';
+  $otLabel.classList.remove('visible');
+  $otLabel.textContent = '⚠ OVERTIME';
+  $status.textContent = 'READY';
+  $status.style.color = '';
+  $start.disabled = false;
+  $pause.disabled = true;
+  $stop.disabled  = true;
+}
+
+/* ── ACCENT ROTATION ── */
+let paletteIdx = 0;
+function rotatePalette() {
+  paletteIdx = (paletteIdx + 1) % ACCENT_PALETTES.length;
+  const [a1, a2, a3] = ACCENT_PALETTES[paletteIdx];
+  const root = document.documentElement;
+  root.style.setProperty('--a1', a1);
+  root.style.setProperty('--a2', a2);
+  root.style.setProperty('--a3', a3);
+  // Update title gradient
+  document.getElementById('title').style.background =
+    `linear-gradient(135deg, ${a1} 0%, ${a2} 50%, ${a3} 100%)`;
+  document.getElementById('title').style.webkitBackgroundClip = 'text';
+  document.getElementById('title').style.webkitTextFillColor = 'transparent';
+  document.getElementById('title').style.backgroundClip = 'text';
+}
+setInterval(rotatePalette, 2000);
+
+/* ── HOVER BACKGROUND MODE ── */
+function setBgHover(active) {
+  document.body.classList.toggle('bg-hover', active);
+}
+$panel.addEventListener('mouseenter', () => setBgHover(true));
+$panel.addEventListener('mouseleave', () => setBgHover(false));
+$title.addEventListener('mouseenter', () => setBgHover(true));
+$title.addEventListener('mouseleave', () => setBgHover(false));
+
+/* ── CUSTOM CURSOR ── */
+const $cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  $cursor.style.left = e.clientX + 'px';
+  $cursor.style.top  = e.clientY + 'px';
+});
+
+/* ── KEYBOARD ── */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') quitProgram();
+  if ((e.key === 'q' || e.key === 'Q') && (e.ctrlKey || e.metaKey)) quitProgram();
+  if (e.code === 'Space' || e.key === ' ') {
+    e.preventDefault();
+    if (!running) timerStart(); else timerPause();
+  }
+  if (e.key === 'r' || e.key === 'R') timerReset();
+  if (e.key === 'p' || e.key === 'P') timerPause();
+  if (e.key === 's' || e.key === 'S') timerStop();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1368 @@
+{% extends 'base.html' %}
+{% load money %}
+
+{% block title %}Təhvil Cihazlar{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Page header ───────────────────────────────── */
+  .ho-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .ho-header-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #1a6f5b, #2dd4bf);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 8px 18px rgba(26,111,91,0.22);
+  }
+  .ho-header-icon svg { color: #fff; }
+  .ho-header-text h2 { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: 20px; }
+  .ho-header-text p  { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+  /* ── Status banner ─────────────────────────────── */
+  .status-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid transparent;
+  }
+  .status-banner.ok  { background: #eaf7f1; border-color: #b7e4d0; color: #145a3e; }
+  .status-banner.err { background: #fff0f0; border-color: #fbc8c8; color: #8b1a1a; }
+  .status-banner svg { flex-shrink: 0; }
+
+  /* ── Section card header ───────────────────────── */
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .card-head-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: rgba(26,111,91,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .card-head h3 { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: 15px; }
+  .card-head .card-head-sub { font-size: 11px; color: var(--muted); margin-left: auto; }
+
+  /* ── Form fields ───────────────────────────────── */
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted-strong);
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+
+  /* ── Product row ───────────────────────────────── */
+  .product-row {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    background: var(--card);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .product-row:first-child { display: flex; }
+  .product-row:hover { border-color: #c4ddd6; box-shadow: 0 4px 12px rgba(26,111,91,0.07); }
+
+  /* ── Team info empty state ─────────────────────── */
+  .team-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    gap: 10px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .team-empty-state svg { opacity: 0.3; }
+  .team-empty-state p { margin: 0; font-size: 13px; }
+
+  /* ── Team preview ──────────────────────────────── */
+  .team-preview-card {
+    background: linear-gradient(180deg, #f7fdfb 0%, #ffffff 100%);
+    border: 1px solid var(--line);
+    box-shadow: 0 14px 26px rgba(15,23,42,0.06);
+  }
+  .team-preview-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .team-preview-eyebrow {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .team-preview-title { font-family: "Space Grotesk", sans-serif; font-size: 18px; margin: 0 0 3px; }
+  .team-preview-desc  { font-size: 12px; color: var(--muted); }
+  .team-score-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(26,111,91,0.1);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 11px;
+    min-width: 58px;
+    border: 1px solid rgba(26,111,91,0.15);
+  }
+  .team-score-pill span { font-size: 18px; font-family: "Space Grotesk", sans-serif; }
+  .team-preview-tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .team-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    background: #eef2f6; color: #475569; border: 1px solid #e2e8f0;
+  }
+  .team-chip.muted { background: #f4f6f8; color: #94a3b8; }
+  .team-preview-stats {
+    margin-top: 14px; display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  }
+  .team-stat-box {
+    background: linear-gradient(180deg, #f8faf9 0%, #fff 100%);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center;
+  }
+  .team-stat-box span  { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .team-stat-box strong { display: block; font-family: "Space Grotesk", sans-serif; font-size: 18px; margin-top: 2px; color: var(--accent); }
+  .team-preview-products { margin-top: 14px; }
+  .team-preview-products-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 8px; }
+  .product-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .product-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: #fff; font-size: 12px;
+    transition: border-color 0.12s ease;
+  }
+  .product-chip:hover { border-color: #b7e4d0; }
+  .product-chip span  { color: var(--accent); font-size: 11px; font-weight: 600; }
+
+  /* ── Progress bar ──────────────────────────────── */
+  .progress-wrap { margin-top: 8px; height: 6px; border-radius: 999px; background: #eef2f6; overflow: hidden; }
+  .progress-bar  { height: 100%; width: 0%; background: linear-gradient(90deg, #1a6f5b, #2dd4bf); border-radius: 999px; transition: width 0.4s cubic-bezier(0.4,0,0.2,1); }
+  .progress-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+  .progress-meta span { font-size: 11px; color: var(--muted); }
+
+  /* ── Handover list ─────────────────────────────── */
+  .handover-list-card { margin-top: 16px; }
+  .handover-filter {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .handover-filter-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .handover-search { min-width: 200px; max-width: 260px; }
+  .handover-selected {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 999px;
+    background: rgba(26,111,91,0.1); color: var(--accent);
+    font-size: 12px; font-weight: 600;
+    border: 1px solid rgba(26,111,91,0.15);
+  }
+  .handover-selected span { color: var(--muted-strong); font-weight: 500; }
+
+  /* ── Handover table ────────────────────────────── */
+  .table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-scroll table { min-width: 980px; }
+  .handover-table { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
+  .handover-table thead th {
+    background: transparent; border: 0;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted);
+    padding-bottom: 4px; font-weight: 600;
+  }
+  .handover-table tbody tr {
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+    transition: box-shadow 0.14s ease, transform 0.14s ease;
+  }
+  .handover-table tbody tr:hover {
+    box-shadow: 0 6px 18px rgba(15,23,42,0.09);
+    transform: translateY(-1px);
+  }
+  .handover-table tbody td { border: 0; font-size: 13px; padding: 10px 12px; }
+  .handover-table tbody tr td:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; padding-left: 14px; }
+  .handover-table tbody tr td:last-child  { border-top-right-radius: 10px; border-bottom-right-radius: 10px; padding-right: 14px; }
+
+  /* ── Status badges ─────────────────────────────── */
+  .status-returned { background: rgba(239,68,68,0.12); color: #b91c1c; }
+  .qty-sign { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-family: "Space Grotesk", sans-serif; }
+  .qty-positive { color: #15803d; }
+  .qty-negative { color: #b91c1c; }
+  .return-btn { border-color: rgba(239,68,68,0.3); color: #b91c1c; }
+  .return-btn:hover { background: rgba(239,68,68,0.07); border-color: rgba(239,68,68,0.5); }
+
+  /* ── Modals ────────────────────────────────────── */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(10,18,28,0.6);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.18s ease; z-index: 12000;
+    backdrop-filter: blur(3px);
+  }
+  .modal-backdrop.show { opacity: 1; pointer-events: auto; }
+  .modal-card {
+    width: min(480px, 92vw);
+    background: #0d1924; color: #f0f6fc;
+    border-radius: 20px; padding: 22px;
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 28px 60px rgba(0,0,0,0.4);
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.18s cubic-bezier(0.4,0,0.2,1);
+  }
+  .modal-backdrop.show .modal-card { transform: translateY(0) scale(1); }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .modal-header h3 { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: 16px; }
+  .modal-close { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15); color: #f0f6fc; border-radius: 8px; width: 30px; height: 30px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .modal-close:hover { background: rgba(255,255,255,0.13); }
+  .modal-body label { display: block; margin-bottom: 5px; font-size: 12px; font-weight: 600; color: rgba(240,246,252,0.7); text-transform: uppercase; letter-spacing: 0.4px; }
+  .modal-body input { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); color: #f0f6fc; }
+  .modal-body input:focus { border-color: rgba(45,212,191,0.5); box-shadow: 0 0 0 3px rgba(45,212,191,0.1); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .modal-hint { font-size: 12px; color: rgba(240,246,252,0.5); margin-top: 6px; }
+
+  /* ── Product Picker ────────────────────────────── */
+  .product-picker-overlay {
+    position: fixed; inset: 0;
+    background: rgba(10,18,28,0.6);
+    z-index: 16000;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 36px 16px 16px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.16s ease;
+    backdrop-filter: blur(4px);
+  }
+  .product-picker-overlay.show { opacity: 1; pointer-events: auto; }
+  .product-picker-panel {
+    width: min(820px, 100%);
+    max-height: 82vh;
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: 0 32px 70px rgba(0,0,0,0.22);
+    display: flex; flex-direction: column;
+    transform: translateY(-14px) scale(0.98);
+    transition: transform 0.16s cubic-bezier(0.4,0,0.2,1);
+    overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .product-picker-overlay.show .product-picker-panel { transform: translateY(0) scale(1); }
+  .product-picker-head {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 10px;
+    flex-shrink: 0;
+    background: var(--card);
+  }
+  .product-picker-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .product-picker-topbar h3 { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: 15px; }
+  .product-picker-meta { font-size: 12px; color: var(--muted); }
+  .product-picker-body { flex: 1; overflow-y: auto; padding: 14px 16px 16px; }
+  .product-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 9px;
+  }
+  .product-card-item {
+    border: 2px solid var(--line);
+    border-radius: 12px; padding: 12px 13px;
+    cursor: pointer;
+    transition: border-color 0.11s ease, box-shadow 0.11s ease, transform 0.11s ease;
+    background: var(--card); position: relative;
+  }
+  .product-card-item:hover {
+    border-color: var(--accent);
+    box-shadow: 0 4px 16px rgba(26,111,91,0.11);
+    transform: translateY(-1px);
+  }
+  .product-card-item.selected {
+    border-color: var(--accent);
+    background: rgba(26,111,91,0.05);
+  }
+  .product-card-item.selected::after {
+    content: "✓";
+    position: absolute; top: 8px; right: 10px;
+    font-size: 13px; color: var(--accent); font-weight: 700;
+  }
+  .product-card-item.out-of-stock { opacity: 0.55; }
+  .product-card-name { font-weight: 600; font-size: 13px; margin-bottom: 7px; line-height: 1.35; color: var(--ink); }
+  .product-card-stock-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 8px; border-radius: 999px;
+  }
+  .product-card-stock-badge.ok    { background: #e8f6ee; color: #15803d; }
+  .product-card-stock-badge.low   { background: #fef3c7; color: #92400e; }
+  .product-card-stock-badge.empty { background: #fee2e2; color: #b91c1c; }
+  .picker-empty { text-align: center; padding: 48px 20px; color: var(--muted); font-size: 13px; }
+  .btn-browse {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 8px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: #f7faf9;
+    color: var(--accent); font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+    transition: background 0.11s ease, border-color 0.11s ease;
+    flex-shrink: 0;
+  }
+  .btn-browse:hover { background: #eaf7f1; border-color: #b7e4d0; }
+  .product-search-wrap { display: flex; gap: 7px; align-items: flex-start; }
+  .product-search-wrap .product-search { flex: 1; }
+  html[data-ui-theme="dark"] .product-card-item { background: var(--card); border-color: rgba(255,255,255,0.09); }
+  html[data-ui-theme="dark"] .product-card-item:hover { border-color: #1f7a61; }
+  html[data-ui-theme="dark"] .product-card-item.selected { background: rgba(31,122,97,0.12); border-color: #1f7a61; }
+  html[data-ui-theme="dark"] .product-picker-panel { background: var(--card); }
+  html[data-ui-theme="dark"] .product-picker-head { background: var(--card); }
+  html[data-ui-theme="dark"] .product-card-stock-badge.ok  { background: rgba(21,128,61,0.2); color: #4ade80; }
+  html[data-ui-theme="dark"] .product-card-stock-badge.low { background: rgba(146,64,14,0.25); color: #fbbf24; }
+  html[data-ui-theme="dark"] .product-card-stock-badge.empty { background: rgba(185,28,28,0.2); color: #f87171; }
+
+  @media (max-width: 980px) {
+    .grid-2 { grid-template-columns: 1fr !important; }
+    .modal-card { width: min(480px, 96vw); padding: 16px; }
+    .product-card-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .product-picker-overlay { padding: 12px 8px 8px; }
+  }
+</style>
+
+<div class="ho-header">
+  <div class="ho-header-icon">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+  </div>
+  <div class="ho-header-text">
+    <h2>Cihaz Təhvili</h2>
+    <p>Cihaz və avadanlıqların komandalar arasında təhvil idarəetməsi</p>
+  </div>
+</div>
+
+{% if status == 'created' %}
+  <div class="status-banner ok">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    Təhvil uğurla qeydiyyata alındı.
+  </div>
+{% elif status == 'deleted' %}
+  <div class="status-banner ok">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    Təhvil silindi.
+  </div>
+{% elif status == 'returned' %}
+  <div class="status-banner ok">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    Cihaz uğurla qaytarıldı.
+  </div>
+{% elif status == 'missing_product' %}
+  <div class="status-banner err">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    Məhsul silindiyi üçün qaytarma tamamlanmadı. Hadisə loga yazıldı.
+  </div>
+{% elif status == 'error' %}
+  <div class="status-banner err">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    Qaytarma zamanı sistem xətası baş verdi. Hadisə loga yazıldı.
+  </div>
+{% elif status == 'return_invalid' %}
+  <div class="status-banner err">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    Qaytarma miqdarı düzgün deyil.
+  </div>
+{% endif %}
+
+<div class="modal-backdrop" id="team-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>Yeni Komanda</h3>
+      <button class="modal-close" type="button" aria-label="Bağla">×</button>
+    </div>
+    <div class="modal-body">
+      <label>Komanda adı</label>
+      <input type="text" id="team-modal-name" placeholder="Məs: Robolab" />
+      <div class="modal-hint">Yeni komanda dərhal siyahıya əlavə olunacaq.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" type="button" id="team-modal-cancel">Ləğv et</button>
+      <button class="btn" type="button" id="team-modal-save">Yarat</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="return-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>Qaytarma miqdarı</h3>
+      <button class="modal-close" type="button" aria-label="Bağla" data-return-close>×</button>
+    </div>
+    <form method="post" id="return-form">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="muted" id="return-modal-title" style="margin-bottom:8px;"></div>
+        <label>Miqdar</label>
+        <input type="number" step="1" min="1" id="return-qty-input" name="return_qty" />
+        <div class="muted" id="return-qty-hint" style="margin-top:6px;"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" type="button" data-return-cancel>Ləğv et</button>
+        <button class="btn" type="submit">Qaytar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{ team_payload|json_script:"team-data" }}
+{{ stock_payload|json_script:"stock-data" }}
+
+<div class="product-picker-overlay" id="product-picker-overlay">
+  <div class="product-picker-panel">
+    <div class="product-picker-head">
+      <div class="product-picker-topbar">
+        <h3>Məhsul seçin</h3>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="product-picker-meta" id="picker-count"></span>
+          <button class="modal-close" id="picker-close-btn" type="button" aria-label="Bağla">×</button>
+        </div>
+      </div>
+      <input type="text" id="picker-search-input" placeholder="Məhsul adı və ya SKU ilə axtar..." autocomplete="off" />
+    </div>
+    <div class="product-picker-body">
+      <div class="product-card-grid" id="picker-card-grid"></div>
+      <div class="picker-empty" id="picker-empty-msg" style="display:none;">Məhsul tapılmadı.</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-top:8px;">
+  <div class="card">
+    <div class="card-head">
+      <div class="card-head-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+      </div>
+      <h3>Yeni Təhvil</h3>
+    </div>
+    {% if roles.is_admin or roles.is_operator %}
+    <form method="post" id="handover-form">
+    {% csrf_token %}
+    {% if header_form.errors or formset.errors %}
+      <div class="error" style="margin-bottom:12px;">Formda səhv var. Zəhmət olmasa düzəldin.</div>
+      {% if header_form.errors %}
+      <div class="error" style="margin-bottom:12px;">
+        {% for field in header_form %}
+          {% for err in field.errors %}
+            <div>{{ field.label }}: {{ err }}</div>
+          {% endfor %}
+        {% endfor %}
+        {% for err in header_form.non_field_errors %}
+          <div>{{ err }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% for f in formset %}
+        {% if f.errors %}
+        <div class="error" style="margin-bottom:8px;">
+          Sətir {{ forloop.counter }}:
+          {% for field in f %}
+            {% for err in field.errors %}
+              <div>{{ field.label }}: {{ err }}</div>
+            {% endfor %}
+          {% endfor %}
+          {% for err in f.non_field_errors %}
+            <div>{{ err }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+    <div class="grid" style="margin-bottom:14px;">
+      <div class="form-group">
+        <label class="form-label">Komanda</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          {{ header_form.team }}
+          {% if roles.is_admin or roles.is_operator %}
+            <button class="btn-icon" id="add-team-btn" type="button" title="Yeni Komanda" style="flex-shrink:0;">+</button>
+          {% endif %}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Anbar</label>
+        {{ header_form.location }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Qeyd (opsional)</label>
+        {{ header_form.note }}
+      </div>
+    </div>
+
+    {{ formset.management_form }}
+    <div id="handover-rows">
+      {% for form in formset %}
+      <div class="product-row" data-row-index="{{ forloop.counter0 }}" style="{% if forloop.counter0 > 0 %}display:none;{% endif %}">
+        <div class="grid">
+          <div class="form-group">
+            <label class="form-label">Məhsul</label>
+            <div class="product-search-wrap">
+              <div style="flex:1; min-width:0; position:relative;">
+                <input type="text" class="product-search" placeholder="Ad və ya SKU ilə axtar..." autocomplete="off" />
+                <div class="product-list"></div>
+              </div>
+              <button type="button" class="btn-browse product-browse-btn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                Bütün məhsullar
+              </button>
+            </div>
+          </div>
+          <div style="display:none;">
+            {{ form.product }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Miqdar</label>
+            <div class="qty-wrap">
+              <button class="btn-icon qty-dec" type="button">−</button>
+              {{ form.quantity }}
+              <button class="btn-icon qty-inc" type="button">+</button>
+            </div>
+            <div class="muted row-stock-hint" style="margin-top:5px; font-size:11px;"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Qeyd</label>
+            {{ form.note }}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div style="margin-top:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button class="btn-outline" id="add-row-btn" type="button">+ Məhsul əlavə et</button>
+        <button class="btn" type="submit">Yadda saxla</button>
+      </div>
+    </form>
+    {% else %}
+      <div class="muted">Təhvil əlavə etmək üçün səlahiyyət yoxdur.</div>
+    {% endif %}
+  </div>
+  <div class="card team-preview-card" id="team-info-card">
+    <div class="team-empty-state" id="team-info-empty">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <p>Sol tərəfdən komanda seçin —<br>burada komanda məlumatları görünəcək.</p>
+    </div>
+    <div id="team-info-body" style="display:none;">
+      <div class="team-preview-head">
+        <div>
+          <div class="team-preview-eyebrow">Komanda məlumatı</div>
+          <div class="team-preview-title" id="team-info-name"></div>
+          <div class="team-preview-desc" id="team-info-desc"></div>
+        </div>
+        <div class="team-score-pill">
+          <span id="team-info-progress-badge">0%</span>
+          Layihə
+        </div>
+      </div>
+      <div class="team-preview-tags" id="team-info-startups"></div>
+      <div style="margin-top:12px;">
+        <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.6px; color:var(--muted); margin-bottom:4px;">Layihə irəliləyişi</div>
+        <div class="progress-wrap">
+          <div class="progress-bar" id="team-info-progress"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="team-info-progress-text"></span>
+        </div>
+      </div>
+      <div class="team-preview-stats">
+        <div class="team-stat-box">
+          <span>Məhsul</span>
+          <strong id="team-info-product-count">0</strong>
+        </div>
+        <div class="team-stat-box">
+          <span>Miqdar</span>
+          <strong id="team-info-total-qty">0</strong>
+        </div>
+        <div class="team-stat-box">
+          <span>Layihə</span>
+          <strong id="team-info-idea-count">0</strong>
+        </div>
+      </div>
+      <div class="team-preview-products">
+        <div class="team-preview-products-label">Komandadakı məhsullar</div>
+        <div id="team-info-products" class="product-chip-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card handover-list-card">
+  <div class="handover-filter">
+    <div class="card-head" style="margin:0; padding:0; border:0; flex:1;">
+      <div class="card-head-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      </div>
+      <h3>Təhvil Siyahısı</h3>
+    </div>
+    <div class="handover-filter-right">
+      <input id="handover-list-search" class="handover-search" type="text" placeholder="Axtar..." />
+      <div class="handover-selected" id="handover-selected-team">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span>Hamısı</span>
+      </div>
+    </div>
+  </div>
+  <div class="table-scroll">
+  <table class="handover-table" id="handover-table">
+    <thead>
+      <tr>
+        <th>Tarix</th>
+        <th>Məhsul</th>
+        <th>Komanda</th>
+        <th>Anbar</th>
+        <th>Miqdar</th>
+        <th>Qeyd</th>
+        <th>Status</th>
+        <th>Əməliyyat</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in assignments %}
+      <tr data-team-id="{{ a.team.id }}" data-team-name="{{ a.team.name }}">
+        <td>{{ a.assigned_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ a.product_name }}</td>
+        <td>{{ a.team.name }}</td>
+        <td>{{ a.location.name|default:"-" }}</td>
+        <td>
+          {% if a.status == 'returned' or a.status == 'damaged' %}
+            <span class="qty-sign qty-negative" title="{{ a.quantity|qty_full }}">-{{ a.quantity|qty_compact }}</span>
+          {% else %}
+            <span class="qty-sign qty-positive" title="{{ a.quantity|qty_full }}">+{{ a.quantity|qty_compact }}</span>
+          {% endif %}
+        </td>
+        <td>{{ a.note|default:"-" }}</td>
+        <td>
+          {% if a.status == 'returned' %}
+            <span class="status-badge status-returned">Qaytarıldı</span>
+          {% elif a.status == 'partial' %}
+            <span class="status-badge status-warn">Qismən</span>
+          {% elif a.status == 'damaged' %}
+            <span class="status-badge status-error">Zədəli</span>
+          {% else %}
+            <span class="status-badge status-warn">Aktiv təhvil</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="action-group">
+            {% if roles.is_admin or roles.is_operator %}
+              {% if a.status != 'returned' %}
+                <button
+                  class="btn-outline small return-btn"
+                  type="button"
+                  data-return-url="/handover/{{ a.id }}/return/"
+                  data-qty="{{ a.quantity|qty_compact }}"
+                  data-product="{{ a.product_name }}"
+                  data-team="{{ a.team.name }}"
+                >Qaytar</button>
+              {% endif %}
+            {% endif %}
+            {% if roles.is_admin %}
+              <a class="btn-outline small danger" href="/handover/{{ a.id }}/delete/">Sil</a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr id="handover-empty"><td colspan="8">Təhvil yoxdur.</td></tr>
+      {% endfor %}
+      <tr id="handover-filter-empty" style="display:none;"><td colspan="8">Seçilən komanda üzrə təhvil yoxdur.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<script>
+  const teamDataEl = document.getElementById('team-data');
+  const stockDataEl = document.getElementById('stock-data');
+  let teamDataRaw = [];
+  if (teamDataEl) {
+    try {
+      teamDataRaw = JSON.parse(teamDataEl.textContent || '[]');
+    } catch (e) {
+      teamDataRaw = [];
+    }
+  }
+  let teamData = [];
+  if (Array.isArray(teamDataRaw)) {
+    teamData = teamDataRaw;
+  } else if (typeof teamDataRaw === 'string') {
+    try {
+      const parsed = JSON.parse(teamDataRaw);
+      if (Array.isArray(parsed)) teamData = parsed;
+    } catch (e) {
+      teamData = [];
+    }
+  } else if (teamDataRaw && typeof teamDataRaw === 'object') {
+    teamData = Object.values(teamDataRaw);
+  }
+  const teamMap = {};
+  teamData.forEach(t => { teamMap[String(t.id)] = t; });
+  let stockData = {};
+  if (stockDataEl) {
+    try {
+      const parsed = JSON.parse(stockDataEl.textContent || '{}');
+      if (parsed && typeof parsed === 'object') {
+        stockData = parsed;
+      }
+    } catch (e) {
+      stockData = {};
+    }
+  }
+  const teamInfoEmpty = document.getElementById('team-info-empty');
+  const teamInfoBody = document.getElementById('team-info-body');
+  const teamInfoName = document.getElementById('team-info-name');
+  const teamInfoDesc = document.getElementById('team-info-desc');
+  const teamInfoStartups = document.getElementById('team-info-startups');
+  const teamInfoProducts = document.getElementById('team-info-products');
+  const teamInfoProgress = document.getElementById('team-info-progress');
+  const teamInfoProgressText = document.getElementById('team-info-progress-text');
+  const teamInfoProgressBadge = document.getElementById('team-info-progress-badge');
+  const teamInfoProductCount = document.getElementById('team-info-product-count');
+  const teamInfoTotalQty = document.getElementById('team-info-total-qty');
+  const teamInfoIdeaCount = document.getElementById('team-info-idea-count');
+
+  const parseQty = (value) => {
+    if (value === null || value === undefined) return 0;
+    if (typeof value === 'number') return value;
+    const raw = String(value).replace(/\s/g, '').replace(',', '.');
+    const num = parseFloat(raw);
+    return Number.isFinite(num) ? num : 0;
+  };
+
+  const formatQty = (value) => {
+    if (!Number.isFinite(value)) return '0';
+    const fixed = value.toFixed(3);
+    return fixed.replace(/\.?0+$/, '');
+  };
+  const formatQtyFull = (value) => {
+    if (!Number.isFinite(value)) return '0.000';
+    return value.toFixed(3);
+  };
+
+  const renderTeamInfo = (teamId) => {
+    const team = teamMap[String(teamId || '')];
+    if (!team) {
+      if (teamInfoEmpty) teamInfoEmpty.style.display = 'block';
+      if (teamInfoBody) teamInfoBody.style.display = 'none';
+      return;
+    }
+    if (teamInfoEmpty) teamInfoEmpty.style.display = 'none';
+    if (teamInfoBody) teamInfoBody.style.display = 'block';
+    if (teamInfoName) teamInfoName.textContent = team.name || '-';
+    if (teamInfoDesc) teamInfoDesc.textContent = team.description || '';
+    if (teamInfoStartups) {
+      teamInfoStartups.innerHTML = '';
+      if (team.startups && team.startups.length) {
+        team.startups.forEach(name => {
+          const chip = document.createElement('span');
+          chip.className = 'team-chip';
+          chip.textContent = name;
+          teamInfoStartups.appendChild(chip);
+        });
+      } else {
+        const chip = document.createElement('span');
+        chip.className = 'team-chip muted';
+        chip.textContent = 'Startup yoxdur';
+        teamInfoStartups.appendChild(chip);
+      }
+    }
+    if (teamInfoProgress) {
+      const pct = Math.max(0, Math.min(100, team.idea_progress || 0));
+      teamInfoProgress.style.width = `${pct}%`;
+      if (teamInfoProgressBadge) {
+        teamInfoProgressBadge.textContent = `${pct}%`;
+      }
+    }
+    if (teamInfoProgressText) {
+      teamInfoProgressText.textContent = `İdeyalar: ${team.idea_done}/${team.idea_total} • ${team.idea_progress || 0}%`;
+    }
+    if (teamInfoIdeaCount) {
+      teamInfoIdeaCount.textContent = `${team.idea_total || 0}`;
+    }
+    if (teamInfoProducts) {
+      teamInfoProducts.innerHTML = '';
+      let productCount = 0;
+      let totalQty = 0;
+      if (team.products && team.products.length) {
+        team.products.forEach(p => {
+          const chip = document.createElement('div');
+          chip.className = 'product-chip';
+          const qtyValue = parseQty(p.qty);
+          totalQty += qtyValue;
+          productCount += 1;
+          const sign = qtyValue < 0 ? '-' : '+';
+          chip.innerHTML = `<strong>${p.name}</strong><span>${sign}${formatQty(Math.abs(qtyValue))}</span>`;
+          chip.title = formatQtyFull(qtyValue);
+          teamInfoProducts.appendChild(chip);
+        });
+      } else {
+        const chip = document.createElement('div');
+        chip.className = 'product-chip';
+        chip.textContent = 'Məhsul yoxdur';
+        teamInfoProducts.appendChild(chip);
+      }
+      if (teamInfoProductCount) {
+        teamInfoProductCount.textContent = `${productCount}`;
+      }
+      if (teamInfoTotalQty) {
+        teamInfoTotalQty.textContent = formatQty(totalQty);
+      }
+    }
+  };
+
+  const teamModal = document.getElementById('team-modal');
+  const teamModalName = document.getElementById('team-modal-name');
+  const teamModalSave = document.getElementById('team-modal-save');
+  const teamModalCancel = document.getElementById('team-modal-cancel');
+  const teamModalClose = document.querySelector('.modal-close');
+  const addTeamBtn = document.getElementById('add-team-btn');
+  const teamSelect = document.getElementById('id_team');
+  const csrfToken = document.querySelector('input[name=csrfmiddlewaretoken]')?.value;
+  const handoverTeamStorageKey = 'handover_selected_team';
+
+  const openTeamModal = () => {
+    if (!teamModal) return;
+    teamModal.classList.add('show');
+    if (teamModalName) {
+      teamModalName.value = '';
+      teamModalName.focus();
+    }
+  };
+
+  const closeTeamModal = () => {
+    if (!teamModal) return;
+    teamModal.classList.remove('show');
+  };
+
+  if (addTeamBtn && teamSelect) {
+    addTeamBtn.addEventListener('click', openTeamModal);
+  }
+
+  if (teamModalCancel) teamModalCancel.addEventListener('click', closeTeamModal);
+  if (teamModalClose) teamModalClose.addEventListener('click', closeTeamModal);
+  if (teamModal) {
+    teamModal.addEventListener('click', (e) => {
+      if (e.target === teamModal) closeTeamModal();
+    });
+  }
+
+  const saveTeam = async () => {
+    const name = (teamModalName?.value || '').trim();
+    if (!name) {
+      window.showToast?.('Komanda adı boş ola bilməz', 'warn');
+      return;
+    }
+    const fd = new FormData();
+    fd.append('name', name);
+    const resp = await fetch('/teams/quick-create/', {
+      method: 'POST',
+      body: fd,
+      headers: { 'X-CSRFToken': csrfToken || '' },
+      credentials: 'same-origin',
+    });
+    const data = await resp.json();
+    if (!data.ok) {
+      window.showToast?.(data.error || 'Xəta', 'error');
+      return;
+    }
+    let opt = Array.from(teamSelect.options).find(o => o.value === String(data.id));
+    if (!opt) {
+      opt = document.createElement('option');
+      opt.value = data.id;
+      opt.textContent = data.name;
+      teamSelect.appendChild(opt);
+    }
+    teamMap[String(data.id)] = {
+      id: data.id,
+      name: data.name,
+      startups: [],
+      description: '',
+      products: [],
+      idea_total: 0,
+      idea_done: 0,
+      idea_progress: 0,
+    };
+    teamSelect.value = data.id;
+    window.showToast?.('Komanda yaradıldı', 'ok');
+    closeTeamModal();
+    renderTeamInfo(teamSelect.value);
+    applyHandoverTeamFilter(teamSelect.value);
+    try {
+      localStorage.setItem(handoverTeamStorageKey, String(data.id));
+    } catch (e) {
+      // ignore storage issues
+    }
+  };
+
+  if (teamModalSave) teamModalSave.addEventListener('click', saveTeam);
+  if (teamModalName) {
+    teamModalName.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveTeam();
+      if (e.key === 'Escape') closeTeamModal();
+    });
+  }
+
+  const handoverSelectedLabel = document.getElementById('handover-selected-team');
+  const handoverListSearch = document.getElementById('handover-list-search');
+  const handoverFilterEmpty = document.getElementById('handover-filter-empty');
+  const handoverBaseEmpty = document.getElementById('handover-empty');
+  const handoverRowsList = Array.from(document.querySelectorAll('#handover-table tbody tr[data-team-id]'));
+  const applyHandoverTeamFilter = (teamId) => {
+    const query = (handoverListSearch?.value || '').trim().toLowerCase();
+    let visible = 0;
+    handoverRowsList.forEach(row => {
+      const teamMatch = !teamId || row.dataset.teamId === String(teamId);
+      const textMatch = !query || row.textContent.toLowerCase().includes(query);
+      const match = teamMatch && textMatch;
+      row.style.display = match ? '' : 'none';
+      if (match) visible += 1;
+    });
+    if (handoverFilterEmpty) {
+      if (handoverBaseEmpty) {
+        handoverFilterEmpty.style.display = 'none';
+      } else {
+        handoverFilterEmpty.style.display = visible === 0 ? '' : 'none';
+      }
+    }
+    if (handoverSelectedLabel) {
+      const label = handoverSelectedLabel.querySelector('span');
+      if (label) {
+        if (!teamId) {
+          label.textContent = 'Hamısı';
+        } else if (teamSelect) {
+          const option = teamSelect.options[teamSelect.selectedIndex];
+          label.textContent = option ? option.textContent : 'Seçilib';
+        } else {
+          const row = handoverRowsList.find(r => r.dataset.teamId === String(teamId));
+          label.textContent = row ? row.dataset.teamName : 'Seçilib';
+        }
+      }
+    }
+  };
+
+  let teamInfoTimer = null;
+  if (teamSelect) {
+    try {
+      const savedTeam = localStorage.getItem(handoverTeamStorageKey);
+      if (!teamSelect.value && savedTeam) {
+        const option = Array.from(teamSelect.options).find(opt => opt.value === savedTeam);
+        if (option) {
+          teamSelect.value = savedTeam;
+        }
+      }
+    } catch (e) {
+      // ignore storage issues
+    }
+    teamSelect.addEventListener('change', () => {
+      if (teamInfoTimer) clearTimeout(teamInfoTimer);
+      teamInfoTimer = setTimeout(() => {
+        renderTeamInfo(teamSelect.value);
+        applyHandoverTeamFilter(teamSelect.value);
+        try {
+          if (teamSelect.value) {
+            localStorage.setItem(handoverTeamStorageKey, teamSelect.value);
+          } else {
+            localStorage.removeItem(handoverTeamStorageKey);
+          }
+        } catch (e) {
+          // ignore storage issues
+        }
+      }, 300);
+    });
+    renderTeamInfo(teamSelect.value);
+    applyHandoverTeamFilter(teamSelect.value);
+    try {
+      if (teamSelect.value) {
+        localStorage.setItem(handoverTeamStorageKey, teamSelect.value);
+      }
+    } catch (e) {
+      // ignore storage issues
+    }
+  } else {
+    applyHandoverTeamFilter(null);
+  }
+
+  const rows = Array.from(document.querySelectorAll('#handover-rows [data-row-index]'));
+  const addRowBtn = document.getElementById('add-row-btn');
+  const totalFormsInput = document.querySelector('input[name$=\"-TOTAL_FORMS\"]');
+  const handoverForm = document.getElementById('handover-form');
+
+  const showNextRow = () => {
+    const next = rows.find(r => r.style.display === 'none');
+    if (next) {
+      next.style.display = 'block';
+    }
+  };
+
+  if (addRowBtn) {
+    addRowBtn.addEventListener('click', () => {
+      showNextRow();
+    });
+  }
+  if (handoverListSearch) {
+    let handoverSearchTimer = null;
+    handoverListSearch.addEventListener('input', () => {
+      if (handoverSearchTimer) clearTimeout(handoverSearchTimer);
+      handoverSearchTimer = setTimeout(() => {
+        applyHandoverTeamFilter(teamSelect ? teamSelect.value : null);
+      }, 120);
+    });
+  }
+
+  rows.forEach(row => {
+    const search = row.querySelector('.product-search');
+    const select = row.querySelector('.product-select');
+    const list = row.querySelector('.product-list');
+    const inc = row.querySelector('.qty-inc');
+    const dec = row.querySelector('.qty-dec');
+    const qty = row.querySelector('.qty-input');
+    const stockHint = row.querySelector('.row-stock-hint');
+    let searchTimer = null;
+    const locationSelect = document.getElementById('id_location');
+
+    const getAvailableStock = () => {
+      if (!select || !select.value) return null;
+      const productStock = stockData[String(select.value)] || {};
+      const locationName = (locationSelect?.value || 'Əsas Anbar').trim();
+      const raw = productStock[locationName];
+      const parsed = parseQty(raw);
+      return Math.max(0, Math.floor(parsed));
+    };
+
+    const syncRowStock = (showWarn = false) => {
+      if (!qty) return;
+      const available = getAvailableStock();
+      if (!select || !select.value || available === null) {
+        qty.removeAttribute('max');
+        if (stockHint) stockHint.textContent = '';
+        return;
+      }
+      qty.max = String(available);
+      if (stockHint) stockHint.textContent = `Stok: ${available}`;
+      const current = Math.floor(parseQty(qty.value || '0'));
+      if (current > available) {
+        qty.value = String(available);
+        if (showWarn) {
+          window.showToast?.(`Stok limiti aşıldı. Maksimum ${available} yerləşdirildi.`, 'warn');
+        }
+      }
+    };
+
+    const applyFilter = () => {
+      if (!search || !select || !list) return;
+      const q = (search.value || '').toLowerCase().trim();
+      list.innerHTML = '';
+      if (!q) return;
+      const options = Array.from(select.options).filter(opt => opt.value);
+      const matches = options.filter(opt => (opt.textContent || '').toLowerCase().includes(q)).slice(0, 8);
+      matches.forEach(opt => {
+        const item = document.createElement('div');
+        item.className = 'product-item';
+        item.textContent = opt.textContent;
+        item.addEventListener('click', () => {
+          select.value = opt.value;
+          search.value = opt.textContent;
+          list.innerHTML = '';
+          syncRowStock(true);
+        });
+        list.appendChild(item);
+      });
+    };
+
+    if (search && select) {
+      search.addEventListener('input', () => {
+        if (searchTimer) clearTimeout(searchTimer);
+        searchTimer = setTimeout(applyFilter, 300);
+      });
+      document.addEventListener('click', (e) => {
+        if (!row.contains(e.target)) {
+          list.innerHTML = '';
+        }
+      });
+      select.addEventListener('change', () => syncRowStock(true));
+    }
+
+    const step = 1;
+    if (inc && qty) {
+      inc.addEventListener('click', () => {
+        const current = Math.floor(parseQty(qty.value || '0'));
+        const next = current + step;
+        const available = getAvailableStock();
+        if (available !== null && next > available) {
+          qty.value = String(available);
+          window.showToast?.(`Maksimum stok ${available}-dir.`, 'warn');
+          return;
+        }
+        qty.value = String(next);
+      });
+    }
+    if (dec && qty) {
+      dec.addEventListener('click', () => {
+        const current = Math.floor(parseQty(qty.value || '0'));
+        qty.value = String(Math.max(0, current - step));
+      });
+    }
+    if (qty) {
+      qty.addEventListener('input', () => syncRowStock(true));
+      qty.addEventListener('blur', () => syncRowStock(false));
+    }
+    if (locationSelect) {
+      locationSelect.addEventListener('change', () => syncRowStock(true));
+    }
+    syncRowStock(false);
+  });
+
+  const returnModal = document.getElementById('return-modal');
+  const returnForm = document.getElementById('return-form');
+  const returnQtyInput = document.getElementById('return-qty-input');
+  const returnTitle = document.getElementById('return-modal-title');
+  const returnHint = document.getElementById('return-qty-hint');
+  const returnCloseBtn = document.querySelector('[data-return-close]');
+  const returnCancelBtn = document.querySelector('[data-return-cancel]');
+  let returnMax = 0;
+
+  const openReturnModal = (btn) => {
+    if (!returnModal || !returnForm || !returnQtyInput) return;
+    const url = btn.dataset.returnUrl || '';
+    const qty = parseQty(btn.dataset.qty || '0');
+    const wholeQty = Math.floor(qty);
+    if (wholeQty < 1) {
+      window.showToast?.('Qaytarma yalnız tam ədəd miqdarla mümkündür.', 'warn');
+      return;
+    }
+    const product = btn.dataset.product || '';
+    const team = btn.dataset.team || '';
+    returnMax = wholeQty;
+    returnForm.action = url;
+    returnQtyInput.value = String(wholeQty);
+    returnQtyInput.max = String(wholeQty);
+    if (returnTitle) {
+      returnTitle.textContent = team ? `${team} • ${product}` : product;
+    }
+    if (returnHint) {
+      returnHint.textContent = `Maksimum: ${wholeQty} (tam ədəd)`;
+    }
+    returnModal.classList.add('show');
+    returnQtyInput.focus();
+  };
+
+  const closeReturnModal = () => {
+    if (!returnModal) return;
+    returnModal.classList.remove('show');
+  };
+
+  document.querySelectorAll('.return-btn').forEach(btn => {
+    btn.addEventListener('click', () => openReturnModal(btn));
+  });
+  if (returnCancelBtn) returnCancelBtn.addEventListener('click', closeReturnModal);
+  if (returnCloseBtn) returnCloseBtn.addEventListener('click', closeReturnModal);
+  if (returnModal) {
+    returnModal.addEventListener('click', (e) => {
+      if (e.target === returnModal) closeReturnModal();
+    });
+  }
+  if (returnForm) {
+    returnForm.addEventListener('submit', (e) => {
+      const entered = parseQty(returnQtyInput?.value || '0');
+      if (!entered || entered <= 0 || !Number.isInteger(entered) || (returnMax && entered > returnMax)) {
+        e.preventDefault();
+        window.showToast?.('Qaytarma miqdarı tam ədəd olmalıdır.', 'warn');
+      }
+    });
+  }
+
+  if (handoverForm) {
+    handoverForm.addEventListener('submit', (e) => {
+      let invalid = false;
+      let invalidStock = false;
+      rows.forEach((row) => {
+        const isHidden = row.style.display === 'none';
+        const select = row.querySelector('.product-select');
+        const search = row.querySelector('.product-search');
+        const qty = row.querySelector('.qty-input');
+        const note = row.querySelector('input[name$="-note"], textarea[name$="-note"]');
+        if (!select) return;
+
+        const options = Array.from(select.options || []).filter(opt => opt.value);
+        const hasCurrent = options.some(opt => opt.value === select.value);
+
+        if (select.value && !hasCurrent) {
+          // Stale value (deleted product, old cached form value)
+          select.value = '';
+          if (search) search.value = '';
+        }
+
+        if (isHidden) {
+          select.value = '';
+          if (qty) qty.value = '';
+          if (note) note.value = '';
+          if (search) search.value = '';
+          return;
+        }
+
+        if (search && !select.value && search.value.trim()) {
+          const query = search.value.trim().toLowerCase();
+          const exact = options.find(opt => (opt.textContent || '').trim().toLowerCase() === query);
+          const partial = options.find(opt => (opt.textContent || '').toLowerCase().includes(query));
+          const match = exact || partial;
+          if (match) {
+            select.value = match.value;
+            search.value = match.textContent;
+          }
+        }
+
+        const qtyValue = (qty?.value || '').trim();
+        if (qtyValue && !select.value) {
+          invalid = true;
+        }
+        if (qtyValue && select.value) {
+          const locationName = (document.getElementById('id_location')?.value || 'Əsas Anbar').trim();
+          const productStock = stockData[String(select.value)] || {};
+          const available = Math.max(0, Math.floor(parseQty(productStock[locationName])));
+          const entered = Math.floor(parseQty(qtyValue));
+          if (entered > available) {
+            qty.value = String(available);
+            invalid = true;
+            invalidStock = true;
+            window.showToast?.(`Stok limiti aşıldı. Maksimum ${available} yerləşdirildi.`, 'warn');
+          }
+        }
+      });
+
+      if (invalid) {
+        e.preventDefault();
+        if (!invalidStock) {
+          window.showToast?.('Məhsul seçimi düzgün deyil. Siyahıdan məhsul seçin.', 'warn');
+        }
+      }
+    });
+  }
+
+  /* ─── Product Picker ───────────────────────────────────── */
+  const pickerOverlay   = document.getElementById('product-picker-overlay');
+  const pickerSearchEl  = document.getElementById('picker-search-input');
+  const pickerGrid      = document.getElementById('picker-card-grid');
+  const pickerEmptyMsg  = document.getElementById('picker-empty-msg');
+  const pickerCountEl   = document.getElementById('picker-count');
+  const pickerCloseBtn  = document.getElementById('picker-close-btn');
+  let pickerTargetRow   = null;
+
+  const getAllProducts = () => {
+    const anySelect = document.querySelector('#handover-rows .product-select');
+    if (!anySelect) return [];
+    return Array.from(anySelect.options)
+      .filter(opt => opt.value)
+      .map(opt => ({ id: opt.value, name: (opt.textContent || '').trim() }));
+  };
+
+  const renderPickerCards = (query = '') => {
+    const all = getAllProducts();
+    const q = query.toLowerCase().trim();
+    const filtered = q ? all.filter(p => p.name.toLowerCase().includes(q)) : all;
+
+    if (pickerCountEl) pickerCountEl.textContent = `${filtered.length} məhsul`;
+    pickerGrid.innerHTML = '';
+
+    if (!filtered.length) {
+      pickerEmptyMsg.style.display = '';
+      return;
+    }
+    pickerEmptyMsg.style.display = 'none';
+
+    const locationSelect = document.getElementById('id_location');
+    const locName = (locationSelect?.value || 'Əsas Anbar').trim();
+    const currentSelect = pickerTargetRow?.querySelector('.product-select');
+    const currentVal = currentSelect?.value || '';
+
+    filtered.forEach(p => {
+      const productStock = stockData[String(p.id)] || {};
+      const stock = Math.max(0, Math.floor(parseQty(productStock[locName])));
+      const stockClass = stock === 0 ? 'empty' : stock < 5 ? 'low' : 'ok';
+      const stockLabel = stock === 0 ? 'Stok yoxdur' : `${stock} ədəd`;
+      const isSelected = p.id === currentVal;
+      const isOut = stock === 0;
+
+      const card = document.createElement('div');
+      card.className = 'product-card-item' + (isSelected ? ' selected' : '') + (isOut ? ' out-of-stock' : '');
+      card.innerHTML =
+        `<div class="product-card-name">${p.name}</div>` +
+        `<span class="product-card-stock-badge ${stockClass}">${stockLabel}</span>`;
+
+      card.addEventListener('click', () => {
+        if (!pickerTargetRow) return;
+        const sel = pickerTargetRow.querySelector('.product-select');
+        const srch = pickerTargetRow.querySelector('.product-search');
+        if (sel) sel.value = p.id;
+        if (srch) srch.value = p.name;
+        sel?.dispatchEvent(new Event('change'));
+        closePicker();
+      });
+
+      pickerGrid.appendChild(card);
+    });
+  };
+
+  const openPicker = (row) => {
+    pickerTargetRow = row;
+    if (pickerSearchEl) pickerSearchEl.value = '';
+    renderPickerCards('');
+    pickerOverlay?.classList.add('show');
+    setTimeout(() => pickerSearchEl?.focus(), 100);
+  };
+
+  const closePicker = () => {
+    pickerOverlay?.classList.remove('show');
+    pickerTargetRow = null;
+  };
+
+  if (pickerCloseBtn) pickerCloseBtn.addEventListener('click', closePicker);
+  if (pickerOverlay) pickerOverlay.addEventListener('click', e => { if (e.target === pickerOverlay) closePicker(); });
+  if (pickerSearchEl) {
+    let pickerTimer = null;
+    pickerSearchEl.addEventListener('input', () => {
+      if (pickerTimer) clearTimeout(pickerTimer);
+      pickerTimer = setTimeout(() => renderPickerCards(pickerSearchEl.value), 140);
+    });
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && pickerOverlay?.classList.contains('show')) closePicker();
+  });
+
+  document.querySelectorAll('.product-browse-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const row = btn.closest('[data-row-index]');
+      if (row) openPicker(row);
+    });
+  });
+</script>
+{% endblock %}

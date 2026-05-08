@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block title %}Tələbə Sil{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h3>Tələbəni silmək istəyirsiniz?</h3>
+  <p><strong>{{ student.full_name }}</strong> silinəcək.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn" type="submit">Bəli, sil</button>
+    <a class="btn-outline" href="/students/">Ləğv et</a>
+  </form>
+</div>
+{% endblock %}

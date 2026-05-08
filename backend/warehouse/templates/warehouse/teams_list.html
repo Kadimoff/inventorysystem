@@ -1,0 +1,791 @@
+{% extends 'base.html' %}
+{% load money %}
+
+{% block title %}Komandalar{% endblock %}
+
+{% block extra_head %}
+<style>
+  .startup-hero {
+    position: relative;
+    border-radius: 18px;
+    padding: 32px 28px;
+    background: radial-gradient(800px 220px at 10% 20%, rgba(26, 111, 91, 0.22), rgba(26, 111, 91, 0)),
+                linear-gradient(180deg, #ffffff 0%, #f7faf9 100%);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    box-shadow: 0 16px 30px rgba(15, 23, 42, 0.08);
+  }
+  .startup-hero canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .hero-content {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+  .hero-title {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: clamp(32px, 4vw, 48px);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0 0 6px;
+    background: linear-gradient(120deg, #0f4c3a, #1a6f5b, #2d7b5a);
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: shimmer 6s ease-in-out infinite;
+  }
+  .hero-sub {
+    color: var(--muted-strong);
+    font-size: 14px;
+  }
+  @keyframes shimmer {
+    0% { filter: drop-shadow(0 0 0 rgba(26, 111, 91, 0.1)); }
+    50% { filter: drop-shadow(0 6px 16px rgba(26, 111, 91, 0.35)); }
+    100% { filter: drop-shadow(0 0 0 rgba(26, 111, 91, 0.1)); }
+  }
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .filter-bar,
+  .bulk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: #ffffff;
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.06);
+    margin-bottom: 12px;
+  }
+  .filter-group,
+  .bulk-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .category-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .cat-chip {
+    border: 1px solid var(--line);
+    background: #ffffff;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--ink);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .cat-chip.active {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px rgba(15, 23, 42, 0.12);
+  }
+  .status-buttons {
+    display: inline-flex;
+    gap: 6px;
+    padding: 4px;
+    background: #f1ede7;
+    border-radius: 999px;
+  }
+  .status-btn {
+    border: 0;
+    background: transparent;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .status-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+  .filter-count {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .filter-group select,
+  .bulk-controls select {
+    width: auto;
+    min-width: 140px;
+  }
+  .inline-add {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .inline-add input {
+    width: 180px;
+  }
+  .request-items-details {
+    position: relative;
+  }
+  .request-items-summary {
+    display: inline-block;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+  .request-items-summary::-webkit-details-marker {
+    display: none;
+  }
+  .request-items-panel {
+    margin-top: 8px;
+    min-width: 280px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #f8fafc;
+    padding: 10px;
+  }
+  .request-items-row {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .request-items-row + .request-items-row {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed #dbe2ea;
+  }
+  .request-admin-form {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .request-admin-form select,
+  .request-admin-form input {
+    min-width: 120px;
+    width: auto;
+    margin: 0;
+  }
+  .request-admin-form input {
+    flex: 1 1 160px;
+  }
+  .team-card {
+    position: relative;
+    border-radius: 16px;
+    padding: 16px;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-top: 5px solid var(--team-color, #1a6f5b);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    min-height: 260px;
+  }
+  .team-card.is-hiding {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  .team-card.is-hidden {
+    display: none;
+  }
+  .team-card.is-reveal {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  .team-check {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+  }
+  .team-check input { width: 14px; height: 14px; }
+  .score-pill { margin-right: 36px; }
+  .team-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-right: 28px;
+  }
+  .team-tags {
+    margin-top: 6px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-height: 20px;
+  }
+  .student-chips {
+    margin-top: 10px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-height: 26px;
+  }
+  .student-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: #334155;
+  }
+  .student-info {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+  .student-info small {
+    font-size: 10px;
+    color: #64748b;
+    font-weight: 500;
+  }
+  .student-chip.muted {
+    background: #eef2f6;
+    color: #64748b;
+  }
+  .student-chip.count {
+    background: rgba(26, 111, 91, 0.16);
+    color: var(--accent);
+  }
+  .student-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--team-color, #1a6f5b);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    overflow: hidden;
+  }
+  .student-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .tag-chip.category {
+    border: 1px solid rgba(15, 23, 42, 0.08);
+  }
+  .tag-active {
+    background: rgba(34, 197, 94, 0.16);
+    color: #15803d;
+  }
+  .tag-inactive {
+    background: rgba(239, 68, 68, 0.16);
+    color: #b91c1c;
+  }
+  .team-name {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 18px;
+    margin: 0 0 4px;
+  }
+  .team-desc {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .score-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.04);
+  }
+  .score-pill span {
+    font-size: 16px;
+  }
+  .score-grid {
+    margin-top: 8px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .score-cell {
+    height: 10px;
+    border-radius: 8px;
+    background: #eef2f6;
+    border: 1px solid #e2e8f0;
+  }
+  .score-cell.filled {
+    background: var(--score-color, #22c55e);
+    border-color: transparent;
+  }
+  .team-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .team-stat {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 8px;
+    background: #f9fbfb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .team-stat span {
+    display: inline;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .team-stat strong {
+    font-size: 16px;
+    font-family: "Space Grotesk", sans-serif;
+  }
+  .team-foot {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .team-actions {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: auto;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">Komandalar</h2>
+  {% if roles.is_admin %}
+    <a class="btn" href="/teams/new/">Yeni Komanda</a>
+  {% endif %}
+</div>
+
+{% if status == 'created' %}
+  <div class="card" style="margin-bottom:12px;">Komanda əlavə olundu.</div>
+{% elif status == 'updated' %}
+  <div class="card" style="margin-bottom:12px;">Komanda yeniləndi.</div>
+{% elif status == 'deleted' %}
+  <div class="card" style="margin-bottom:12px;">Komanda silindi.</div>
+{% elif status == 'bulk_updated' %}
+  <div class="card" style="margin-bottom:12px;">Toplu əməliyyat tətbiq olundu.</div>
+{% elif status == 'bulk_empty' %}
+  <div class="card" style="margin-bottom:12px;">Seçilmiş komanda yoxdur.</div>
+{% elif status == 'category_added' %}
+  <div class="card" style="margin-bottom:12px;">Kateqoriya əlavə olundu.</div>
+{% elif status == 'category_empty' %}
+  <div class="card" style="margin-bottom:12px;">Kateqoriya adı boş ola bilməz.</div>
+{% elif status == 'request_approved' %}
+  <div class="card" style="margin-bottom:12px;">Sorğu təsdiqləndi və komanda yaradıldı.</div>
+{% elif status == 'request_rejected' %}
+  <div class="card" style="margin-bottom:12px;">Sorğu rədd edildi.</div>
+{% elif status == 'request_missing' %}
+  <div class="card" style="margin-bottom:12px;">Sorğu tapılmadı.</div>
+{% elif status == 'request_error' %}
+  <div class="card" style="margin-bottom:12px;">Sorğu emalı zamanı xəta oldu.</div>
+{% endif %}
+
+<form method="get" class="filter-bar" id="team-filter-form" data-show="{{ show }}" data-category="{{ category_filter }}">
+  <div class="filter-group">
+    <label class="muted">Status</label>
+    <div class="status-buttons" role="group" aria-label="Status filter">
+      <button type="button" class="status-btn" data-filter-status="active">Aktiv</button>
+      <button type="button" class="status-btn" data-filter-status="inactive">Passiv</button>
+      <button type="button" class="status-btn" data-filter-status="all">Hamısı</button>
+    </div>
+  </div>
+  <div class="filter-group">
+    <label class="muted">Kateqoriya</label>
+    <select name="category" id="team-category-filter">
+      <option value="">Hamısı</option>
+      {% for cat in categories %}
+        <option value="{{ cat.id }}" {% if category_filter|default:'' == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+      {% endfor %}
+    </select>
+    <div class="category-chips" id="category-chips">
+      <button type="button" class="cat-chip" data-filter-category="">Hamısı</button>
+      {% for cat in category_filters %}
+        <button
+          type="button"
+          class="cat-chip"
+          data-filter-category="{{ cat.id }}"
+          style="border-color: {{ cat.color }}55; color: {{ cat.color }}; background: {{ cat.color }}1a;"
+        >{{ cat.name }}</button>
+      {% endfor %}
+    </div>
+    <span class="filter-count" id="team-visible-count"></span>
+  </div>
+</form>
+
+{% if roles.is_admin %}
+<div class="bulk-bar">
+  <form id="team-bulk-form" method="post" class="bulk-controls">
+    {% csrf_token %}
+    <select name="action">
+      <option value="">Toplu əməliyyat</option>
+      <option value="activate">Aktiv et</option>
+      <option value="deactivate">Passiv et</option>
+      <option value="set_category">Kateqoriyaya daşı</option>
+    </select>
+    <select name="category_id">
+      <option value="">Kateqoriya seç</option>
+      {% for cat in categories %}
+        <option value="{{ cat.id }}">{{ cat.name }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn" type="submit">Tətbiq et</button>
+  </form>
+  <form method="post" class="inline-add">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add_category" />
+    <input type="text" name="category_name" placeholder="Yeni kateqoriya" />
+    <button class="btn-icon" type="submit">+</button>
+  </form>
+</div>
+{% endif %}
+
+
+<div class="startup-hero" style="margin-bottom:16px;">
+  <canvas id="startup-stars"></canvas>
+  <div class="hero-content">
+    <div class="hero-title">Startup</div>
+    <div class="hero-sub">Komanda resursları, layihə irəliləyişi və inventar dəstəyi</div>
+  </div>
+</div>
+
+<div class="team-grid">
+  {% for team in team_cards %}
+  <div class="team-card" style="--team-color: {{ team.color_hex }};"
+       data-link="/teams/{{ team.id }}/"
+       data-active="{% if team.is_active %}1{% else %}0{% endif %}"
+       data-category-id="{{ team.category_id|default:'' }}">
+    {% if roles.is_admin %}
+    <label class="team-check">
+      <input type="checkbox" name="team_ids" value="{{ team.id }}" form="team-bulk-form" />
+    </label>
+    {% endif %}
+    <div class="team-head">
+      <div>
+        <div class="team-name">{{ team.name }}</div>
+        <div class="team-desc">{{ team.description|default:"-" }}</div>
+        {% if team.startup_names %}
+          <div class="team-desc">Startup: {{ team.startup_names }}</div>
+        {% endif %}
+    <div class="team-tags">
+      {% if team.category_name %}
+        <span class="tag-chip category" style="border-color: {{ team.category_color }}55; color: {{ team.category_color }}; background: {{ team.category_color }}1a;">
+          {{ team.category_name }}
+        </span>
+      {% endif %}
+      {% if team.is_active %}
+        <span class="tag-chip tag-active">Aktiv</span>
+      {% else %}
+        <span class="tag-chip tag-inactive">Passiv</span>
+      {% endif %}
+    </div>
+    <div class="student-chips">
+      {% if team.students %}
+        {% for student in team.students %}
+          <span class="student-chip">
+            <span class="student-avatar">
+              {% if student.photo_url %}
+                <img src="{{ student.photo_url }}" alt="{{ student.name }}" />
+              {% else %}
+                {{ student.initials }}
+              {% endif %}
+            </span>
+            <span class="student-info">
+              <span>{{ student.name }}</span>
+              <small>{{ student.role|default:"Vəzifə yoxdur" }}</small>
+            </span>
+          </span>
+        {% endfor %}
+        {% if team.extra_students %}
+          <span class="student-chip count">+{{ team.extra_students }}</span>
+        {% endif %}
+      {% else %}
+        <span class="student-chip muted">Tələbə yoxdur</span>
+      {% endif %}
+    </div>
+  </div>
+      <div class="score-pill" style="color: {{ team.score_color }};">
+        <span>{{ team.score_percent }}%</span>
+        Skor
+      </div>
+    </div>
+    <div class="score-grid" style="--score-color: {{ team.score_color }};">
+      <span class="score-cell {% if team.score_percent >= 25 %}filled{% endif %}"></span>
+      <span class="score-cell {% if team.score_percent >= 50 %}filled{% endif %}"></span>
+      <span class="score-cell {% if team.score_percent >= 75 %}filled{% endif %}"></span>
+      <span class="score-cell {% if team.score_percent >= 100 %}filled{% endif %}"></span>
+    </div>
+    <div class="team-stats">
+      <div class="team-stat">
+        <span>Məhsul:</span>
+        <strong title="{{ team.item_count|qty_full }}">{{ team.item_count_display }}</strong>
+      </div>
+      <div class="team-stat">
+        <span>Dəyər:</span>
+        <strong title="{{ team.total_value|azn_full }}">{{ team.total_value|azn_compact }}</strong>
+      </div>
+      <div class="team-stat">
+        <span>Layihə:</span>
+        <strong>{{ team.idea_total }}</strong>
+      </div>
+    </div>
+    <div class="team-foot">
+      <div class="team-desc">Son layihə: <strong>{{ team.latest_idea|default:"-" }}</strong></div>
+      {% if team.latest_status %}
+        <span class="status-chip" style="background: {{ team.score_color }}20; color: {{ team.score_color }};">
+          {{ team.latest_status }}
+        </span>
+      {% else %}
+        <span class="status-chip" style="background: #eef2f6; color: #64748b;">Status yoxdur</span>
+      {% endif %}
+    </div>
+    {% if roles.is_admin %}
+    <div class="team-actions">
+      <a class="btn-outline" href="/teams/{{ team.id }}/">Bax</a>
+      <a class="btn-outline" href="/teams/{{ team.id }}/edit/">Düzəliş</a>
+      <a class="btn-outline" href="/teams/{{ team.id }}/delete/">Sil</a>
+    </div>
+    {% endif %}
+  </div>
+  {% empty %}
+  <div class="card">Komanda yoxdur.</div>
+  {% endfor %}
+</div>
+
+<script>
+  (function () {
+    const canvas = document.getElementById('startup-stars');
+    if (!canvas) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+    const ctx = canvas.getContext('2d');
+    let width = 0;
+    let height = 0;
+    let particles = [];
+
+    const resize = () => {
+      const parent = canvas.parentElement;
+      width = parent.clientWidth;
+      height = parent.clientHeight;
+      canvas.width = width;
+      canvas.height = height;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const spawnBurst = (x, y) => {
+      const count = 18 + Math.floor(Math.random() * 10);
+      for (let i = 0; i < count; i += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.6 + Math.random() * 1.8;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 40 + Math.random() * 30,
+          size: 1.2 + Math.random() * 1.8,
+          hue: 150 + Math.random() * 40,
+        });
+      }
+    };
+
+    let last = 0;
+    const animate = (t) => {
+      if (t - last > 1400) {
+        spawnBurst(width * 0.25 + Math.random() * width * 0.5, height * 0.35);
+        last = t;
+      }
+      ctx.clearRect(0, 0, width, height);
+      particles = particles.filter((p) => p.life > 0);
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 1;
+        p.vy += 0.01;
+        ctx.beginPath();
+        ctx.fillStyle = `hsla(${p.hue}, 60%, 60%, ${p.life / 70})`;
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
+
+  })();
+</script>
+
+<script>
+  (function () {
+    const form = document.getElementById('team-filter-form');
+    if (!form) return;
+    const statusButtons = Array.from(form.querySelectorAll('[data-filter-status]'));
+    const categorySelect = document.getElementById('team-category-filter');
+    const categoryChips = Array.from(form.querySelectorAll('[data-filter-category]'));
+    const cards = Array.from(document.querySelectorAll('.team-card'));
+    const counter = document.getElementById('team-visible-count');
+
+    let currentShow = (form.dataset.show || 'active').trim();
+    let currentCategory = (form.dataset.category || '').trim();
+
+    const setActiveButton = () => {
+      statusButtons.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.filterStatus === currentShow);
+      });
+    };
+
+    const setActiveCategoryChip = () => {
+      categoryChips.forEach((chip) => {
+        const value = chip.dataset.filterCategory || '';
+        chip.classList.toggle('active', value === currentCategory);
+      });
+    };
+
+    const hideCard = (card) => {
+      if (card.classList.contains('is-hidden') || card.classList.contains('is-hiding')) return;
+      card.classList.add('is-hiding');
+      setTimeout(() => {
+        card.classList.remove('is-hiding');
+        card.classList.add('is-hidden');
+      }, 300);
+    };
+
+    const showCard = (card) => {
+      if (!card.classList.contains('is-hidden')) return;
+      card.classList.remove('is-hidden');
+      card.classList.add('is-reveal');
+      requestAnimationFrame(() => {
+        card.classList.remove('is-reveal');
+      });
+    };
+
+    const applyFilters = () => {
+      let visible = 0;
+      cards.forEach((card) => {
+        const isActive = card.dataset.active === '1';
+        const categoryId = card.dataset.categoryId || '';
+        const matchStatus = currentShow === 'all'
+          || (currentShow === 'active' && isActive)
+          || (currentShow === 'inactive' && !isActive);
+        const matchCategory = !currentCategory || currentCategory === categoryId;
+        const shouldShow = matchStatus && matchCategory;
+        if (shouldShow) {
+          showCard(card);
+          visible += 1;
+        } else {
+          hideCard(card);
+        }
+      });
+      if (counter) {
+        counter.textContent = `${visible} komanda`;
+      }
+      const params = new URLSearchParams(window.location.search);
+      params.set('show', currentShow);
+      if (currentCategory) {
+        params.set('category', currentCategory);
+      } else {
+        params.delete('category');
+      }
+      const newUrl = `${window.location.pathname}?${params.toString()}`;
+      window.history.replaceState({}, '', newUrl);
+      setActiveCategoryChip();
+    };
+
+    statusButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentShow = btn.dataset.filterStatus;
+        setActiveButton();
+        applyFilters();
+      });
+    });
+
+    if (categorySelect) {
+      categorySelect.addEventListener('change', () => {
+        currentCategory = categorySelect.value || '';
+        applyFilters();
+      });
+      if (currentCategory) {
+        categorySelect.value = currentCategory;
+      }
+    }
+
+    categoryChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        currentCategory = chip.dataset.filterCategory || '';
+        if (categorySelect) {
+          categorySelect.value = currentCategory;
+        }
+        applyFilters();
+      });
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      applyFilters();
+    });
+
+    setActiveButton();
+    applyFilters();
+  })();
+</script>
+{% endblock %}
+  @media (max-width: 1200px) {
+    .team-grid { grid-template-columns: repeat(2, minmax(260px, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .team-grid { grid-template-columns: 1fr; }
+  }

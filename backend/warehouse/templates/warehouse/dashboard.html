@@ -1,0 +1,632 @@
+{% extends 'base.html' %}
+{% load money %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --dash-radius: 16px;
+    --dash-shadow: 0 10px 32px rgba(15, 23, 42, 0.07);
+    --dash-shadow-soft: 0 6px 18px rgba(15, 23, 42, 0.04);
+  }
+
+  /* ── Wrapper ── */
+  .dash-wrap { width: 100%; max-width: none; margin: 0; display: flex; flex-direction: column; gap: 16px; }
+
+  /* ── Toolbar / Header ── */
+  .toolbar {
+    padding: 20px 24px;
+    border-radius: var(--dash-radius);
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(480px 180px at 0% 0%, rgba(26, 111, 91, 0.10), transparent),
+      radial-gradient(360px 160px at 100% 100%, rgba(45, 212, 191, 0.06), transparent),
+      linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
+    box-shadow: var(--dash-shadow-soft);
+    display: flex; flex-direction: column; gap: 14px; align-items: center;
+  }
+  .toolbar-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .toolbar-top-icon {
+    width: 46px; height: 46px; border-radius: 14px;
+    background: linear-gradient(135deg, #1a6f5b 0%, #2dd4bf 100%);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 14px rgba(26, 111, 91, 0.28);
+    flex-shrink: 0;
+  }
+  .toolbar-top-icon svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .toolbar-title-block { text-align: left; }
+  .page-title {
+    margin: 0; font-family: "Space Grotesk", sans-serif;
+    font-size: clamp(24px, 2.6vw, 32px); letter-spacing: -0.02em; font-weight: 700;
+  }
+  .range-sub { color: var(--muted-strong); font-size: 12.5px; margin-top: 2px; }
+
+  .toolbar-actions {
+    display: flex; gap: 10px; align-items: center; justify-content: center;
+    flex-wrap: wrap; row-gap: 8px;
+  }
+  .toolbar-form {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  .toolbar-form input[type="date"] { width: 160px; }
+  .toolbar-form button { width: auto; }
+
+  .pill-group { padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: #f4f6f5; }
+  .pill { border-radius: 999px; padding: 7px 13px; font-weight: 600; font-size: 13px; transition: background 0.1s, color 0.1s; }
+
+  .meta-strip { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .meta-item {
+    background: rgba(26, 111, 91, 0.06); border: 1px solid rgba(26, 111, 91, 0.12);
+    padding: 5px 12px; border-radius: 999px; font-size: 12px; color: var(--muted-strong);
+    display: flex; align-items: center; gap: 5px;
+    transition: background 0.12s;
+  }
+  .meta-item:hover { background: rgba(26, 111, 91, 0.10); }
+  .meta-item svg { width: 13px; height: 13px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; }
+  .meta-item strong { color: var(--ink); font-weight: 700; }
+
+  /* ── Stat Cards ── */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .stat-card {
+    padding: 20px; position: relative; overflow: hidden; cursor: pointer;
+    transition: transform 0.12s cubic-bezier(0.4,0,0.2,1), box-shadow 0.12s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(15,23,42,0.10); }
+  .stat-card-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; margin-bottom: 10px;
+  }
+  .stat-card-icon svg { width: 18px; height: 18px; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .stat-card.accent-blue .stat-card-icon   { background: rgba(79,142,247,0.12); }
+  .stat-card.accent-blue .stat-card-icon svg { stroke: #4f8ef7; }
+  .stat-card.accent-green .stat-card-icon  { background: rgba(26,111,91,0.10); }
+  .stat-card.accent-green .stat-card-icon svg { stroke: #1a6f5b; }
+  .stat-card.accent-yellow .stat-card-icon { background: rgba(243,201,105,0.16); }
+  .stat-card.accent-yellow .stat-card-icon svg { stroke: #b8860b; }
+  .stat-card.accent-red .stat-card-icon    { background: rgba(180,35,24,0.10); }
+  .stat-card.accent-red .stat-card-icon svg { stroke: #b42318; }
+  .stat-title { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-strong); font-weight: 600; }
+  .stat-value {
+    margin-top: 6px; font-family: "Space Grotesk", sans-serif;
+    font-size: clamp(28px, 3vw, 38px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1;
+  }
+  .stat-foot { margin-top: 6px; font-size: 12px; color: var(--muted); }
+
+  /* ── Panels ── */
+  .panel-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+  .panel-grid.equal { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .stack { display: flex; flex-direction: column; gap: 14px; height: 100%; }
+  .card.grow { flex: 1; }
+
+  /* ── Chart Cards ── */
+  .chart-card { display: flex; flex-direction: column; height: 100%; }
+  .chart-card .chart-wrap { flex: 1; }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .card-head h3 { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .card-head-icon {
+    width: 28px; height: 28px; border-radius: 8px; background: rgba(26,111,91,0.08);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .card-head-icon svg { width: 14px; height: 14px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .card-sub { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  /* ── Charts ── */
+  .chart-wrap {
+    border-radius: 12px; border: 1px solid var(--line);
+    background: linear-gradient(180deg, #fafcfb 0%, #f4f7f6 100%);
+    padding: 10px 10px 6px; position: relative; min-height: 240px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  .chart-wrap.tall { min-height: 300px; }
+  .chart-wrap.short { min-height: 200px; }
+  .chart-wrap canvas { width: 100% !important; height: 100% !important; }
+
+  /* ── Qty Pills ── */
+  .qty-pill {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 52px; border-radius: 999px; padding: 3px 10px;
+    font-weight: 700; font-size: 12px; border: 1px solid transparent;
+  }
+  .qty-pill.qty-pos  { color: #17684f; background: #e7f6ef; border-color: #bce5cf; }
+  .qty-pill.qty-neg  { color: #b42318; background: #fde8e8; border-color: #f5bcbc; }
+  .qty-pill.qty-zero { color: #334155; background: #eef2f6; border-color: #dde3ea; }
+  .tag-defect { margin-left: 6px; font-size: 11px; font-weight: 700; color: #fff; background: #b42318; padding: 2px 8px; border-radius: 999px; }
+
+  /* ── Notifications ── */
+  .mini-list { display: grid; gap: 8px; margin-top: 10px; }
+  .mini-list.compact { max-height: 220px; overflow-y: auto; padding-right: 4px; }
+  .mini-item {
+    border: 1px solid var(--line); border-radius: 10px;
+    background: linear-gradient(180deg, #ffffff 0%, #fafcfb 100%);
+    padding: 10px 12px; transition: border-color 0.1s;
+  }
+  .mini-item:hover { border-color: rgba(26,111,91,0.22); }
+  .mini-item .msg { font-size: 13px; color: var(--ink); font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .mini-item .meta { margin-top: 5px; color: var(--muted); font-size: 11.5px; }
+
+  /* ── Tables ── */
+  table { border-radius: 12px; overflow: hidden; }
+  .table-compact th, .table-compact td { padding: 8px 10px; font-size: 13px; }
+  th { background: #f0eee9; color: #27313e; font-family: "Space Grotesk", sans-serif; font-weight: 600; letter-spacing: 0.01em; font-size: 12px; text-transform: uppercase; }
+  td { background: rgba(255,255,255,0.66); }
+  tbody tr:nth-child(even) td { background: rgba(248,250,252,0.85); }
+  tbody tr { transition: background 0.1s; }
+  tbody tr:hover td { background: rgba(26,111,91,0.04); }
+
+  /* ── Movements Section ── */
+  .movements-section .card-head { margin-bottom: 12px; }
+
+  /* ── Empty states ── */
+  .dash-empty { text-align: center; padding: 24px 16px; color: var(--muted); font-size: 13px; }
+
+  /* ══════ DARK MODE ══════ */
+  html[data-ui-theme="dark"] .toolbar {
+    background:
+      radial-gradient(480px 180px at 0% 0%, rgba(31,122,97,0.18), transparent),
+      radial-gradient(360px 160px at 100% 100%, rgba(79,142,247,0.06), transparent),
+      linear-gradient(180deg, #18241f 0%, #141e19 100%);
+    border-color: rgba(255,255,255,0.08);
+  }
+  html[data-ui-theme="dark"] .toolbar-top-icon {
+    background: linear-gradient(135deg, #1f7a61 0%, #34d399 100%);
+    box-shadow: 0 4px 14px rgba(31,122,97,0.36);
+  }
+  html[data-ui-theme="dark"] .pill-group { background: #1d2b26; border-color: rgba(255,255,255,0.08); }
+  html[data-ui-theme="dark"] .meta-item {
+    background: rgba(31,122,97,0.12); border-color: rgba(31,122,97,0.20);
+  }
+  html[data-ui-theme="dark"] .meta-item:hover { background: rgba(31,122,97,0.18); }
+  html[data-ui-theme="dark"] .meta-item svg { stroke: #34d399; }
+  html[data-ui-theme="dark"] .stat-card-icon {
+    background: rgba(255,255,255,0.06) !important;
+  }
+  html[data-ui-theme="dark"] .stat-card.accent-blue .stat-card-icon svg   { stroke: #60a5fa; }
+  html[data-ui-theme="dark"] .stat-card.accent-green .stat-card-icon svg  { stroke: #34d399; }
+  html[data-ui-theme="dark"] .stat-card.accent-yellow .stat-card-icon svg { stroke: #fbbf24; }
+  html[data-ui-theme="dark"] .stat-card.accent-red .stat-card-icon svg    { stroke: #f87171; }
+  html[data-ui-theme="dark"] .stat-title { color: #95a6a0; }
+  html[data-ui-theme="dark"] .stat-foot { color: #7a8f88; }
+  html[data-ui-theme="dark"] .card-head { border-bottom-color: rgba(255,255,255,0.06); }
+  html[data-ui-theme="dark"] .card-head-icon { background: rgba(31,122,97,0.14); }
+  html[data-ui-theme="dark"] .card-head-icon svg { stroke: #34d399; }
+  html[data-ui-theme="dark"] .card-sub { color: #7a8f88; }
+  html[data-ui-theme="dark"] .chart-wrap {
+    background: linear-gradient(180deg, #1a2822 0%, #161f1b 100%);
+    border-color: rgba(255,255,255,0.06);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  html[data-ui-theme="dark"] .mini-item {
+    background: linear-gradient(180deg, #1a2822 0%, #18241f 100%);
+    border-color: rgba(255,255,255,0.06);
+  }
+  html[data-ui-theme="dark"] .mini-item:hover { border-color: rgba(52,211,153,0.22); }
+  html[data-ui-theme="dark"] .mini-item .msg { color: #e8f1ec; }
+  html[data-ui-theme="dark"] .mini-item .meta { color: #7a8f88; }
+  html[data-ui-theme="dark"] .qty-pill.qty-pos  { background: rgba(22,100,70,0.22); color: #5ee8a8; border-color: rgba(52,211,153,0.22); }
+  html[data-ui-theme="dark"] .qty-pill.qty-neg  { background: rgba(180,35,24,0.18); color: #fca5a5; border-color: rgba(248,113,113,0.22); }
+  html[data-ui-theme="dark"] .qty-pill.qty-zero { background: rgba(255,255,255,0.06); color: #95a6a0; border-color: rgba(255,255,255,0.08); }
+  html[data-ui-theme="dark"] .tag-defect { background: #dc2626; }
+  html[data-ui-theme="dark"] th { background: #1f3029; color: #c6d2cd; }
+  html[data-ui-theme="dark"] td { background: rgba(255,255,255,0.02); }
+  html[data-ui-theme="dark"] tbody tr:nth-child(even) td { background: rgba(255,255,255,0.03); }
+  html[data-ui-theme="dark"] tbody tr:hover td { background: rgba(31,122,97,0.08); }
+
+  /* ── Responsive ── */
+  @media (max-width: 960px) {
+    .panel-grid { grid-template-columns: 1fr; }
+    .toolbar { padding: 16px; }
+    .toolbar-top { flex-direction: column; text-align: center; }
+    .stat-value { font-size: 28px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash-wrap">
+  <div class="toolbar">
+    <div class="toolbar-top">
+      <div class="toolbar-top-icon">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </div>
+      <div class="toolbar-title-block">
+        <h2 class="page-title">Dashboard</h2>
+        <div class="range-sub">Hərəkət: {{ movement_count }} · Komanda: {{ team_count }} · Tələbə: {{ student_count }} · İdeya: {{ idea_count }}</div>
+      </div>
+    </div>
+    <div class="toolbar-actions">
+      <div class="pill-group">
+        <a class="pill {% if range_param == '24h' %}active{% endif %}" href="/?range=24h&view=hour">24 saat</a>
+        <a class="pill {% if range_param == '7' %}active{% endif %}" href="/?range=7&view=day">7 gün</a>
+        <a class="pill {% if range_param == '30' %}active{% endif %}" href="/?range=30&view=day">30 gün</a>
+        <a class="pill {% if range_param == '90' %}active{% endif %}" href="/?range=90&view=day">90 gün</a>
+      </div>
+      <form method="get" class="toolbar-form">
+        <input type="date" name="start" value="{{ start_param }}" />
+        <input type="date" name="end" value="{{ end_param }}" />
+        <button class="btn-outline" type="submit">Tarix seç</button>
+      </form>
+    </div>
+    <div class="meta-strip">
+      <div class="meta-item">
+        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Aktiv təhvil: <strong>{{ active_handover_count }}</strong>
+      </div>
+      <div class="meta-item">
+        <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Qaytarılıb: <strong>{{ returned_handover_count }}</strong>
+      </div>
+      <div class="meta-item">
+        <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        Oxunmamış: <strong>{{ unread_notification_count }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="stat-grid">
+  <div class="card stat-card accent-blue" data-link="/products/">
+    <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+    <div class="stat-title">Ümumi inventar (çeşid)</div>
+    <div class="stat-value" title="{{ total_products|qty_full }}">{{ total_products|qty_compact }}</div>
+    {% if delta_24 > 0 %}
+      <div class="delta positive" title="{{ delta_24|qty_full }}">▲ +{{ delta_24|qty_compact }} (24 saat)</div>
+    {% elif delta_24 < 0 %}
+      <div class="delta negative" title="{{ delta_24|qty_full }}">▼ {{ delta_24|qty_compact }} (24 saat)</div>
+    {% else %}
+      <div class="delta neutral">0 (24 saat)</div>
+    {% endif %}
+  </div>
+  <div class="card stat-card accent-green" data-link="/products/">
+    <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+    <div class="stat-title">Əldə olan stok</div>
+    <div class="stat-value" title="{{ available_stock|qty_full }}">{{ available_stock|qty_compact }}</div>
+    <div class="stat-foot">Son {{ range_label }} hərəkət: {{ movement_count }}</div>
+    {% if stock_delta_period < 0 %}
+      <div class="delta negative">▼ -{{ stock_delta_period_abs_display }} ({{ range_label }})</div>
+    {% elif stock_delta_period > 0 %}
+      <div class="delta positive">▲ +{{ stock_delta_period_abs_display }} ({{ range_label }})</div>
+    {% else %}
+      <div class="delta neutral">0 ({{ range_label }})</div>
+    {% endif %}
+  </div>
+  <div class="card stat-card accent-yellow" data-link="/handover/">
+    <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+    <div class="stat-title">İstifadədə olan məhsullar</div>
+    <div class="stat-value" title="{{ handover_total|qty_full }}">{{ handover_total|qty_compact }}</div>
+    <div class="stat-foot">Aktiv: {{ active_handover_count }} · Qaytarılıb: {{ returned_handover_count }}</div>
+  </div>
+  <div class="card stat-card accent-red" data-link="/products/?defect=1">
+    <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+    <div class="stat-title">Defekt & Azalan stok</div>
+    <div class="stat-value" title="{{ defect_product_count|qty_full }}">{{ defect_product_count|qty_compact }}</div>
+    <div class="stat-foot">Az qalan məhsul: {{ low_stock_count }}</div>
+  </div>
+  </div>
+
+  <div class="panel-grid">
+  <div class="card accent-blue chart-card" data-link="/operations/">
+    <div class="card-head">
+      <h3><span class="card-head-icon"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>Stok dinamikası</h3>
+      <div class="card-sub">Son {{ range_label }} · Hərəkət: {{ movement_count }}</div>
+    </div>
+    <div class="chart-wrap tall">
+      <canvas id="movementChart"></canvas>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card accent-blue" data-link="/notifications/">
+      <div class="card-head">
+        <h3><span class="card-head-icon"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>Bildirişlər</h3>
+        <div class="card-sub">Oxunmamış: {{ unread_notification_count }}</div>
+      </div>
+      <div class="mini-list compact">
+        {% for n in notifications_preview %}
+        <div class="mini-item">
+          <div class="msg">{{ n.message }}</div>
+          <div class="meta">
+            {% if n.level == 'ERROR' %}
+              <span class="status-badge status-error">Stok bitdi</span>
+            {% elif n.level == 'WARN' %}
+              <span class="status-badge status-warn">Diqqət!</span>
+            {% else %}
+              <span class="status-badge status-ok">Info</span>
+            {% endif %}
+            · {{ n.created_at|date:"Y-m-d H:i" }}
+          </div>
+        </div>
+        {% empty %}
+        <div class="mini-item">
+          <div class="msg">Oxunmamış bildiriş yoxdur.</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card accent-yellow grow" data-link="/products/?low=1">
+      <div class="card-head">
+        <h3><span class="card-head-icon"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>Az qalan məhsullar (≤1)</h3>
+        <a class="btn-pill" href="/products/?low=1">Daha çox</a>
+      </div>
+      <table class="table-compact">
+        <thead>
+          <tr>
+            <th>Məhsul</th>
+            <th>Anbar</th>
+            <th>Stok</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in low_stock_items %}
+          <tr>
+            <td>{{ item.product.name }}</td>
+            <td>{{ item.location.name }}</td>
+            <td title="{{ item.quantity|qty_full }}">{{ item.quantity|qty_compact }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3">Az qalan yoxdur.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  </div>
+
+  <div class="panel-grid equal">
+  <div class="card accent-blue" data-link="/students/">
+    <div class="card-head">
+      <h3><span class="card-head-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Yeni tələbələr</h3>
+      <a class="btn-pill" href="/students/">Hamısı</a>
+    </div>
+    <table class="table-compact">
+      <thead>
+        <tr>
+          <th>Ad soyad</th>
+          <th>Komanda</th>
+          <th>Tarix</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in recent_students %}
+        <tr>
+          <td>{{ student.full_name }}</td>
+          <td>{{ student.team.name|default:"-" }}</td>
+          <td>{{ student.created_at|date:"Y-m-d" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3">Məlumat yoxdur.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card accent-red" data-link="/ideas/">
+    <div class="card-head">
+      <h3><span class="card-head-icon"><svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg></span>Yeni layihələr</h3>
+      <a class="btn-pill" href="/ideas/">Hamısı</a>
+    </div>
+    <table class="table-compact">
+      <thead>
+        <tr>
+          <th>Layihə</th>
+          <th>Komanda</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for idea in recent_ideas %}
+        <tr>
+          <td>{{ idea.title }}</td>
+          <td>{{ idea.team.name|default:"-" }}</td>
+          <td>{{ idea.get_status_display }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3">Məlumat yoxdur.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  </div>
+
+  <div class="panel-grid equal">
+  <div class="card accent-blue" data-link="/students/">
+    <div class="card-head">
+      <h3><span class="card-head-icon"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Tələbə artımı</h3>
+    </div>
+    <div class="chart-wrap short">
+      <canvas id="studentChart"></canvas>
+    </div>
+  </div>
+  <div class="card accent-red" data-link="/ideas/">
+    <div class="card-head">
+      <h3><span class="card-head-icon"><svg viewBox="0 0 24 24"><line x1="12" y1="20" x2="12" y2="10"/><polyline points="18 14 12 8 6 14"/></svg></span>İdeya artımı</h3>
+    </div>
+    <div class="chart-wrap short">
+      <canvas id="ideaChart"></canvas>
+    </div>
+  </div>
+  </div>
+
+  <div class="card movements-section">
+  <div class="card-head">
+    <h3><span class="card-head-icon"><svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>Son Hərəkətlər</h3>
+  </div>
+  <table class="table-compact">
+    <thead>
+      <tr>
+        <th>Tarix</th>
+        <th>Məhsul</th>
+        <th>Anbar</th>
+        <th>Növ</th>
+        <th>Miqdar</th>
+        <th>İstifadəçi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for mv in recent_movements %}
+      <tr>
+        <td>{{ mv.created_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ mv.product.name }}</td>
+        <td>{{ mv.location.name }}</td>
+        <td>{{ mv.get_movement_type_display }}</td>
+        <td>
+          <span class="qty-pill {{ mv.qty_class }}">{{ mv.qty_display }}</span>
+          {% if mv.is_defect %}<span class="tag-defect">Defekt</span>{% endif %}
+        </td>
+        <td>{{ mv.created_by|default:"-" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">Hərəkət yoxdur</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{{ toast_notifications|json_script:"toast-data" }}
+<script>
+  const toastData = JSON.parse(document.getElementById('toast-data').textContent || '[]');
+  if (Array.isArray(toastData) && toastData.length && window.showToast) {
+    toastData.forEach(item => {
+      const level = (item.level || '').toLowerCase();
+      const type = level === 'error' ? 'error' : (level === 'warn' ? 'warn' : 'ok');
+      window.showToast(item.message, type);
+    });
+    const ids = toastData.map(item => item.id).filter(Boolean);
+    if (ids.length) {
+      const getCookie = (name) => {
+        const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+        return match ? decodeURIComponent(match[2]) : '';
+      };
+      fetch('/notifications/mark-read/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken'),
+        },
+        body: JSON.stringify({ ids }),
+        credentials: 'same-origin',
+      });
+    }
+  }
+</script>
+
+<script>
+  const labels = {{ chart_labels|safe }};
+  const dataStock = {{ chart_stock|safe }};
+  const studentGrowth = {{ student_growth|safe }};
+  const ideaGrowth = {{ idea_growth|safe }};
+  const chartIsLong = {% if chart_is_long %}true{% else %}false{% endif %};
+  const isDark = document.documentElement.getAttribute('data-ui-theme') === 'dark';
+  const tickColor = isDark ? '#7a8f88' : '#94a3b8';
+  const gridColor = isDark ? 'rgba(255,255,255,0.05)' : '#edf2f7';
+  const gridZeroColor = isDark ? 'rgba(255,255,255,0.12)' : '#cbd5e1';
+  const makeGradient = (ctx, topColor, bottomColor) => {
+    const gradient = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height || 240);
+    gradient.addColorStop(0, topColor);
+    gradient.addColorStop(1, bottomColor);
+    return gradient;
+  };
+  const baseOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    elements: {
+      line: { borderWidth: 2.5 },
+      point: { radius: 0, hoverRadius: 4, hitRadius: 8 },
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: isDark ? 'rgba(24,36,31,0.95)' : 'rgba(15, 23, 42, 0.92)',
+        titleColor: '#fff',
+        bodyColor: '#e2e8f0',
+        borderWidth: 1,
+        borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
+        padding: 10,
+        cornerRadius: 8,
+        titleFont: { weight: '600' },
+      },
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        ticks: { color: tickColor, maxRotation: 0, font: { size: 11 } },
+      },
+      y: {
+        beginAtZero: chartIsLong,
+        ticks: { color: tickColor, precision: 0, font: { size: 11 } },
+        grid: {
+          color: (ctx) => ctx.tick.value === 0 ? gridZeroColor : gridColor,
+        },
+      },
+    },
+  };
+
+  const movementCtx = document.getElementById('movementChart').getContext('2d');
+  const movementGradient = makeGradient(movementCtx,
+    isDark ? 'rgba(52,211,153,0.22)' : 'rgba(26,111,91,0.30)',
+    isDark ? 'rgba(52,211,153,0)' : 'rgba(26,111,91,0)');
+  new Chart(movementCtx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Stok',
+        data: dataStock,
+        borderColor: isDark ? '#34d399' : '#1b7a5a',
+        backgroundColor: movementGradient,
+        tension: 0.38,
+        fill: true,
+      }],
+    },
+    options: {
+      ...baseOptions,
+      plugins: {
+        ...baseOptions.plugins,
+        legend: { display: true, labels: { usePointStyle: true, pointStyle: 'line', color: tickColor } },
+      },
+    },
+  });
+
+  const studentCtx = document.getElementById('studentChart').getContext('2d');
+  const studentGradient = makeGradient(studentCtx,
+    isDark ? 'rgba(52,211,153,0.18)' : 'rgba(26,111,91,0.22)',
+    isDark ? 'rgba(52,211,153,0)' : 'rgba(26,111,91,0)');
+  new Chart(studentCtx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Tələbə',
+        data: studentGrowth,
+        borderColor: isDark ? '#34d399' : '#1b7a5a',
+        backgroundColor: studentGradient,
+        tension: 0.38,
+        fill: true,
+      }],
+    },
+    options: baseOptions,
+  });
+
+  const ideaCtx = document.getElementById('ideaChart').getContext('2d');
+  const ideaGradient = makeGradient(ideaCtx,
+    isDark ? 'rgba(248,113,113,0.18)' : 'rgba(180,35,24,0.18)',
+    isDark ? 'rgba(248,113,113,0)' : 'rgba(180,35,24,0)');
+  new Chart(ideaCtx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'İdeya',
+        data: ideaGrowth,
+        borderColor: isDark ? '#f87171' : '#b42318',
+        backgroundColor: ideaGradient,
+        tension: 0.38,
+        fill: true,
+      }],
+    },
+    options: baseOptions,
+  });
+</script>
+{% endblock %}

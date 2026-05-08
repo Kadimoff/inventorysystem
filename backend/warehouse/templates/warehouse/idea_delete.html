@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block title %}İdeya Sil{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h3>İdeyanı silmək istəyirsiniz?</h3>
+  <p><strong>{{ idea.title }}</strong> silinəcək.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn" type="submit">Bəli, sil</button>
+    <a class="btn-outline" href="/ideas/">Ləğv et</a>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,1542 @@
+{% load static %}
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Anbar Paneli{% endblock %}</title>
+  <link rel="icon" type="image/x-icon" href="{% static 'favicon.ico' %}" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+    :root {
+      --bg: #f5f3ef;
+      --ink: #1d252d;
+      --accent: #1a6f5b;
+      --accent-2: #f3c969;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --line: #e9e5de;
+      --header-grad: linear-gradient(120deg, #0f4c3a, #1a6f5b, #2d7b5a);
+      --sidebar-grad: linear-gradient(180deg, #0f4c3a, #134f40 45%, #1a6f5b 100%);
+      --table-head: #f1ede7;
+      --input-bg: #ffffff;
+      --shadow: rgba(0,0,0,0.06);
+      --muted-strong: #49515a;
+    }
+    html[data-ui-theme="dark"] {
+      --bg: #101813;
+      --ink: #e8f1ec;
+      --accent: #1f7a61;
+      --accent-2: #8f73ff;
+      --card: #18241f;
+      --muted: #95a6a0;
+      --line: rgba(255,255,255,0.08);
+      --header-grad: linear-gradient(120deg, #0d2a21, #134637, #1b6e56);
+      --sidebar-grad: linear-gradient(180deg, #0d2a21, #10382e 45%, #166a52 100%);
+      --table-head: #1e2d27;
+      --input-bg: #22312b;
+      --shadow: rgba(0,0,0,0.3);
+      --muted-strong: #c6d2cd;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -20% -10% auto -10%;
+      height: 60%;
+      background: radial-gradient(700px 400px at 10% 20%, rgba(231, 242, 238, 0.9), rgba(231, 242, 238, 0)),
+                  radial-gradient(600px 380px at 80% 0%, rgba(243, 201, 105, 0.22), rgba(243, 201, 105, 0));
+      z-index: 0;
+      pointer-events: none;
+      filter: hue-rotate(0deg);
+      animation: drift 36s ease-in-out infinite, hue 60s linear infinite;
+    }
+    @keyframes drift {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(-2%, -1%, 0) scale(1.02); }
+      100% { transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes hue {
+      0% { filter: hue-rotate(0deg); }
+      50% { filter: hue-rotate(10deg); }
+      100% { filter: hue-rotate(0deg); }
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--header-grad);
+      background-size: 200% 200%;
+      animation: headerFlow 18s ease infinite;
+      color: white;
+      padding: 18px 28px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    @keyframes headerFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      justify-content: space-between;
+    }
+    .brand {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      height: 46px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+    nav { display: flex; gap: 12px; flex-wrap: wrap; }
+    .nav-link {
+      color: #eaf6f2;
+      text-decoration: none;
+      font-size: 14px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      position: relative;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .nav-link::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: -6px;
+      height: 2px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.7);
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 0.2s ease;
+    }
+    .nav-link.active, .nav-link:hover {
+      background: rgba(255,255,255,0.14);
+      border-color: rgba(255,255,255,0.25);
+      transform: translateY(-1px);
+    }
+    .nav-link.active::after,
+    .nav-link:hover::after {
+      transform: scaleX(1);
+    }
+    .nav-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 6px;
+      margin-left: 6px;
+      border-radius: 999px;
+      background: var(--accent-2);
+      color: #1d252d;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 220px;
+      background: var(--sidebar-grad);
+      color: #eaf6f2;
+      padding: 18px 14px;
+      position: sticky;
+      top: 0;
+      align-self: flex-start;
+      height: 100vh;
+      box-shadow: 10px 0 28px rgba(0,0,0,0.12);
+      z-index: 90;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .sidebar-brand {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .sidebar-brand img {
+      width: 100%;
+      max-width: 180px;
+      height: auto;
+      display: block;
+      object-fit: contain;
+    }
+    .side-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .side-group {
+      position: relative;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+      backdrop-filter: blur(4px);
+      transition: background 0.12s ease;
+    }
+    .side-group:hover { background: rgba(255,255,255,0.065); }
+    .side-parent-link {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(234, 246, 242, 0.9);
+      background: transparent;
+      border: 0;
+      border-radius: 12px;
+      font-size: 13px;
+      letter-spacing: 0.15px;
+      text-transform: none;
+      padding: 9px 11px;
+      cursor: pointer;
+      transition: background 0.12s cubic-bezier(0.4,0,0.2,1), color 0.12s ease;
+      will-change: background;
+    }
+    .side-label { flex: 1; text-align: left; }
+    .side-parent-link.single {
+      display: flex;
+      text-decoration: none;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.06);
+    }
+    .side-chevron {
+      flex-shrink: 0;
+      width: 13px;
+      height: 13px;
+      opacity: 0.5;
+      transition: transform 0.14s cubic-bezier(0.4,0,0.2,1), opacity 0.14s ease;
+      will-change: transform;
+    }
+    .side-parent-link.single .side-chevron { display: none; }
+    .side-parent-link.active { background: rgba(255,255,255,0.13); color: #ffffff; }
+    .side-group.menu-open > .side-parent-link .side-chevron { transform: rotate(90deg); opacity: 1; }
+    .side-group.menu-open > .side-parent-link { color: #ffffff; }
+    .side-subnav {
+      position: static;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin: 0 8px 6px;
+      padding: 0 4px;
+      border-left: 1px solid rgba(255,255,255,0.15);
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.18s cubic-bezier(0.4,0,0.2,1), opacity 0.14s ease, padding-top 0.14s ease, padding-bottom 0.14s ease;
+      will-change: max-height, opacity;
+    }
+    .side-group.menu-open .side-subnav {
+      max-height: 320px;
+      opacity: 1;
+      padding-top: 2px;
+      padding-bottom: 5px;
+      pointer-events: auto;
+    }
+    .side-link {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: rgba(234, 246, 242, 0.78);
+      text-decoration: none;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 12.5px;
+      transition: background 0.1s cubic-bezier(0.4,0,0.2,1), color 0.1s ease, transform 0.1s ease, border-color 0.1s ease;
+      will-change: background, transform;
+    }
+    .side-link.sub { padding: 6px 7px 6px 9px; }
+    .side-link.active, .side-link:hover {
+      background: rgba(255,255,255,0.11);
+      border-color: rgba(255,255,255,0.15);
+      color: #ffffff;
+      transform: translateX(2px);
+    }
+    .side-icon {
+      flex-shrink: 0;
+      width: 14px;
+      height: 14px;
+      opacity: 0.65;
+      transition: opacity 0.1s ease;
+    }
+    .side-link:hover .side-icon, .side-link.active .side-icon,
+    .side-parent-link:hover .side-icon, .side-parent-link.active .side-icon { opacity: 1; }
+    .side-section-title {
+      margin-top: 14px;
+      font-size: 10px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: rgba(234, 246, 242, 0.45);
+      padding-left: 4px;
+    }
+    .side-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      margin-left: auto;
+      border-radius: 999px;
+      background: var(--accent-2);
+      color: #1d252d;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .main { flex: 1; min-width: 0; }
+    .actions { display: flex; align-items: center; gap: 10px; }
+    .container { position: relative; z-index: 1; width: 100%; max-width: none; margin: 24px 0; padding: 0 24px 40px; }
+    .notify-rail {
+      position: fixed;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 250;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      width: 56px;
+      touch-action: none;
+      pointer-events: none;
+    }
+    .notify-toggle {
+      border: 1px solid rgba(255,255,255,0.22);
+      background: linear-gradient(180deg, rgba(10, 62, 51, 0.96) 0%, rgba(14, 103, 82, 0.96) 100%);
+      color: #eaf6f2;
+      border-radius: 999px;
+      min-width: 52px;
+      height: 52px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.28);
+      position: relative;
+      font-size: 24px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      user-select: none;
+      pointer-events: auto;
+    }
+    .theme-toggle {
+      font-size: 20px;
+    }
+    .notify-toggle:hover,
+    .notify-toggle:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 26px rgba(0,0,0,0.34);
+      background: linear-gradient(180deg, rgba(11, 74, 61, 0.96) 0%, rgba(15, 118, 94, 0.96) 100%);
+    }
+    .notify-dot {
+      position: absolute;
+      right: -3px;
+      top: -3px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #ffd166;
+      color: #1a222a;
+      font-weight: 700;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #0f4c3a;
+    }
+    .notify-dot.alert {
+      background: #ff3b30;
+      color: #fff;
+      border-color: #7f0c0c;
+    }
+    .notify-panel {
+      position: absolute;
+      right: calc(100% + 10px);
+      top: 0;
+      width: 280px;
+      max-width: calc(100vw - 22px);
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: linear-gradient(180deg, rgba(8, 54, 45, 0.98) 0%, rgba(12, 90, 73, 0.98) 100%);
+      color: #eaf6f2;
+      box-shadow: 0 16px 30px rgba(0,0,0,0.28);
+      padding: 12px;
+      opacity: 0;
+      transform: translateX(10px);
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+      pointer-events: none;
+    }
+    #messages-panel {
+      top: 62px;
+    }
+    .notify-panel.open {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+      visibility: visible;
+    }
+    .notify-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: "Space Grotesk", sans-serif;
+      margin-bottom: 10px;
+    }
+    .notify-count {
+      font-size: 12px;
+      color: rgba(234, 246, 242, 0.86);
+    }
+    .notify-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .notify-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      color: #eaf6f2;
+      font-size: 13px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.05);
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+    .notify-link:hover,
+    .notify-link:focus-visible {
+      background: rgba(255,255,255,0.12);
+      border-color: rgba(255,255,255,0.26);
+      transform: translateX(-1px);
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: 0 12px 26px var(--shadow); border: 1px solid var(--line); }
+    .card.accent-green { background: linear-gradient(180deg, #e9f7f0 0%, #ffffff 70%); border-color: #cfead9; }
+    .card.accent-yellow { background: linear-gradient(180deg, #fff4da 0%, #ffffff 70%); border-color: #f4ddb0; }
+    .card.accent-red { background: linear-gradient(180deg, #ffe8e8 0%, #ffffff 70%); border-color: #f3c0c0; }
+    .card.accent-blue { background: linear-gradient(180deg, #e7f1ff 0%, #ffffff 70%); border-color: #cfe0fb; }
+    .card h3 { margin-top: 0; font-family: "Space Grotesk", sans-serif; letter-spacing: 0.2px; }
+    .stat { font-size: 28px; font-weight: 700; margin-top: 8px; font-family: "Space Grotesk", sans-serif; }
+    .substat { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .status-ok { background: #e7f6ef; color: #17684f; }
+    .status-error { background: #fde8e8; color: #b42318; }
+    .status-warn { background: #fff3cd; color: #8a6d1c; }
+    .status-badge button { border: 0; }
+    .status-badge .accept-btn { background: #1a6f5b; color: #fff; border-radius: 999px; padding: 4px 8px; font-size: 11px; }
+    .delta { font-size: 12px; font-weight: 600; display: inline-block; padding: 2px 8px; border-radius: 999px; margin-top: 6px; }
+    .delta.positive { background: #e7f6ef; color: #17684f; }
+    .delta.negative { background: #fde8e8; color: #b42318; }
+    .delta.neutral { background: #eef2f6; color: #334155; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
+    th { background: var(--table-head); font-weight: 600; }
+    .btn {
+      background: var(--accent);
+      color: white;
+      padding: 8px 14px;
+      border-radius: 10px;
+      text-decoration: none;
+      border: 0;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-secondary { background: #2b3a42; }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.45);
+      color: white;
+      padding: 7px 12px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 8px 12px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .btn-outline.small { padding: 6px 10px; font-size: 12px; }
+    .btn-outline.danger { border-color: #e05d5d; color: #b42318; }
+    .btn-outline.back-btn { border-color: rgba(255,255,255,0.35); color: #fff; background: rgba(255,255,255,0.08); }
+    .btn-outline.back-btn:hover { background: rgba(255,255,255,0.14); }
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: linear-gradient(120deg, #1a6f5b, #2d7b5a);
+      color: #fff;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 14px rgba(26, 111, 91, 0.18);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-pill::after { content: "→"; font-size: 12px; }
+    .btn-pill:hover { transform: translateY(-1px); box-shadow: 0 12px 20px rgba(26, 111, 91, 0.22); }
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .qty-wrap { display: inline-flex; align-items: center; gap: 6px; }
+    .qty-input { max-width: 110px; }
+    .product-list { position: relative; margin-top: 6px; }
+    .product-item {
+      background: #fff;
+      border: 1px solid var(--line);
+      padding: 6px 8px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.06);
+    }
+    .product-item:hover { background: #f6fbf8; border-color: #cfead9; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      font-size: 14px;
+      font-family: inherit;
+      background: var(--input-bg);
+      color: var(--ink);
+    }
+    input[type="checkbox"] { width: auto; }
+    input[type="file"] {
+      width: 100%;
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid color-mix(in srgb, var(--line) 84%, #84b6e4);
+      background: linear-gradient(180deg, #f7fbff 0%, #ffffff 100%);
+      color: var(--muted);
+      min-height: 42px;
+    }
+    input[type="file"]::file-selector-button {
+      border: 0;
+      border-radius: 10px;
+      padding: 7px 12px;
+      margin-right: 10px;
+      background: linear-gradient(120deg, #0f7ea0, #1a6f5b);
+      color: #f6fcff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    input[type="file"]::file-selector-button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 16px rgba(26, 111, 91, 0.22);
+    }
+    textarea { min-height: 90px; }
+    .pill-group { display: inline-flex; gap: 8px; background: #f1ede7; padding: 6px; border-radius: 999px; }
+    .pill {
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .pill.active { background: var(--accent); color: white; }
+    .error { background: #ffe7e7; color: #942626; padding: 10px; border-radius: 8px; }
+    .chart-wrap { position: relative; height: 260px; }
+    .chart-wrap canvas { width: 100% !important; height: 100% !important; }
+    .page-title { font-family: "Space Grotesk", sans-serif; margin: 0 0 12px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .search-input { width: 240px; display: inline-block; }
+    .row-action { opacity: 0; transition: opacity 0.2s ease; }
+    tr:hover .row-action { opacity: 1; }
+    .action-group { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+    .card-link { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .card-link:hover { transform: translateY(-2px); box-shadow: 0 16px 30px rgba(0,0,0,0.08); }
+    .page-loader {
+      position: fixed;
+      inset: 0;
+      background: rgba(245, 243, 239, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      opacity: 1;
+      transition: opacity 0.3s ease;
+    }
+    .page-loader.hidden { opacity: 0; pointer-events: none; }
+    .loader-box { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--ink); }
+    .loader-dots { display: flex; gap: 6px; }
+    .loader-dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #1a6f5b;
+      animation: dot 0.9s infinite;
+    }
+    .loader-dots span:nth-child(2) { animation-delay: 0.15s; background: #f3c969; }
+    .loader-dots span:nth-child(3) { animation-delay: 0.3s; background: #e05d5d; }
+    @keyframes dot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .toast-container {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 10000;
+    }
+    .toast {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-left-width: 4px;
+      border-radius: 12px;
+      padding: 10px 14px;
+      min-width: 220px;
+      box-shadow: 0 14px 28px rgba(0,0,0,0.12);
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.ok { border-left-color: #1a6f5b; color: #1a6f5b; }
+    .toast.error { border-left-color: #b42318; color: #b42318; }
+    .toast.warn { border-left-color: #d4a017; color: #8a6d1c; }
+    .file-drop {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 16px;
+      border: 2px dashed #cfead9;
+      background: #f7fbf9;
+      cursor: pointer;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+    .file-drop:hover {
+      border-color: #1a6f5b;
+      box-shadow: 0 12px 20px rgba(26, 111, 91, 0.12);
+      transform: translateY(-1px);
+    }
+    .file-drop.dragover {
+      border-color: #1a6f5b;
+      background: #ecf8f2;
+      box-shadow: 0 16px 26px rgba(26, 111, 91, 0.16);
+    }
+    .file-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(26, 111, 91, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .file-title { font-weight: 600; }
+    .file-sub { font-size: 12px; color: var(--muted); }
+    .file-input-hidden { display: none; }
+    .dark-card {
+      background: #0f1720;
+      color: #e8eef4;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .dark-card h3 { color: #f8fafc; }
+    .dark-card .muted { color: rgba(232, 238, 244, 0.7); }
+    .dark-card table th { background: rgba(255,255,255,0.08); color: #e8eef4; }
+    .dark-card table td, .dark-card table th { border-bottom: 1px solid rgba(255,255,255,0.08); }
+    html[data-ui-theme="dark"] body::before {
+      background:
+        radial-gradient(720px 420px at 10% 20%, rgba(40, 108, 84, 0.48), rgba(40, 108, 84, 0)),
+        radial-gradient(680px 420px at 82% 0%, rgba(124, 90, 245, 0.18), rgba(124, 90, 245, 0));
+    }
+    html[data-ui-theme="dark"] .card {
+      background: #18241f;
+      border-color: rgba(255,255,255,0.08);
+      box-shadow: 0 12px 26px rgba(0,0,0,0.34);
+    }
+    html[data-ui-theme="dark"] .card.accent-green {
+      background: linear-gradient(180deg, #16372e 0%, #18241f 76%);
+      border-color: rgba(79, 209, 138, 0.34);
+    }
+    html[data-ui-theme="dark"] .card.accent-yellow {
+      background: linear-gradient(180deg, #2f2a1a 0%, #18241f 76%);
+      border-color: rgba(243, 201, 105, 0.34);
+    }
+    html[data-ui-theme="dark"] .card.accent-red {
+      background: linear-gradient(180deg, #331f1f 0%, #18241f 76%);
+      border-color: rgba(224, 93, 93, 0.34);
+    }
+    html[data-ui-theme="dark"] .card.accent-blue {
+      background: linear-gradient(180deg, #1b2c3f 0%, #18241f 76%);
+      border-color: rgba(79, 142, 247, 0.34);
+    }
+    html[data-ui-theme="dark"] table th {
+      background: #1f3029;
+      color: #d9e7e2;
+    }
+    html[data-ui-theme="dark"] table td,
+    html[data-ui-theme="dark"] table th {
+      border-bottom-color: rgba(255,255,255,0.08);
+    }
+    html[data-ui-theme="dark"] .file-drop {
+      background: #1d2b26;
+      border-color: rgba(79, 209, 138, 0.28);
+    }
+    html[data-ui-theme="dark"] .file-drop:hover {
+      border-color: #4fd18a;
+      box-shadow: 0 12px 20px rgba(0,0,0,0.28);
+      transform: translateY(-1px);
+    }
+    html[data-ui-theme="dark"] .file-drop.dragover {
+      border-color: #4fd18a;
+      background: #20352d;
+      box-shadow: 0 16px 26px rgba(0,0,0,0.34);
+    }
+    html[data-ui-theme="dark"] .file-icon {
+      background: rgba(79, 209, 138, 0.15);
+    }
+    html[data-ui-theme="dark"] .pill-group {
+      background: #23352f;
+    }
+    html[data-ui-theme="dark"] input,
+    html[data-ui-theme="dark"] select,
+    html[data-ui-theme="dark"] textarea {
+      background: #22312b;
+      border-color: rgba(255,255,255,0.1);
+      color: #e8f1ec;
+    }
+    html[data-ui-theme="dark"] input::placeholder,
+    html[data-ui-theme="dark"] textarea::placeholder {
+      color: #95a6a0;
+    }
+    html[data-ui-theme="dark"] input:focus,
+    html[data-ui-theme="dark"] select:focus,
+    html[data-ui-theme="dark"] textarea:focus {
+      border-color: #4f8ef7;
+      box-shadow: 0 0 0 3px rgba(79,142,247,0.22);
+    }
+    html[data-ui-theme="dark"] .btn-outline {
+      border-color: rgba(255,255,255,0.22);
+      color: #d9e7e2;
+      background: rgba(255,255,255,0.04);
+    }
+    html[data-ui-theme="dark"] .btn-outline:hover {
+      border-color: rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.08);
+    }
+    html[data-ui-theme="dark"] .btn-ghost {
+      border-color: rgba(255,255,255,0.24);
+      color: #e8f1ec;
+      background: rgba(255,255,255,0.06);
+    }
+    html[data-ui-theme="dark"] .status-warn {
+      background: #3b3118;
+      color: #f4cf7a;
+    }
+    html[data-ui-theme="dark"] .error {
+      background: #3a1e1e;
+      color: #ffb7b7;
+    }
+    html[data-ui-theme="dark"] .startup-hero,
+    html[data-ui-theme="dark"] .team-hero,
+    html[data-ui-theme="dark"] .team-card,
+    html[data-ui-theme="dark"] .student-card,
+    html[data-ui-theme="dark"] .idea-card,
+    html[data-ui-theme="dark"] .summary-card,
+    html[data-ui-theme="dark"] .team-preview-card,
+    html[data-ui-theme="dark"] .team-stat-box,
+    html[data-ui-theme="dark"] .product-chip,
+    html[data-ui-theme="dark"] .bulk-bar,
+    html[data-ui-theme="dark"] .filter-bar {
+      background: #18241f !important;
+      border-color: rgba(255,255,255,0.09) !important;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.34) !important;
+      color: #e8f1ec;
+    }
+    html[data-ui-theme="dark"] .request-items-panel,
+    html[data-ui-theme="dark"] .team-check,
+    html[data-ui-theme="dark"] .status-buttons,
+    html[data-ui-theme="dark"] .tag-chip,
+    html[data-ui-theme="dark"] .chip,
+    html[data-ui-theme="dark"] .chip.muted,
+    html[data-ui-theme="dark"] .team-chip,
+    html[data-ui-theme="dark"] .team-chip.muted,
+    html[data-ui-theme="dark"] .student-chip {
+      background: #22312b !important;
+      border-color: rgba(255,255,255,0.1) !important;
+      color: #d8e6e0 !important;
+    }
+    html[data-ui-theme="dark"] .tag-chip.active,
+    html[data-ui-theme="dark"] .status-btn.active {
+      background: #1f7a61 !important;
+      color: #fff !important;
+      border-color: transparent !important;
+    }
+    html[data-ui-theme="dark"] .handover-table tbody tr {
+      background: #18241f !important;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3) !important;
+    }
+    html[data-ui-theme="dark"] .team-meta,
+    html[data-ui-theme="dark"] .idea-meta,
+    html[data-ui-theme="dark"] .student-meta,
+    html[data-ui-theme="dark"] .section-label,
+    html[data-ui-theme="dark"] .filter-count,
+    html[data-ui-theme="dark"] .student-contact,
+    html[data-ui-theme="dark"] .team-desc,
+    html[data-ui-theme="dark"] .team-preview-desc {
+      color: #95a6a0 !important;
+    }
+    html[data-ui-theme="dark"] .team-name,
+    html[data-ui-theme="dark"] .student-name,
+    html[data-ui-theme="dark"] .idea-title,
+    html[data-ui-theme="dark"] .team-preview-title {
+      color: #e8f1ec !important;
+    }
+    html[data-ui-theme="dark"] .handover-selected,
+    html[data-ui-theme="dark"] .score-pill,
+    html[data-ui-theme="dark"] .team-score-pill {
+      background: rgba(79, 209, 138, 0.16) !important;
+      color: #7fe4b0 !important;
+      border-color: rgba(79, 209, 138, 0.34) !important;
+    }
+    html[data-ui-theme="dark"] .score-cell {
+      background: #22312b !important;
+      border-color: rgba(255,255,255,0.1) !important;
+    }
+    html[data-ui-theme="dark"] .score-cell.filled {
+      background: #4fd18a !important;
+      border-color: transparent !important;
+    }
+    html[data-ui-theme="dark"] div.card[style*="background:#faf8f4"],
+    html[data-ui-theme="dark"] div.card[style*="background: #faf8f4"],
+    html[data-ui-theme="dark"] div[style*="background:#ffffff"],
+    html[data-ui-theme="dark"] div[style*="background: #ffffff"],
+    html[data-ui-theme="dark"] div[style*="background:#fff"],
+    html[data-ui-theme="dark"] div[style*="background: #fff"] {
+      background: #18241f !important;
+      border-color: rgba(255,255,255,0.09) !important;
+      color: #e8f1ec !important;
+    }
+    @media (max-width: 980px) {
+      .layout { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        border-bottom: 1px solid rgba(255,255,255,0.18);
+        box-shadow: none;
+      }
+      header { position: relative; }
+      .container { padding: 0 16px 32px; }
+      .topbar { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .side-subnav {
+        position: static;
+        min-width: 0;
+        margin-top: 0;
+        opacity: 0;
+        transform: none;
+        pointer-events: none;
+      }
+      .notify-rail {
+        right: 10px;
+        bottom: 14px;
+        top: auto;
+        transform: none;
+      }
+      .notify-panel {
+        right: calc(100% + 8px);
+        width: min(280px, calc(100vw - 20px));
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body::before, header { animation: none; }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div id="page-loader" class="page-loader">
+    <div class="loader-box">
+      <div class="loader-dots">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="muted">Gözləyin...</div>
+    </div>
+  </div>
+  <div id="toast-container" class="toast-container"></div>
+  <aside class="notify-rail" aria-label="Bildiriş paneli">
+    <button id="theme-toggle" class="notify-toggle theme-toggle" type="button" title="Light/Dark mode" aria-label="Theme toggle">🌙</button>
+    <button id="notify-toggle" class="notify-toggle" type="button" aria-expanded="false" aria-controls="notify-panel" title="Bildirişlər">
+      🔔
+      {% if notifications_unread_count and notifications_unread_count > 0 %}
+        <span class="notify-dot">{{ notifications_unread_count }}</span>
+      {% endif %}
+    </button>
+    <button id="messages-toggle" class="notify-toggle" type="button" aria-expanded="false" aria-controls="messages-panel" title="Mesajlar">
+      💬
+      <span class="notify-dot">0</span>
+    </button>
+    <div id="notify-panel" class="notify-panel">
+      <div class="notify-head">
+        <strong>Bildirişlər</strong>
+        <span class="notify-count">Oxunmamış: {{ notifications_unread_count|default:0 }}</span>
+      </div>
+      <div class="notify-actions">
+        <a class="notify-link" href="/notifications/">
+          <span>Bütün bildirişlər</span>
+          <span>→</span>
+        </a>
+        <a class="notify-link" href="/notifications/?filter=unread">
+          <span>Yalnız oxunmamış</span>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+    <div id="messages-panel" class="notify-panel">
+      <div class="notify-head">
+        <strong>Mesajlar</strong>
+        <span class="notify-count">Yeni: 0</span>
+      </div>
+      <div class="notify-actions">
+        <a class="notify-link" href="/messages/">
+          <span>Mesajlar panelinə keç</span>
+          <span>→</span>
+        </a>
+        <a class="notify-link" href="/messages/">
+          <span>Matrix session yoxla</span>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+  </aside>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <img src="{% static 'teamcalibralogo.png' %}" alt="Teamcalibre logo" />
+      </div>
+      <nav class="side-menu" aria-label="Main sidebar menu">
+        {% if section_access.dashboard %}
+          <a class="side-parent-link single {% if active_page == 'dashboard' %}active{% endif %}" href="/">
+            <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span class="side-label">Dashboard</span>
+          </a>
+        {% endif %}
+
+        {% if section_access.operations or section_access.handover or section_access.products %}
+          <div class="side-group">
+            <button class="side-parent-link {% if active_page == 'operations' or active_page == 'handover' or active_page == 'products' %}active{% endif %}" type="button">
+              <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+              <span class="side-label">Anbar əməliyyatları</span>
+              <svg class="side-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div class="side-subnav">
+              {% if section_access.operations %}
+                <a class="side-link sub {% if active_page == 'operations' %}active{% endif %}" href="/operations/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+                  Əməliyyatlar
+                </a>
+              {% endif %}
+              {% if section_access.handover %}
+                <a class="side-link sub {% if active_page == 'handover' %}active{% endif %}" href="/handover/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                  Cihaz Təhvili
+                </a>
+              {% endif %}
+              {% if section_access.products %}
+                <a class="side-link sub {% if active_page == 'products' %}active{% endif %}" href="/products/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                  Məhsullar
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if section_access.teams or section_access.students or section_access.ideas or section_access.programs or section_access.surveys %}
+          <div class="side-group">
+            <button class="side-parent-link {% if active_page == 'teams' or active_page == 'students' or active_page == 'ideas' or active_page == 'programs' or active_page == 'surveys' %}active{% endif %}" type="button">
+              <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span class="side-label">İcma və resurslar</span>
+              <svg class="side-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div class="side-subnav">
+              {% if section_access.teams %}
+                <a class="side-link sub {% if active_page == 'teams' %}active{% endif %}" href="/teams/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  Komandalar
+                </a>
+              {% endif %}
+              {% if section_access.students %}
+                <a class="side-link sub {% if active_page == 'students' %}active{% endif %}" href="/students/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                  Tələbələr
+                </a>
+              {% endif %}
+              {% if section_access.ideas %}
+                <a class="side-link sub {% if active_page == 'ideas' %}active{% endif %}" href="/ideas/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="18" x2="15" y2="18"/><line x1="10" y1="22" x2="14" y2="22"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+                  İdeyalar
+                </a>
+              {% endif %}
+              {% if section_access.programs %}
+                <a class="side-link sub {% if active_page == 'programs' %}active{% endif %}" href="/programs/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                  Proqramlar
+                </a>
+              {% endif %}
+              {% if section_access.surveys %}
+                <a class="side-link sub {% if active_page == 'surveys' %}active{% endif %}" href="/surveys/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                  Sorğular
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if section_access.suppliers or section_access.purchases or section_access.extract %}
+          <div class="side-group">
+            <button class="side-parent-link {% if active_page == 'suppliers' or active_page == 'purchases' or active_page == 'extract' %}active{% endif %}" type="button">
+              <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              <span class="side-label">Maliyyə və hesabat</span>
+              <svg class="side-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div class="side-subnav">
+              {% if section_access.suppliers %}
+                <a class="side-link sub {% if active_page == 'suppliers' %}active{% endif %}" href="/suppliers/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                  Təchizatçılar
+                </a>
+              {% endif %}
+              {% if section_access.purchases %}
+                <a class="side-link sub {% if active_page == 'purchases' %}active{% endif %}" href="/purchases/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                  Alışlar
+                </a>
+              {% endif %}
+              {% if section_access.extract %}
+                <a class="side-link sub {% if active_page == 'extract' %}active{% endif %}" href="/extract/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Çıxarış
+                </a>
+                <a class="side-link sub" href="/extract/export/?format=pdf" target="_blank">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  PDF sənəd
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if section_access.notifications or section_access.matrix_messages or section_access.community_profiles or roles.is_admin and section_access.news_admin or roles.is_admin and section_access.events_admin %}
+          <div class="side-group">
+            <button class="side-parent-link {% if active_page == 'notifications' or active_page == 'matrix_messages' or active_page == 'community_profiles' or active_page == 'news_admin' or active_page == 'events_admin' %}active{% endif %}" type="button">
+              <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span class="side-label">Məzmun və kommunikasiya</span>
+              <svg class="side-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div class="side-subnav">
+              {% if section_access.notifications %}
+                <a class="side-link sub {% if active_page == 'notifications' %}active{% endif %}" href="/notifications/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                  Bildirişlər
+                  {% if notifications_unread_count and notifications_unread_count > 0 %}
+                    <span class="side-badge">{{ notifications_unread_count }}</span>
+                  {% endif %}
+                </a>
+              {% endif %}
+              {% if section_access.matrix_messages %}
+                <a class="side-link sub {% if active_page == 'matrix_messages' %}active{% endif %}" href="/messages/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                  Mesajlar (Matrix)
+                </a>
+              {% endif %}
+              {% if section_access.community_profiles %}
+                <a class="side-link sub {% if active_page == 'community_profiles' %}active{% endif %}" href="/community/profiles/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M17 11V7"/><path d="M15 9h4"/><path d="M5 21v-2a4 4 0 0 1 4-4h1a4 4 0 0 1 4 4v2"/><path d="M16 21v-2a4 4 0 0 1 3-3.87"/></svg>
+                  İcma Profilləri
+                </a>
+              {% endif %}
+              {% if roles.is_admin and section_access.news_admin %}
+                <a class="side-link sub {% if active_page == 'news_admin' %}active{% endif %}" href="/news-admin/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
+                  Xəbərlər
+                </a>
+              {% endif %}
+              {% if roles.is_admin and section_access.events_admin %}
+                <a class="side-link sub {% if active_page == 'events_admin' %}active{% endif %}" href="/events-admin/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  Tədbirlər
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if roles.is_admin and section_access.audit or roles.is_admin and section_access.users or roles.is_admin and section_access.settings %}
+          <div class="side-group">
+            <button class="side-parent-link {% if active_page == 'audit' or active_page == 'users' or active_page == 'settings' %}active{% endif %}" type="button">
+              <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+              <span class="side-label">Sistem idarəetməsi</span>
+              <svg class="side-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div class="side-subnav">
+              {% if roles.is_admin and section_access.audit %}
+                <a class="side-link sub {% if active_page == 'audit' %}active{% endif %}" href="/audit/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  Audit
+                </a>
+              {% endif %}
+              {% if roles.is_admin and section_access.users %}
+                <a class="side-link sub {% if active_page == 'users' %}active{% endif %}" href="/users/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  İstifadəçilər
+                </a>
+              {% endif %}
+              {% if roles.is_admin and section_access.settings %}
+                <a class="side-link sub {% if active_page == 'settings' %}active{% endif %}" href="/settings/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                  Settings
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+      </nav>
+    </aside>
+    <div class="main">
+      <header>
+        <div class="topbar">
+          <div class="actions">
+            <a class="btn-outline back-btn" href="/" data-back="1">← Geri</a>
+            {% if section_access.products %}
+              {% if roles.is_admin or roles.is_operator %}
+                <a class="btn" href="/products/new/">Yeni Məhsul</a>
+              {% endif %}
+            {% endif %}
+            {% if roles.is_admin %}
+              <a class="btn-ghost" href="/admin/">Admin</a>
+            {% endif %}
+          </div>
+        </div>
+      </header>
+      <div class="container">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const loader = document.getElementById('page-loader');
+      if (!loader) return;
+      setTimeout(() => {
+        loader.classList.add('hidden');
+        setTimeout(() => loader.remove(), 400);
+      }, 300);
+
+      window.showToast = (message, type = 'ok') => {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.add('show'));
+        setTimeout(() => {
+          toast.classList.remove('show');
+          setTimeout(() => toast.remove(), 250);
+        }, 3000);
+      };
+
+      document.querySelectorAll('[data-link]').forEach((card) => {
+        card.classList.add('card-link');
+        card.addEventListener('click', (e) => {
+          const target = e.target;
+          if (target.closest('a, button, input, select, textarea')) return;
+          const link = card.getAttribute('data-link');
+          if (link) window.location.href = link;
+        });
+      });
+
+      const menuGroups = document.querySelectorAll('.side-group');
+      const closeAllGroups = (except) => {
+        menuGroups.forEach((group) => {
+          if (group === except) return;
+          group.classList.remove('menu-open');
+          const btn = group.querySelector('.side-parent-link');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+      };
+      menuGroups.forEach((group) => {
+        const parentBtn = group.querySelector('.side-parent-link');
+        const subnav = group.querySelector('.side-subnav');
+        if (!parentBtn || !subnav) return;
+
+        const hasActiveChild = Boolean(subnav.querySelector('.side-link.active'));
+        if (hasActiveChild) {
+          group.classList.add('menu-open');
+          parentBtn.setAttribute('aria-expanded', 'true');
+        } else {
+          parentBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        parentBtn.addEventListener('click', () => {
+          const willOpen = !group.classList.contains('menu-open');
+          closeAllGroups(group);
+          group.classList.toggle('menu-open', willOpen);
+          parentBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+      });
+      document.addEventListener('click', (event) => {
+        if (event.target.closest('.sidebar')) return;
+        closeAllGroups(null);
+      });
+
+      const persistFields = document.querySelectorAll('input, textarea, select');
+      const oneDay = 24 * 60 * 60 * 1000;
+      persistFields.forEach((field) => {
+        const type = (field.getAttribute('type') || '').toLowerCase();
+        if (['password', 'file', 'hidden', 'checkbox', 'radio'].includes(type)) return;
+        if (field.dataset.noPersist === '1') return;
+        const name = field.getAttribute('name') || field.getAttribute('id');
+        if (!name) return;
+        const key = `persist:${window.location.pathname}:${name}`;
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          try {
+            const data = JSON.parse(raw);
+            if (data.ts && (Date.now() - data.ts) > oneDay) {
+              localStorage.removeItem(key);
+            } else if (typeof data.value !== 'undefined' && data.value !== null) {
+              if (!field.value) {
+                field.value = data.value;
+              }
+            }
+          } catch (e) {
+            localStorage.removeItem(key);
+          }
+        }
+        const save = () => {
+          const value = field.value;
+          localStorage.setItem(key, JSON.stringify({ value, ts: Date.now() }));
+        };
+        field.addEventListener('input', save);
+        field.addEventListener('change', save);
+      });
+
+      document.querySelectorAll('[data-back]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (window.history.length > 1) {
+            window.history.back();
+            return;
+          }
+          const fallback = el.getAttribute('href') || '/';
+          window.location.href = fallback;
+        });
+      });
+
+      const uiThemeKey = 'ui.theme.mode.v1';
+      const themeToggle = document.getElementById('theme-toggle');
+      const applyUiTheme = (mode) => {
+        const resolved = mode === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-ui-theme', resolved);
+        if (themeToggle) {
+          themeToggle.textContent = resolved === 'dark' ? '☀️' : '🌙';
+          themeToggle.title = resolved === 'dark' ? 'Light mode' : 'Dark mode';
+        }
+        localStorage.setItem(uiThemeKey, JSON.stringify(resolved));
+      };
+      let savedUiTheme = 'light';
+      try {
+        const raw = localStorage.getItem(uiThemeKey);
+        if (raw) savedUiTheme = JSON.parse(raw);
+      } catch (e) {
+        savedUiTheme = 'light';
+      }
+      applyUiTheme(savedUiTheme);
+      if (themeToggle) {
+        themeToggle.addEventListener('click', () => {
+          const current = document.documentElement.getAttribute('data-ui-theme') === 'dark' ? 'dark' : 'light';
+          const next = current === 'dark' ? 'light' : 'dark';
+          applyUiTheme(next);
+          try {
+            localStorage.setItem('matrix.theme.mode.v1', JSON.stringify(next === 'dark' ? 'dark' : 'light'));
+          } catch (e) {}
+        });
+      }
+
+      const notifyToggle = document.getElementById('notify-toggle');
+      const notifyPanel = document.getElementById('notify-panel');
+      const messagesToggle = document.getElementById('messages-toggle');
+      const messagesPanel = document.getElementById('messages-panel');
+      const notifyRail = document.querySelector('.notify-rail');
+      if (notifyToggle && notifyPanel && messagesToggle && messagesPanel) {
+        const notifyMargin = 14;
+        const notifyPosKey = 'notify:rail:pos:v1';
+        let pointerDown = false;
+        let dragMoved = false;
+        let suppressClickOnce = false;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+        let lastX = 0;
+        let lastY = 0;
+        let lastTs = 0;
+        let vx = 0;
+        let vy = 0;
+        let settleRaf = null;
+
+        const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+        const readPos = () => {
+          if (!notifyRail) return { x: 0, y: 0 };
+          const x = parseFloat(notifyRail.style.left || '0') || 0;
+          const y = parseFloat(notifyRail.style.top || '0') || 0;
+          return { x, y };
+        };
+        const persistPos = () => {
+          if (!notifyRail) return;
+          const pos = readPos();
+          localStorage.setItem(notifyPosKey, JSON.stringify(pos));
+        };
+        const applyPos = (x, y) => {
+          if (!notifyRail) return;
+          const rect = notifyRail.getBoundingClientRect();
+          const maxX = window.innerWidth - rect.width - notifyMargin;
+          const maxY = window.innerHeight - rect.height - notifyMargin;
+          const nextX = clamp(x, notifyMargin, Math.max(notifyMargin, maxX));
+          const nextY = clamp(y, notifyMargin, Math.max(notifyMargin, maxY));
+          notifyRail.style.left = `${nextX}px`;
+          notifyRail.style.top = `${nextY}px`;
+          notifyRail.style.right = 'auto';
+          notifyRail.style.bottom = 'auto';
+          notifyRail.style.transform = 'none';
+        };
+        const initRailPosition = () => {
+          if (!notifyRail) return;
+          let saved = null;
+          try {
+            const raw = localStorage.getItem(notifyPosKey);
+            if (raw) saved = JSON.parse(raw);
+          } catch (e) {
+            saved = null;
+          }
+          if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+            applyPos(saved.x, saved.y);
+            return;
+          }
+          const rect = notifyRail.getBoundingClientRect();
+          applyPos(rect.left, rect.top);
+        };
+        const cancelSettle = () => {
+          if (settleRaf) {
+            cancelAnimationFrame(settleRaf);
+            settleRaf = null;
+          }
+        };
+        const settleToRight = () => {
+          if (!notifyRail) return;
+          cancelSettle();
+          const step = () => {
+            const rect = notifyRail.getBoundingClientRect();
+            const targetX = window.innerWidth - rect.width - notifyMargin;
+            const maxY = window.innerHeight - rect.height - notifyMargin;
+            let { x, y } = readPos();
+
+            // Keep moving to release direction while snapping toward right edge.
+            x += vx;
+            y += vy;
+            vx *= 0.92;
+            vy *= 0.9;
+            x += (targetX - x) * 0.18;
+
+            x = clamp(x, notifyMargin, Math.max(notifyMargin, targetX));
+            y = clamp(y, notifyMargin, Math.max(notifyMargin, maxY));
+            applyPos(x, y);
+
+            const doneX = Math.abs(targetX - x) < 0.6;
+            const doneV = Math.abs(vx) < 0.3 && Math.abs(vy) < 0.3;
+            if (doneX && doneV) {
+              applyPos(targetX, y);
+              persistPos();
+              settleRaf = null;
+              return;
+            }
+            settleRaf = requestAnimationFrame(step);
+          };
+          settleRaf = requestAnimationFrame(step);
+        };
+
+        initRailPosition();
+
+        const closeNotify = () => {
+          notifyPanel.classList.remove('open');
+          notifyToggle.setAttribute('aria-expanded', 'false');
+        };
+        const openNotify = () => {
+          closeMessages();
+          notifyPanel.classList.add('open');
+          notifyToggle.setAttribute('aria-expanded', 'true');
+        };
+        const closeMessages = () => {
+          messagesPanel.classList.remove('open');
+          messagesToggle.setAttribute('aria-expanded', 'false');
+        };
+        const openMessages = () => {
+          closeNotify();
+          messagesPanel.classList.add('open');
+          messagesToggle.setAttribute('aria-expanded', 'true');
+        };
+        const closeAllFloatingPanels = () => {
+          closeNotify();
+          closeMessages();
+        };
+
+        const attachDrag = (toggleEl) => {
+          if (!toggleEl) return;
+          toggleEl.addEventListener('pointerdown', (event) => {
+            if (!notifyRail) return;
+            cancelSettle();
+            pointerDown = true;
+            dragMoved = false;
+            const rect = notifyRail.getBoundingClientRect();
+            dragOffsetX = event.clientX - rect.left;
+            dragOffsetY = event.clientY - rect.top;
+            lastX = event.clientX;
+            lastY = event.clientY;
+            lastTs = performance.now();
+            vx = 0;
+            vy = 0;
+            toggleEl.setPointerCapture(event.pointerId);
+          });
+          toggleEl.addEventListener('pointermove', (event) => {
+            if (!pointerDown || !notifyRail) return;
+            const dx = event.clientX - lastX;
+            const dy = event.clientY - lastY;
+            if (!dragMoved && (Math.abs(event.clientX - (lastX - dx)) > 4 || Math.abs(event.clientY - (lastY - dy)) > 4)) {
+              dragMoved = true;
+            }
+            const now = performance.now();
+            const dt = Math.max(1, now - lastTs);
+            vx = dx / (dt / 16.67);
+            vy = dy / (dt / 16.67);
+            lastTs = now;
+            lastX = event.clientX;
+            lastY = event.clientY;
+
+            if (dragMoved) {
+              const x = event.clientX - dragOffsetX;
+              const y = event.clientY - dragOffsetY;
+              applyPos(x, y);
+            }
+          });
+          toggleEl.addEventListener('pointerup', (event) => {
+            if (!pointerDown) return;
+            pointerDown = false;
+            if (toggleEl.hasPointerCapture(event.pointerId)) {
+              toggleEl.releasePointerCapture(event.pointerId);
+            }
+            if (dragMoved) {
+              suppressClickOnce = true;
+              closeAllFloatingPanels();
+              settleToRight();
+              return;
+            }
+            vx = 0;
+            vy = 0;
+          });
+          toggleEl.addEventListener('pointercancel', () => {
+            pointerDown = false;
+            if (dragMoved) settleToRight();
+          });
+        };
+
+        if (themeToggle) attachDrag(themeToggle);
+        attachDrag(notifyToggle);
+        attachDrag(messagesToggle);
+
+        notifyToggle.addEventListener('click', () => {
+          if (suppressClickOnce) {
+            suppressClickOnce = false;
+            return;
+          }
+          if (notifyPanel.classList.contains('open')) {
+            closeNotify();
+          } else {
+            openNotify();
+          }
+        });
+
+        messagesToggle.addEventListener('click', () => {
+          if (suppressClickOnce) {
+            suppressClickOnce = false;
+            return;
+          }
+          if (messagesPanel.classList.contains('open')) {
+            closeMessages();
+          } else {
+            openMessages();
+          }
+        });
+
+        document.addEventListener('click', (event) => {
+          if (themeToggle && themeToggle.contains(event.target)) return;
+          if (notifyToggle.contains(event.target)) return;
+          if (messagesToggle.contains(event.target)) return;
+          if (notifyPanel.contains(event.target)) return;
+          if (messagesPanel.contains(event.target)) return;
+          closeAllFloatingPanels();
+        });
+
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') closeAllFloatingPanels();
+        });
+
+        window.addEventListener('resize', () => {
+          const pos = readPos();
+          applyPos(pos.x, pos.y);
+          persistPos();
+        });
+      }
+    });
+  </script>
+</body>
+</html>
