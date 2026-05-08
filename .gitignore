@@ -70,6 +70,7 @@ htmlcov/
 # Compiled assets
 *.min.js.map
 
-# Uploads (user-generated content — not in repo)
+# Uploads and temporary import files
 backend/media/
+backend/tmp_imports/
 yeni-hub./yeni-hub/uploads/
