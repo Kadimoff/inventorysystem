@@ -9,7 +9,7 @@ const STATUS: Record<string, [label: string, tone: Tone]> = {
   pending: ["Gözləyir", "live"],
   submitted: ["Göndərildi", "live"],
   in_review: ["Baxılır", "live"],
-  needs_info: ["Məlumat lazımdır", "turn"],
+  needs_info: ["Əlavə məlumat tələb olunur", "turn"],
   approved: ["Təsdiqləndi", "done"],
   rejected: ["Rədd edildi", "stop"],
   waitlisted: ["Gözləmə siyahısı", "turn"],

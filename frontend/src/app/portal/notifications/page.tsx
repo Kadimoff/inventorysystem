@@ -1,85 +1,138 @@
 "use client";
+
 import Link from "next/link";
-import { Bell, CheckCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CheckCheck } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Notification, Paginated } from "@/lib/types";
 import { PortalTop } from "@/components/portal-shell";
-import { PageError } from "@/components/status";
-export default function Notifications() {
+import { Empty, LoadingRows, PageError } from "@/components/status";
+import { formatDateTime } from "@/lib/format";
+import { FormError } from "../_parts/ui";
+import { useApproved } from "../_parts/queries";
+
+export default function NotificationsPage() {
+  const approved = useApproved();
   const qc = useQueryClient();
+  const router = useRouter();
   const query = useQuery({
-    queryKey: ["notifications"],
+    enabled: approved,
+    queryKey: ["notifications", "all"],
     queryFn: () => api<Paginated<Notification>>("/notifications/?limit=100"),
   });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["notifications"] });
   const read = useMutation({
     mutationFn: (id: number) =>
       api(`/notifications/${id}/read/`, { method: "PATCH", body: "{}" }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["notifications"] }),
+    onSuccess: () => void refresh(),
   });
-  const all = useMutation({
-    mutationFn: () =>
-      api("/notifications/read-all/", { method: "POST", body: "{}" }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["notifications"] }),
+  const readAll = useMutation({
+    mutationFn: () => api("/notifications/read-all/", { method: "POST", body: "{}" }),
+    onSuccess: () => void refresh(),
   });
+  const rows = query.data?.data ?? [];
+  const unread = query.data?.meta.unread ?? 0;
+
+  async function open(note: Notification) {
+    if (!note.is_read) {
+      try {
+        await read.mutateAsync(note.id);
+      } catch {
+        /* opening still works when marking fails */
+      }
+    }
+    if (note.action_url.startsWith("/")) router.push(note.action_url);
+    else window.open(note.action_url, "_blank", "noopener");
+  }
+
   return (
-    <>
-      <PortalTop title="Bildirişlər">
-        <p className="page-copy">
-          Təsdiqlər, müraciət nəticələri və proqram yenilikləri.
-        </p>
-      </PortalTop>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          marginBottom: 20,
-        }}
+    <div className="portal-page">
+      <PortalTop
+        title="Bildirişlər"
+        actions={
+          <button
+            type="button"
+            className="btn"
+            disabled={!unread || readAll.isPending}
+            onClick={() => readAll.mutate()}
+          >
+            <CheckCheck size={18} aria-hidden="true" />
+            Hamısını oxunmuş et
+          </button>
+        }
       >
-        <button className="btn" onClick={() => all.mutate()}>
-          <CheckCheck />
-          Hamısını oxunmuş et
-        </button>
-      </div>
-      {query.error ? (
+        {query.data
+          ? unread
+            ? `${unread} oxunmamış bildiriş var.`
+            : "Bütün bildirişlər oxunub."
+          : "Müraciət nəticələri, təsdiqlər və ofisin xəbərləri."}
+      </PortalTop>
+
+      {readAll.isError ? <FormError error={readAll.error} /> : null}
+
+      {query.isPending ? (
+        <LoadingRows rows={4} />
+      ) : query.error ? (
         <PageError error={query.error} />
+      ) : rows.length ? (
+        <ul className="ledger note-list">
+          {rows.map((note) => (
+            <li
+              key={note.id}
+              className="ledger-row note-row"
+              data-unread={!note.is_read}
+            >
+              <span className="note-knot" aria-hidden="true" />
+              <span>
+                <span className="row-title">
+                  {!note.is_read ? <span className="sr-only">Oxunmamış: </span> : null}
+                  {note.title}
+                </span>
+                {note.message && note.message !== note.title ? (
+                  <span className="row-sub">{note.message}</span>
+                ) : null}
+                <time className="note-meta" dateTime={note.created_at}>
+                  {formatDateTime(note.created_at)}
+                </time>
+              </span>
+              <span className="row-actions">
+                {note.action_url ? (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ink"
+                    onClick={() => void open(note)}
+                  >
+                    Aç<span className="sr-only">: {note.title}</span>
+                  </button>
+                ) : null}
+                {!note.is_read ? (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={read.isPending && read.variables === note.id}
+                    onClick={() => read.mutate(note.id)}
+                  >
+                    Oxundu<span className="sr-only">: {note.title}</span>
+                  </button>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <section className="card panel">
-          <div className="list">
-            {query.data?.data.map((n) => (
-              <div
-                className={`list-row notification ${n.is_read ? "" : "unread"}`}
-                key={n.id}
-              >
-                <div className="icon-box">
-                  <Bell />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <strong>{n.title}</strong>
-                  <p className="muted" style={{ margin: "5px 0" }}>
-                    {n.message}
-                  </p>
-                  <small className="muted">
-                    {new Date(n.created_at).toLocaleString("az-AZ")}
-                  </small>
-                </div>
-                <div style={{ display: "grid", gap: 8 }}>
-                  {n.action_url && (
-                    <Link className="btn" href={n.action_url}>
-                      Aç
-                    </Link>
-                  )}
-                  {!n.is_read && (
-                    <button className="btn" onClick={() => read.mutate(n.id)}>
-                      Oxundu
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+        <Empty
+          title="Bildiriş yoxdur"
+          action={
+            <Link className="btn" href="/portal/applications">
+              Müraciətlərə keç
+            </Link>
+          }
+        >
+          Müraciətinizin statusu dəyişəndə və ya ofis cavab yazanda burada
+          görəcəksiniz.
+        </Empty>
       )}
-    </>
+    </div>
   );
 }

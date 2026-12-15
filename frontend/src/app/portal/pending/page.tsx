@@ -1,49 +1,79 @@
 "use client";
-import { Clock3, ShieldCheck, XCircle } from "lucide-react";
+
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useAuth } from "@/components/providers";
-import { PortalTop } from "@/components/portal-shell";
-export default function Pending() {
-  const { user, logout } = useAuth();
-  const rejected = user?.account_status === "rejected";
+import { AccountBadge, PortalTop } from "@/components/portal-shell";
+import { Notice, Stations, type StationState } from "../_parts/ui";
+
+export default function PendingPage() {
+  const { user } = useAuth();
+  const status = user?.account_status;
+  const rejected = status === "rejected";
+  const approved = status === "approved";
+
+  const steps: Array<{ label: string; state: StationState }> = [
+    { label: "Email təsdiqləndi", state: "done" },
+    {
+      label: rejected ? "Ofis rədd etdi" : approved ? "Ofis təsdiqlədi" : "Ofis yoxlayır",
+      state: rejected ? "stop" : approved ? "done" : "current",
+    },
+    { label: "Kabinet açılır", state: approved ? "done" : "todo" },
+  ];
+
   return (
-    <>
-      <PortalTop title="Hesab statusu" />
-      <div
-        className="card panel"
-        style={{
-          maxWidth: 700,
-          margin: "70px auto",
-          textAlign: "center",
-          padding: 50,
-        }}
+    <div className="portal-page pending">
+      <PortalTop
+        title={
+          rejected
+            ? "Qeydiyyat təsdiqlənmədi"
+            : approved
+              ? "Hesabınız təsdiqlənib"
+              : "Hesabınız yoxlanılır"
+        }
+        actions={<AccountBadge />}
       >
-        {rejected ? (
-          <XCircle size={58} color="var(--red)" />
-        ) : (
-          <Clock3 size={58} color="var(--orange)" />
-        )}
-        <h2>
-          {rejected ? "Qeydiyyat sorğusu rədd edilib" : "Təsdiq gözlənilir"}
-        </h2>
-        <p className="page-copy" style={{ margin: "auto" }}>
-          {rejected
-            ? "Məlumatların dəqiqləşdirilməsi üçün Innovation Hub administratoru ilə əlaqə saxlayın."
-            : "Emailiniz təsdiqlənib. Root administrator akademik məlumatlarınızı yoxladıqdan sonra portal funksiyaları açılacaq."}
-        </p>
-        <div style={{ marginTop: 25 }}>
-          <span className={`badge ${rejected ? "badge-red" : "badge-orange"}`}>
-            <ShieldCheck size={15} />
-            {user?.account_status}
-          </span>
-        </div>
-        <button
-          className="btn"
-          style={{ marginTop: 30 }}
-          onClick={() => void logout()}
-        >
-          Çıxış
-        </button>
+        {user?.full_name ? `${user.full_name}, ` : ""}
+        {rejected
+          ? "ofis qeydiyyat məlumatlarınızı təsdiq etmədi."
+          : approved
+            ? "kabinetin bütün bölmələri açıqdır."
+            : "emailiniz təsdiqlənib, indi ofis akademik məlumatlarınızı yoxlayır."}
+      </PortalTop>
+
+      <div className="track-lg">
+        <Stations steps={steps} label="Qeydiyyatın mərhələləri" />
       </div>
-    </>
+
+      {rejected ? (
+        <Notice tone="stop" title="Nə etməli?">
+          Məlumatları dəqiqləşdirmək üçün ASOIU Startap və TTO ofisi ilə əlaqə
+          saxlayın. Qeydiyyat zamanı göstərdiyiniz tələbə bileti nömrəsini və
+          emaili yanınızda saxlayın.
+        </Notice>
+      ) : approved ? (
+        <div>
+          <Link className="btn btn-primary" href="/portal/dashboard">
+            Kabinetə keç <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+      ) : (
+        <div className="stack">
+          <p className="soft">
+            Yoxlama bitəndə hesabınız açılacaq və bu səhifə əvəzinə kabinet
+            görünəcək. Bu müddətdə açıq proqramlar və ofisin xəbərləri ilə
+            tanış ola bilərsiniz.
+          </p>
+          <div className="cluster">
+            <Link className="btn" href="/programs">
+              Proqramlar
+            </Link>
+            <Link className="btn btn-quiet" href="/news">
+              Xəbərlər
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

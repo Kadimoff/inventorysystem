@@ -1,12 +1,20 @@
 "use client";
+
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Boxes, Lightbulb, Users } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Team } from "@/lib/types";
 import { PortalTop } from "@/components/portal-shell";
-import { PageError, Status } from "@/components/status";
+import { LoadingRows, PageError, Status } from "@/components/status";
+import { Goel } from "@/components/ui/motif";
 import { RemoteImage } from "@/components/remote-image";
+import { formatShortDate } from "@/lib/format";
+import { IdeaTrack } from "../../_parts/idea-track";
+import { Section } from "../../_parts/ui";
+import { useApproved } from "../../_parts/queries";
+
 type Member = {
   id: number;
   full_name: string;
@@ -30,118 +38,178 @@ type TeamDetail = Omit<Team, "members" | "devices" | "ideas"> & {
   devices: Device[];
   ideas: Array<{ id: number; title: string; status: string; score: number }>;
 };
+
+const DEVICE_STATUS: Record<string, [string, string]> = {
+  active: ["İstifadədə", "live"],
+  returned: ["Qaytarılıb", "done"],
+  partial: ["Qismən qaytarılıb", "turn"],
+  damaged: ["Zədəli", "stop"],
+};
+
+function quantity(value: number) {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(".", ",");
+}
+
 export default function TeamPage() {
-  const p = useParams<{ id: string }>();
-  const { data, error } = useQuery({
-    queryKey: ["team", p.id],
-    queryFn: () => api<{ data: TeamDetail }>(`/teams/${p.id}/`),
+  const approved = useApproved();
+  const { id } = useParams<{ id: string }>();
+  const query = useQuery({
+    enabled: approved,
+    queryKey: ["team", id],
+    queryFn: () => api<{ data: TeamDetail }>(`/teams/${id}/`),
   });
-  const team = data?.data;
+  const team = query.data?.data;
+  const back = (
+    <Link className="btn btn-quiet" href="/portal/teams">
+      <ArrowLeft size={18} aria-hidden="true" />
+      Komandalar
+    </Link>
+  );
+
+  if (query.isPending)
+    return (
+      <div className="portal-page">
+        <PortalTop title="Komanda" actions={back} />
+        <LoadingRows rows={4} />
+      </div>
+    );
+  if (query.error || !team)
+    return (
+      <div className="portal-page">
+        <PortalTop title="Komanda" actions={back} />
+        <PageError error={query.error} />
+      </div>
+    );
+
+  const facts: Array<[string, string]> = [
+    ["Startap", team.startup_names],
+    ["Sahə", team.industry],
+    ["Mərhələ", team.development_stage],
+    ["Kateqoriya", team.category],
+    ["Üzvlər", `${team.member_count} nəfər`],
+  ].filter(([, value]) => Boolean(value)) as Array<[string, string]>;
+
   return (
-    <>
-      <PortalTop title={team?.name || "Komanda"}>
-        <p className="page-copy">{team?.tagline || team?.description}</p>
+    <div className="portal-page">
+      <PortalTop title={team.name} actions={back}>
+        {team.tagline || "Startap komandası"}
       </PortalTop>
-      {error ? (
-        <PageError error={error} />
-      ) : (
-        team && (
-          <>
-            <div className="card panel">
-              <div className="grid grid-3">
-                <div>
-                  <div className="eyebrow">Sahə</div>
-                  <h3>{team.industry || "—"}</h3>
-                </div>
-                <div>
-                  <div className="eyebrow">İnkişaf mərhələsi</div>
-                  <h3>{team.development_stage || "—"}</h3>
-                </div>
-                <div>
-                  <div className="eyebrow">Kateqoriya</div>
-                  <h3>{team.category || "—"}</h3>
-                </div>
+
+      <div className="team-hero">
+        <span className="mark" style={{ "--mark": "112px" } as React.CSSProperties}>
+          {team.logo_url ? (
+            <RemoteImage src={team.logo_url} alt={`${team.name} loqosu`} />
+          ) : (
+            <Goel seed={`team-${team.id}-${team.name}`} k={5} title={team.name} />
+          )}
+        </span>
+        <div className="stack">
+          <dl className="facts">
+            {facts.map(([label, value]) => (
+              <div key={label} style={{ display: "contents" }}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
               </div>
-            </div>
-            <div className="grid grid-2" style={{ marginTop: 24 }}>
-              <section className="card panel">
-                <div className="panel-head">
-                  <h2>
-                    <Users size={22} /> Üzvlər
-                  </h2>
-                </div>
-                {team.members.map((m) => (
-                  <div className="list-row" key={m.id}>
-                    <div className="avatar">
-                      {m.avatar_url ? (
-                        <RemoteImage src={m.avatar_url} alt="" />
+            ))}
+          </dl>
+          {team.description ? <p className="soft">{team.description}</p> : null}
+        </div>
+      </div>
+
+      <div className="p-split">
+        <div className="p-col">
+          <Section id="members" title="Üzvlər" count={team.members.length}>
+            {team.members.length ? (
+              <ul className="ledger member-table">
+                {team.members.map((member) => (
+                  <li className="ledger-row" key={member.id}>
+                    <span className="avatar" aria-hidden="true">
+                      {member.avatar_url ? (
+                        <RemoteImage src={member.avatar_url} alt="" />
                       ) : (
-                        m.full_name[0]
+                        member.full_name.charAt(0).toUpperCase()
                       )}
-                    </div>
-                    <div>
-                      <strong>{m.full_name}</strong>
-                      <div style={{ color: "var(--blue)" }}>{m.role}</div>
-                      <small className="muted">{m.specialty}</small>
-                      <div>
-                        {m.skills.map((s) => (
-                          <span
-                            className="badge badge-blue"
-                            key={s}
-                            style={{ margin: "5px 4px 0 0" }}
-                          >
-                            {s}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+                    </span>
+                    <span>
+                      <span className="row-title">
+                        {member.full_name}
+                        {member.role ? <span className="member-role">{member.role}</span> : null}
+                      </span>
+                      <span className="row-sub">
+                        {[member.specialty, member.faculty].filter(Boolean).join(" · ")}
+                      </span>
+                      {member.responsibilities ? (
+                        <span className="row-sub">{member.responsibilities}</span>
+                      ) : null}
+                      {member.skills.length ? (
+                        <span className="row-sub">
+                          <span className="sr-only">Bacarıqlar: </span>
+                          {member.skills.join(" · ")}
+                        </span>
+                      ) : null}
+                    </span>
+                  </li>
                 ))}
-              </section>
-              <section className="card panel">
-                <div className="panel-head">
-                  <h2>
-                    <Boxes size={22} /> Təhvil verilən cihazlar
-                  </h2>
-                </div>
-                {team.devices.length ? (
-                  team.devices.map((d) => (
-                    <div className="list-row" key={d.id}>
-                      <div className="icon-box">
-                        <Boxes />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <strong>{d.product_name}</strong>
-                        <div className="muted">
-                          {d.inventory_code} · {d.quantity}
-                        </div>
-                      </div>
-                      <Status value={d.status} />
-                    </div>
-                  ))
-                ) : (
-                  <div className="empty">Cihaz təhvili yoxdur.</div>
-                )}
-              </section>
-            </div>
-            <section className="card panel" style={{ marginTop: 24 }}>
-              <div className="panel-head">
-                <h2>
-                  <Lightbulb size={22} /> İdeyalar
-                </h2>
-              </div>
-              <div className="grid grid-3">
-                {team.ideas.map((i) => (
-                  <div className="card panel" key={i.id}>
-                    <h3>{i.title}</h3>
-                    <Status value={i.status} />
-                  </div>
+              </ul>
+            ) : (
+              <p className="p-calm">Komandada aktiv üzv yoxdur.</p>
+            )}
+          </Section>
+
+          <Section id="ideas" title="İdeyalar" count={team.ideas.length}>
+            {team.ideas.length ? (
+              <ul className="ledger idea-table">
+                {team.ideas.map((idea) => (
+                  <li className="ledger-row" key={idea.id}>
+                    <span className="c-title row-title">{idea.title}</span>
+                    <span className="c-track">
+                      <IdeaTrack status={idea.status} />
+                    </span>
+                    <span className="c-status">
+                      <Status value={idea.status} />
+                    </span>
+                    <span className="c-score row-date">
+                      {idea.score} <span className="faint">bal</span>
+                    </span>
+                  </li>
                 ))}
-              </div>
-            </section>
-          </>
-        )
-      )}
-    </>
+              </ul>
+            ) : (
+              <p className="p-calm">Komandanın təqdim olunmuş ideyası yoxdur.</p>
+            )}
+          </Section>
+        </div>
+
+        <Section id="devices" title="Təhvil verilən cihazlar" count={team.devices.length}>
+          {team.devices.length ? (
+            <ul className="ledger device-table">
+              {team.devices.map((device) => {
+                const [label, tone] = DEVICE_STATUS[device.status?.toLowerCase()] || [
+                  device.status,
+                  "live",
+                ];
+                return (
+                  <li className="ledger-row" key={device.id}>
+                    <span>
+                      <span className="row-title">{device.product_name}</span>
+                      <span className="row-sub num">
+                        {[device.inventory_code, `${quantity(device.quantity)} ədəd`, formatShortDate(device.assigned_at)]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                    <span className="tag" data-tone={tone}>
+                      {label}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="p-calm">Komandaya cihaz təhvil verilməyib.</p>
+          )}
+        </Section>
+      </div>
+    </div>
   );
 }

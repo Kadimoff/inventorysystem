@@ -1,220 +1,358 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
-import { FormEvent, useEffect, useState } from "react";
+
 import Link from "next/link";
-import { Camera, Plus, Trash2 } from "lucide-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormEvent, useState } from "react";
+import { ArrowRight, Download, Plus, Trash2 } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, downloadFile } from "@/lib/api";
 import type { Profile } from "@/lib/types";
-import { PortalTop } from "@/components/portal-shell";
-import { PageError } from "@/components/status";
+import { AccountBadge, PortalTop } from "@/components/portal-shell";
+import { LoadingRows, PageError } from "@/components/status";
 import { useAuth } from "@/components/providers";
 import { RemoteImage } from "@/components/remote-image";
-type SkillRow = { name: string; level: string };
+import { FileChip, FilePicker, fileProblem, MB } from "../_parts/files";
+import { useMe } from "../_parts/queries";
+import {
+  apiFieldErrors,
+  describedBy,
+  errorText,
+  Field,
+  FormError,
+  Section,
+} from "../_parts/ui";
+
+const AVATAR_RULE = { extensions: ["jpg", "jpeg", "png", "webp"], maxBytes: 5 * MB };
+/* skill levels are UPPERCASE in the API (StudentSkill.Level) */
+const LEVELS = [
+  ["BEGINNER", "Başlanğıc"],
+  ["INTERMEDIATE", "Orta"],
+  ["ADVANCED", "Yüksək"],
+] as const;
+
 export default function ProfilePage() {
+  const me = useMe();
+  const [pdfError, setPdfError] = useState("");
+  const profile = me.data;
+
+  return (
+    <div className="portal-page">
+      <PortalTop
+        title="Profil"
+        actions={
+          <>
+            <AccountBadge />
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setPdfError("");
+                downloadFile("/me/export/pdf/", "telebe-profili.pdf").catch((error) =>
+                  setPdfError(errorText(error)),
+                );
+              }}
+            >
+              <Download size={18} aria-hidden="true" />
+              PDF kimi endir
+            </button>
+          </>
+        }
+      >
+        Ofis müraciətlərinizə baxanda bu məlumatları görür.
+      </PortalTop>
+      {pdfError ? (
+        <p className="field-error" role="alert">
+          {pdfError}
+        </p>
+      ) : null}
+
+      {me.isPending ? (
+        <LoadingRows rows={4} />
+      ) : me.error || !profile ? (
+        <PageError error={me.error} />
+      ) : (
+        <div className="p-split">
+          <div className="p-col">
+            <PersonalForm key={profile.id} profile={profile} />
+          </div>
+          <div className="p-col">
+            <SkillsEditor key={profile.id} profile={profile} />
+            <Section id="teams" title="Komandalarım" count={profile.teams.length}>
+              {profile.teams.length ? (
+                <ul className="mini-list">
+                  {profile.teams.map((team) => (
+                    <li key={team.id}>
+                      <Link className="mini-row" href={`/portal/teams/${team.id}`}>
+                        <span className="note-knot" aria-hidden="true" />
+                        <span>
+                          <span className="row-title">{team.name}</span>
+                          <span className="row-sub">
+                            {team.role || "Üzv"}
+                            {team.is_primary ? " · əsas komanda" : ""}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="p-calm">Hələ komanda üzvü deyilsiniz.</p>
+              )}
+            </Section>
+            <Section id="security" title="Hesab təhlükəsizliyi">
+              <p className="soft">
+                Şifrəni dəyişəndə bütün cihazlardakı sessiyalar bağlanır.
+              </p>
+              <Link className="link-arrow" href="/portal/account">
+                Şifrəni dəyiş <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </Section>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PersonalForm({ profile }: { profile: Profile }) {
   const qc = useQueryClient();
   const { reload } = useAuth();
-  const query = useQuery({
-    queryKey: ["me"],
-    queryFn: () => api<{ data: Profile }>("/me/"),
-  });
-  const [skills, setSkills] = useState<SkillRow[]>([]);
-  useEffect(() => {
-    if (query.data)
-      setSkills(
-        query.data.data.skills.map((s) => ({ name: s.name, level: s.level })),
-      );
-  }, [query.data]);
+  const [avatar, setAvatar] = useState<File | null>(null);
+  const [avatarError, setAvatarError] = useState("");
+  const [saved, setSaved] = useState(false);
   const save = useMutation({
-    mutationFn: (fd: FormData) => api("/me/", { method: "PATCH", body: fd }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["me"] });
+    mutationFn: (form: FormData) =>
+      api<{ data: Profile }>("/me/", { method: "PATCH", body: form }),
+    onMutate: () => setSaved(false),
+    onSuccess: (result) => {
+      qc.setQueryData(["me"], result);
+      setAvatar(null);
+      setSaved(true);
       void reload();
     },
   });
-  const saveSkills = useMutation({
-    mutationFn: () =>
-      api("/me/skills/", { method: "PUT", body: JSON.stringify({ skills }) }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["me"] }),
-  });
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    save.mutate(new FormData(e.currentTarget));
+  const errors = apiFieldErrors(save.error);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (avatarError) return;
+    const data = new FormData(event.currentTarget);
+    const form = new FormData();
+    form.append("phone", String(data.get("phone") || "").trim());
+    form.append("bio", String(data.get("bio") || "").trim());
+    if (avatar) form.append("avatar", avatar);
+    save.mutate(form);
   }
-  const p = query.data?.data;
+
+  const facts: Array<[string, string]> = [
+    ["Email", profile.email],
+    ["Ata adı", profile.father_name],
+    ["Fakültə", profile.faculty],
+    ["İxtisas", profile.specialty],
+    ["Qrup", profile.group_number],
+  ];
+
   return (
-    <>
-      <PortalTop title="Profil">
-        <p className="page-copy">
-          Şəxsi məlumatlarınız, bacarıqlarınız və komanda əlaqələriniz.
-        </p>
-      </PortalTop>
-      {query.error ? (
-        <PageError error={query.error} />
-      ) : (
-        p && (
-          <div className="split">
-            <form className="card panel form-grid" onSubmit={submit}>
-              <div className="profile-hero">
-                <div className="avatar avatar-large">
-                  {p.avatar_url ? (
-                    <RemoteImage src={p.avatar_url} alt="Profil" />
-                  ) : (
-                    p.full_name[0]
-                  )}
-                </div>
-                <div>
-                  <h2>{p.full_name}</h2>
-                  <p className="muted">{p.student_card_number}</p>
-                </div>
-              </div>
-              <div className="field">
-                <label>
-                  <Camera size={16} /> Profil şəkli
-                </label>
-                <input
-                  className="input"
-                  name="avatar"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                />
-              </div>
-              <div className="grid grid-2">
-                <div className="field">
-                  <label>Email</label>
-                  <input className="input" value={p.email} disabled />
-                </div>
-                <div className="field">
-                  <label>Telefon</label>
-                  <input
-                    className="input"
-                    name="phone"
-                    defaultValue={p.phone}
-                  />
-                </div>
-                <div className="field">
-                  <label>Fakültə</label>
-                  <input className="input" value={p.faculty} disabled />
-                </div>
-                <div className="field">
-                  <label>İxtisas / qrup</label>
-                  <input
-                    className="input"
-                    value={`${p.specialty} / ${p.group_number}`}
-                    disabled
-                  />
-                </div>
-              </div>
-              <div className="field">
-                <label>Haqqımda</label>
-                <textarea className="input" name="bio" defaultValue={p.bio} />
-              </div>
-              {save.error && <div className="error">{save.error.message}</div>}
-              {save.isSuccess && <div className="toast">Profil yeniləndi.</div>}
-              <button className="btn btn-primary">Profili saxla</button>
-              <button
-                className="btn"
-                type="button"
-                onClick={() =>
-                  void downloadFile("/me/export/pdf/", "telebe-profili.pdf")
-                }
-              >
-                Profili PDF kimi endir
-              </button>
-              <Link className="btn" href="/portal/account">
-                Hesab təhlükəsizliyi
-              </Link>
-            </form>
-            <div style={{ display: "grid", gap: 22, alignContent: "start" }}>
-              <section className="card panel">
-                <div className="panel-head">
-                  <h2>Bacarıqlar</h2>
-                  <button
-                    className="btn"
-                    onClick={() =>
-                      setSkills((s) => [
-                        ...s,
-                        { name: "", level: "INTERMEDIATE" },
-                      ])
-                    }
-                  >
-                    <Plus />
-                    Əlavə et
-                  </button>
-                </div>
-                <div className="form-grid">
-                  {skills.map((s, i) => (
-                    <div className="skill-row" key={i}>
-                      <input
-                        className="input"
-                        aria-label="Bacarıq"
-                        value={s.name}
-                        onChange={(e) =>
-                          setSkills((rows) =>
-                            rows.map((r, j) =>
-                              j === i ? { ...r, name: e.target.value } : r,
-                            ),
-                          )
-                        }
-                      />
-                      <select
-                        className="input"
-                        aria-label="Səviyyə"
-                        value={s.level}
-                        onChange={(e) =>
-                          setSkills((rows) =>
-                            rows.map((r, j) =>
-                              j === i ? { ...r, level: e.target.value } : r,
-                            ),
-                          )
-                        }
-                      >
-                        <option value="BEGINNER">Başlanğıc</option>
-                        <option value="INTERMEDIATE">Orta</option>
-                        <option value="ADVANCED">Yüksək</option>
-                      </select>
-                      <button
-                        className="btn btn-danger"
-                        aria-label="Sil"
-                        onClick={() =>
-                          setSkills((rows) => rows.filter((_, j) => j !== i))
-                        }
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                {saveSkills.error && (
-                  <p className="error">{saveSkills.error.message}</p>
-                )}
-                <button
-                  className="btn btn-green"
-                  style={{ marginTop: 18 }}
-                  onClick={() => saveSkills.mutate()}
-                >
-                  Bacarıqları saxla
-                </button>
-              </section>
-              <section className="card panel">
-                <h2>Komandalar</h2>
-                {p.teams.map((t) => (
-                  <Link
-                    className="list-row"
-                    href={`/portal/teams/${t.id}`}
-                    key={t.id}
-                  >
-                    <div>
-                      <strong>{t.name}</strong>
-                      <div className="muted">{t.role || "Üzv"}</div>
-                    </div>
-                  </Link>
-                ))}
-              </section>
-            </div>
+    <Section id="personal" title="Şəxsi məlumat">
+      <div className="id-card">
+        <span className="avatar" aria-hidden="true">
+          {profile.avatar_url ? (
+            <RemoteImage src={profile.avatar_url} alt="" />
+          ) : (
+            (profile.full_name || "T").charAt(0).toUpperCase()
+          )}
+        </span>
+        <div>
+          <h2>{profile.full_name}</h2>
+          <p className="faint">
+            Tələbə bileti: <span className="ref">{profile.student_card_number || "—"}</span>
+          </p>
+        </div>
+      </div>
+      <dl className="facts facts-tight">
+        {facts.map(([label, value]) => (
+          <div key={label} style={{ display: "contents" }}>
+            <dt>{label}</dt>
+            <dd>{value || "—"}</dd>
           </div>
-        )
+        ))}
+      </dl>
+      <p className="faint">
+        Akademik məlumatlar qeydiyyat zamanı yoxlanılıb; dəyişmək lazımdırsa,
+        ofisə müraciət edin.
+      </p>
+      <form className="form" onSubmit={submit} noValidate>
+        <Field
+          id="phone"
+          label="Telefon"
+          hint="Ofis sizinlə bu nömrə ilə əlaqə saxlaya bilər."
+          error={errors.phone}
+        >
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            className="input num"
+            placeholder="+994501234567"
+            maxLength={40}
+            defaultValue={profile.phone}
+            aria-invalid={errors.phone ? true : undefined}
+            aria-describedby={describedBy("phone", true, errors.phone)}
+          />
+        </Field>
+        <Field id="bio" label="Haqqımda" optional>
+          <textarea
+            id="bio"
+            name="bio"
+            className="textarea"
+            rows={4}
+            defaultValue={profile.bio}
+          />
+        </Field>
+        <Field
+          id="avatar"
+          label="Profil şəkli"
+          optional
+          hint="JPG, PNG və ya WebP, ən çox 5 MB."
+          error={avatarError || errors.avatar}
+        >
+          {avatar ? (
+            <FileChip
+              name={avatar.name}
+              size={avatar.size}
+              onRemove={() => setAvatar(null)}
+            />
+          ) : (
+            <FilePicker
+              id="avatar"
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              invalid={Boolean(avatarError || errors.avatar)}
+              describedBy={describedBy("avatar", true, avatarError || errors.avatar)}
+              label="Şəkil seç"
+              onPick={(file, input) => {
+                const problem = file ? fileProblem(file, AVATAR_RULE) : null;
+                setAvatarError(problem || "");
+                if (problem) input.value = "";
+                setAvatar(problem ? null : file);
+              }}
+            />
+          )}
+        </Field>
+        {save.isError && !Object.keys(errors).length ? (
+          <FormError error={save.error} />
+        ) : null}
+        <div className="step-actions">
+          <button type="submit" className="btn btn-primary" disabled={save.isPending}>
+            {save.isPending ? "Saxlanılır…" : "Profili saxla"}
+          </button>
+          <span className="faint" role="status">
+            {saved ? "Profil yeniləndi." : ""}
+          </span>
+        </div>
+      </form>
+    </Section>
+  );
+}
+
+function SkillsEditor({ profile }: { profile: Profile }) {
+  const qc = useQueryClient();
+  const [rows, setRows] = useState(
+    profile.skills.map((skill) => ({ name: skill.name, level: skill.level })),
+  );
+  const [saved, setSaved] = useState(false);
+  const save = useMutation({
+    mutationFn: () =>
+      api<{ data: Profile }>("/me/skills/", {
+        method: "PUT",
+        body: JSON.stringify({
+          skills: rows
+            .map((row) => ({ ...row, name: row.name.trim() }))
+            .filter((row) => row.name),
+        }),
+      }),
+    onMutate: () => setSaved(false),
+    onSuccess: (result) => {
+      qc.setQueryData(["me"], result);
+      setSaved(true);
+    },
+  });
+  const edit = (index: number, patch: Partial<{ name: string; level: string }>) => {
+    setSaved(false);
+    setRows((current) =>
+      current.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    );
+  };
+
+  return (
+    <Section id="skills" title="Bacarıqlar" count={rows.filter((row) => row.name.trim()).length}>
+      {rows.length ? (
+        <div className="stack" style={{ "--gap": "8px" } as React.CSSProperties}>
+          {rows.map((row, index) => (
+            <div className="skill-row" key={index}>
+              <input
+                className="input"
+                aria-label={`Bacarıq ${index + 1}`}
+                placeholder="Məsələn: Python"
+                maxLength={100}
+                value={row.name}
+                onChange={(event) => edit(index, { name: event.target.value })}
+              />
+              <select
+                className="select"
+                aria-label={`Bacarıq ${index + 1}: səviyyə`}
+                value={row.level}
+                onChange={(event) => edit(index, { level: event.target.value })}
+              >
+                {LEVELS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn btn-danger"
+                aria-label={`Bacarıq ${index + 1}: sil`}
+                onClick={() => {
+                  setSaved(false);
+                  setRows((current) => current.filter((_, i) => i !== index));
+                }}
+              >
+                <Trash2 size={16} aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="p-calm">Bacarıq əlavə edilməyib.</p>
       )}
-    </>
+      {save.isError ? <FormError error={save.error} /> : null}
+      <div className="step-actions">
+        <button
+          type="button"
+          className="btn"
+          disabled={rows.length >= 30}
+          onClick={() => {
+            setSaved(false);
+            setRows((current) => [...current, { name: "", level: "INTERMEDIATE" }]);
+          }}
+        >
+          <Plus size={18} aria-hidden="true" />
+          Əlavə et
+        </button>
+        <button
+          type="button"
+          className="btn btn-ink"
+          disabled={save.isPending}
+          onClick={() => save.mutate()}
+        >
+          {save.isPending ? "Saxlanılır…" : "Bacarıqları saxla"}
+        </button>
+        <span className="faint" role="status">
+          {saved ? "Saxlanıldı." : ""}
+        </span>
+      </div>
+    </Section>
   );
 }

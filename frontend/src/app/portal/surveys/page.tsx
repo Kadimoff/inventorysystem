@@ -1,51 +1,94 @@
 "use client";
+
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { ClipboardCheck } from "lucide-react";
-import { api } from "@/lib/api";
-import type { Survey } from "@/lib/types";
 import { PortalTop } from "@/components/portal-shell";
-import { PageError, Status } from "@/components/status";
-export default function Surveys() {
-  const { data, error } = useQuery({
-    queryKey: ["surveys"],
-    queryFn: () => api<{ data: Survey[] }>("/surveys/"),
-  });
+import { LoadingRows, PageError } from "@/components/status";
+import { daysUntil, deadlineLabel, formatShortDate } from "@/lib/format";
+import type { Survey } from "@/lib/types";
+import { useSurveys } from "../_parts/queries";
+import { Section } from "../_parts/ui";
+
+function SurveyTable({ rows, done }: { rows: Survey[]; done?: boolean }) {
   return (
-    <>
-      <PortalTop title="Sorğular">
-        <p className="page-copy">
-          Aktiv proqram və ümumi rəy sorğularını vaxtında cavablandırın.
-        </p>
-      </PortalTop>
-      {error ? (
-        <PageError error={error} />
-      ) : (
-        <div className="grid grid-2">
-          {data?.data.map((s) => (
-            <Link
-              className="card panel"
-              href={`/portal/surveys/${s.id}`}
-              key={s.id}
-            >
-              <div className="panel-head">
-                <div className="icon-box">
-                  <ClipboardCheck />
-                </div>
-                <Status value={s.completed ? "completed" : "active"} />
-              </div>
-              <h3>{s.title}</h3>
-              <p>{s.description}</p>
-              <small className="muted">
-                {s.program || "Ümumi"}
-                {s.deadline
-                  ? ` · ${new Date(s.deadline).toLocaleDateString("az-AZ")}`
-                  : ""}
-              </small>
+    <ul className="ledger survey-table">
+      {rows.map((survey) => {
+        const days = daysUntil(survey.deadline);
+        const closed = days !== null && days < 0;
+        return (
+          <li key={survey.id}>
+            <Link className="ledger-row" href={`/portal/surveys/${survey.id}`}>
+              <span>
+                <span className="row-title">{survey.title}</span>
+                {survey.description ? (
+                  <span className="row-sub clamp-2">{survey.description}</span>
+                ) : null}
+                <span className="row-sub">{survey.program || "Ümumi sorğu"}</span>
+              </span>
+              <span className="deadline" data-urgent={!done && days !== null && days <= 3}>
+                {survey.deadline ? (
+                  <>
+                    <strong>{formatShortDate(survey.deadline)}</strong>
+                    <span>{done ? "son tarix" : deadlineLabel(survey.deadline)}</span>
+                  </>
+                ) : (
+                  <span>Son tarix yoxdur</span>
+                )}
+              </span>
+              <span className="row-actions">
+                {done ? (
+                  <span className="tag" data-tone="done">
+                    Cavablandırılıb
+                  </span>
+                ) : closed ? (
+                  <span className="tag" data-tone="draft">
+                    Müddət bitib
+                  </span>
+                ) : (
+                  <span className="tag" data-tone="turn">
+                    Cavab gözlənilir
+                  </span>
+                )}
+              </span>
             </Link>
-          ))}
-        </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export default function SurveysPage() {
+  const query = useSurveys();
+  const rows = query.data?.data ?? [];
+  const open = rows.filter((survey) => !survey.completed);
+  const done = rows.filter((survey) => survey.completed);
+
+  return (
+    <div className="portal-page">
+      <PortalTop title="Sorğular">
+        Ofisin rəy sorğuları. Cavablarınız proqram və xidmətləri yaxşılaşdırmaq
+        üçün istifadə olunur.
+      </PortalTop>
+      {query.isPending ? (
+        <LoadingRows rows={3} />
+      ) : query.error ? (
+        <PageError error={query.error} />
+      ) : (
+        <>
+          <Section id="open" title="Cavab gözləyən" count={open.length}>
+            {open.length ? (
+              <SurveyTable rows={open} />
+            ) : (
+              <p className="p-calm">Cavab gözləyən sorğu yoxdur.</p>
+            )}
+          </Section>
+          {done.length ? (
+            <Section id="done" title="Cavablandırılmış" count={done.length}>
+              <SurveyTable rows={done} done />
+            </Section>
+          ) : null}
+        </>
       )}
-    </>
+    </div>
   );
 }

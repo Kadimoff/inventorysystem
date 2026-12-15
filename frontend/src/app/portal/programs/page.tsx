@@ -1,121 +1,196 @@
 "use client";
+
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { CalendarDays, ClipboardList } from "lucide-react";
-import { api } from "@/lib/api";
-import type { Application, Paginated, Program } from "@/lib/types";
 import { PortalTop } from "@/components/portal-shell";
-import { PageError, Status } from "@/components/status";
+import { LoadingRows, PageError, Status } from "@/components/status";
+import { Goel } from "@/components/ui/motif";
 import { RemoteImage } from "@/components/remote-image";
-export default function Programs() {
-  const router = useRouter();
-  const programs = useQuery({
-    queryKey: ["portal-programs"],
-    queryFn: () => api<Paginated<Program>>("/programs/"),
-  });
-  const apps = useQuery({
-    queryKey: ["applications"],
-    queryFn: () => api<Paginated<Application>>("/me/program-applications/"),
-  });
-  const create = useMutation({
-    mutationFn: (program_id: number) =>
-      api<{ data: Application }>("/me/program-applications/", {
-        method: "POST",
-        body: JSON.stringify({ program_id }),
-      }),
-    onSuccess: (r) => router.push(`/portal/programs/applications/${r.data.id}`),
-  });
+import { daysUntil, deadlineLabel, formatShortDate } from "@/lib/format";
+import type { Program } from "@/lib/types";
+import {
+  fromProgramApplication,
+  RecordTable,
+} from "../_parts/application-table";
+import {
+  useProgramApplications,
+  usePrograms,
+  useStartProgramApplication,
+} from "../_parts/queries";
+import { errorText, Section } from "../_parts/ui";
+
+type ProgramRow = Program & { start_date?: string | null; end_date?: string | null };
+
+function period(program: ProgramRow) {
+  if (program.start_date && program.end_date)
+    return `${formatShortDate(program.start_date)} – ${formatShortDate(program.end_date)}`;
+  if (program.start_date) return `Başlayır: ${formatShortDate(program.start_date)}`;
+  return "";
+}
+
+export default function ProgramsPage() {
+  const programs = usePrograms();
+  const apps = useProgramApplications();
+  const start = useStartProgramApplication();
+  const rows = (programs.data?.data ?? []) as ProgramRow[];
+  const open = rows.filter((program) => program.application_open);
+  const other = rows.filter((program) => !program.application_open);
+  const myApps = (apps.data?.data ?? []).map(fromProgramApplication);
+
   return (
-    <>
+    <div className="portal-page">
       <PortalTop title="Proqramlar">
-        <p className="page-copy">
-          İnkubasiya imkanlarını araşdırın, müraciətinizi qaralama kimi
-          hazırlayın və təqdim edin.
-        </p>
+        Universitetin inkubasiya proqramları. Müraciəti qaralama kimi başlayın,
+        son tarixə qədər tamamlayıb göndərin.
       </PortalTop>
-      {programs.error ? (
-        <PageError error={programs.error} />
-      ) : (
-        <section>
-          <div className="section-head">
-            <h2>Aktiv proqramlar</h2>
-          </div>
-          <div className="grid grid-3">
-            {programs.data?.data.map((p) => (
-              <article className="card" key={p.id}>
-                {p.cover_url ? (
-                  <div className="media">
-                    <RemoteImage src={p.cover_url} alt="" />
-                  </div>
-                ) : (
-                  <div className="media">
-                    <ClipboardList size={50} />
-                  </div>
-                )}
-                <div className="card-body">
-                  <Status value={p.status} />
-                  <h3>{p.name}</h3>
-                  <p>{p.summary}</p>
-                  <small className="muted">
-                    <CalendarDays size={14} />{" "}
-                    {p.application_deadline
-                      ? new Date(p.application_deadline).toLocaleDateString(
-                          "az-AZ",
-                        )
-                      : "Tarix məhdudiyyəti yoxdur"}
-                  </small>
-                  {p.own_application_id ? (
+
+      <Section id="open" title="Qəbulu açıq proqramlar" count={programs.isPending ? undefined : open.length}>
+        {programs.isPending ? (
+          <LoadingRows rows={3} />
+        ) : programs.error ? (
+          <PageError error={programs.error} />
+        ) : open.length ? (
+          <ul className="ledger prog-table">
+            {open.map((program) => {
+              const days = daysUntil(program.application_deadline);
+              const own = program.own_application_id;
+              const meta = [program.format, program.location, period(program)]
+                .filter(Boolean)
+                .join(" · ");
+              return (
+                <li className="ledger-row" key={program.id}>
+                  <span className="c-mark mark">
+                    {program.cover_url ? (
+                      <RemoteImage src={program.cover_url} alt="" />
+                    ) : (
+                      <Goel seed={program.slug} k={4} />
+                    )}
+                  </span>
+                  <span className="c-title">
+                    <span className="row-title">{program.name}</span>
+                    {program.summary ? (
+                      <span className="row-sub">{program.summary}</span>
+                    ) : null}
+                    {meta ? <span className="row-sub num">{meta}</span> : null}
+                    {program.eligibility ? (
+                      <span className="row-sub">Kimlər üçün: {program.eligibility}</span>
+                    ) : null}
+                  </span>
+                  <span className="c-due deadline" data-urgent={days !== null && days <= 3}>
+                    {program.application_deadline ? (
+                      <>
+                        <strong>{formatShortDate(program.application_deadline)}</strong>
+                        <span>{deadlineLabel(program.application_deadline)}</span>
+                      </>
+                    ) : (
+                      <span>Son tarix yoxdur</span>
+                    )}
+                  </span>
+                  <span className="c-action row-actions">
+                    {own ? (
+                      <>
+                        <Status value={program.own_application_status} />
+                        <Link
+                          className="btn btn-sm"
+                          href={`/portal/programs/applications/${own}`}
+                        >
+                          {(program.own_application_status || "").toLowerCase() === "draft"
+                            ? "Davam et"
+                            : "Müraciətə bax"}
+                          <span className="sr-only">: {program.name}</span>
+                        </Link>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        disabled={start.isPending}
+                        onClick={() => start.mutate(program.id)}
+                      >
+                        {start.isPending && start.variables === program.id
+                          ? "Yaradılır…"
+                          : "Müraciət et"}
+                        <span className="sr-only">: {program.name}</span>
+                      </button>
+                    )}
+                    <Link className="btn btn-sm btn-quiet" href={`/programs/${program.slug}`}>
+                      Ətraflı
+                      <span className="sr-only">: {program.name}</span>
+                    </Link>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="p-calm">
+            Hazırda qəbulu açıq proqram yoxdur. Yeni proqram elan olunanda
+            bildiriş alacaqsınız.
+          </p>
+        )}
+        {start.isError ? (
+          <p className="field-error" role="alert">
+            {errorText(start.error)}
+          </p>
+        ) : null}
+      </Section>
+
+      <Section id="mine" title="Proqram müraciətlərim" count={apps.isPending ? undefined : myApps.length}>
+        {apps.isPending ? (
+          <LoadingRows rows={2} />
+        ) : apps.error ? (
+          <PageError error={apps.error} />
+        ) : myApps.length ? (
+          <RecordTable rows={myApps} />
+        ) : (
+          <p className="p-calm">
+            Hələ proqrama müraciət etməmisiniz. Yuxarıdakı proqramlardan birini
+            seçib “Müraciət et” düyməsini basın.
+          </p>
+        )}
+      </Section>
+
+      {other.length ? (
+        <Section id="other" title="Digər proqramlar">
+          <ul className="ledger prog-table">
+            {other.map((program) => (
+              <li className="ledger-row" key={program.id}>
+                <span className="c-mark mark">
+                  {program.cover_url ? (
+                    <RemoteImage src={program.cover_url} alt="" />
+                  ) : (
+                    <Goel seed={program.slug} k={4} hollow />
+                  )}
+                </span>
+                <span className="c-title">
+                  <span className="row-title">{program.name}</span>
+                  <span className="row-sub num">
+                    {period(program) || program.summary}
+                  </span>
+                </span>
+                <span className="c-due deadline">
+                  {program.application_deadline ? (
+                    <>
+                      <strong>{formatShortDate(program.application_deadline)}</strong>
+                      <span>qəbul bitib</span>
+                    </>
+                  ) : null}
+                </span>
+                <span className="c-action row-actions">
+                  <Status value={program.status} />
+                  {program.own_application_id ? (
                     <Link
-                      className="btn"
-                      style={{ marginTop: 16 }}
-                      href={`/portal/programs/applications/${p.own_application_id}`}
+                      className="btn btn-sm"
+                      href={`/portal/programs/applications/${program.own_application_id}`}
                     >
                       Müraciətə bax
                     </Link>
-                  ) : (
-                    <button
-                      className="btn btn-primary"
-                      style={{ marginTop: 16 }}
-                      disabled={!p.application_open || create.isPending}
-                      onClick={() => create.mutate(p.id)}
-                    >
-                      Müraciət yarat
-                    </button>
-                  )}
-                </div>
-              </article>
+                  ) : null}
+                </span>
+              </li>
             ))}
-          </div>
-        </section>
-      )}
-      <section className="section">
-        <div className="section-head">
-          <h2>Müraciətlərim</h2>
-        </div>
-        {apps.error ? (
-          <PageError error={apps.error} />
-        ) : (
-          <div className="grid grid-2">
-            {apps.data?.data.map((a) => (
-              <Link
-                className="card panel"
-                key={a.id}
-                href={`/portal/programs/applications/${a.id}`}
-              >
-                <div className="panel-head">
-                  <strong>{a.program.name}</strong>
-                  <Status value={a.status} />
-                </div>
-                <small className="muted">
-                  Son yeniləmə:{" "}
-                  {new Date(a.draft_updated_at).toLocaleString("az-AZ")}
-                </small>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-    </>
+          </ul>
+        </Section>
+      ) : null}
+    </div>
   );
 }

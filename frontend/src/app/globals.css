@@ -1327,6 +1327,15 @@ button.ledger-row:hover {
   flex: none;
 }
 
+button.rail-link {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .rail-link:hover {
   background: var(--indigo-75);
   color: var(--indigo-900);
@@ -1366,11 +1375,24 @@ button.ledger-row:hover {
 }
 
 .rail-user {
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: var(--s-3);
   padding: var(--s-2);
   min-width: 0;
+}
+
+.rail-user:hover strong {
+  text-decoration: underline;
+  text-decoration-color: var(--madder-300);
+}
+
+.rail-user .faint {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rail-user strong {
@@ -1482,6 +1504,7 @@ button.ledger-row:hover {
   padding-bottom: var(--s-9);
 }
 .portal-solo > header {
+  justify-content: space-between;
   border-bottom: 1px solid var(--rule);
   margin-bottom: var(--s-7);
 }
