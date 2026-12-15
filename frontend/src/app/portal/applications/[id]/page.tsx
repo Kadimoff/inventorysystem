@@ -217,9 +217,12 @@ function Record({
           </Section>
         </div>
 
-        <aside className="p-col p-aside-sticky" aria-label="Müraciətin məlumatları">
+        <aside
+          className="p-col p-aside-sticky p-aside-flow"
+          aria-label="Müraciətin məlumatları"
+        >
           {anyAction ? (
-            <Section id="actions" title="Növbəti addım">
+            <Section id="actions" title="Növbəti addım" className="p-first">
               <div className="stack">
                 {app.can_submit ? (
                   <>
@@ -529,7 +532,7 @@ function EditForm({
   const hasFieldErrors = Object.keys(form.formState.errors).length > 0 || fileError;
 
   return (
-    <Section id="edit" title="Müraciəti yeniləyin">
+    <Section id="edit" title="Müraciəti yeniləyin" className="p-reveal">
       <form
         className="form"
         noValidate

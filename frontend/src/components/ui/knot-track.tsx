@@ -51,16 +51,19 @@ function stationsFor(status: string): Array<{ label: string; state: StepState }>
 export function KnotTrack({
   status,
   compact = false,
+  label = "Müraciətin mərhələləri",
 }: {
   status: string;
   compact?: boolean;
+  /** accessible name of the track */
+  label?: string;
 }) {
   const steps = stationsFor(status);
   return (
     <ol
       className={`knot-track ${compact ? "knot-track-compact" : ""}`}
       style={{ "--steps": steps.length } as React.CSSProperties}
-      aria-label="Müraciətin mərhələləri"
+      aria-label={label}
     >
       {steps.map((step, index) => (
         <li

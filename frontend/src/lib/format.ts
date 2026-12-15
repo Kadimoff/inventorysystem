@@ -59,6 +59,20 @@ export function formatDateTime(value?: string | null, fallback = "—") {
     : fallback;
 }
 
+/** 14:05 */
+export function formatTime(value?: string | null, fallback = "—") {
+  const date = parse(value);
+  return date ? `${pad(date.getHours())}:${pad(date.getMinutes())}` : fallback;
+}
+
+/** "Bu gün", "Dünən" or "16 dekabr 2026": a heading for records of one day */
+export function dayHeading(value?: string | null) {
+  const days = daysUntil(value);
+  if (days === 0) return "Bu gün";
+  if (days === -1) return "Dünən";
+  return formatDate(value);
+}
+
 /** Whole days from today until the date; negative when past. */
 export function daysUntil(value?: string | null) {
   const date = parse(value);

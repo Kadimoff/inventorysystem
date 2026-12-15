@@ -43,6 +43,13 @@ function kindOf(product: Product) {
 
 type Cart = Record<number, { product: Product; qty: number }>;
 
+const ROUTE: Array<[string, string]> = [
+  ["Seçin", "Kataloqdan cihaz və ya materialı miqdarı ilə seçin."],
+  ["Əsaslandırın", "Müddəti və nə üçün lazım olduğunu yazıb göndərin."],
+  ["Ofis baxır", "Sorğunun mərhələsi “Sorğularım” bölməsində və bildirişlərdə görünür."],
+  ["Təhvil", "Təsdiqlənəndə təhvil üçün sizinlə əlaqə saxlanılır."],
+];
+
 export default function ResourcesPage() {
   const approved = useApproved();
   const qc = useQueryClient();
@@ -354,9 +361,22 @@ export default function ResourcesPage() {
                   </button>
                 </form>
               ) : (
-                <p className="p-calm">
-                  Kataloqdan məhsul seçin — seçdikləriniz burada toplanacaq.
-                </p>
+                <>
+                  <p className="p-calm">
+                    Kataloqdan məhsul seçin — seçdikləriniz burada toplanacaq.
+                  </p>
+                  <ol className="legend" aria-label="Sorğunun yolu">
+                    {ROUTE.map(([label, text], index) => (
+                      <li key={label}>
+                        <span className="q-num">{index + 1}</span>
+                        <span>
+                          <strong>{label}</strong>
+                          <span className="row-sub">{text}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </>
               )}
             </Section>
           </aside>

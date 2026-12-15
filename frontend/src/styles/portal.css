@@ -305,7 +305,7 @@ li > .ledger-row {
 }
 
 .prog-table {
-  --cols: 56px minmax(0, 1fr) 10.5rem minmax(9rem, auto);
+  --cols: 56px minmax(0, 1fr) 9.5rem minmax(8.5rem, auto);
 }
 
 .deadline {
@@ -1049,8 +1049,7 @@ a.mini-row:hover {
 .idea-table {
   --cols: minmax(0, 1fr) 132px 8.5rem 4.5rem;
 }
-.idea-table .c-score,
-.idea-table > li > .row-date:last-child {
+.idea-table .c-score {
   text-align: right;
 }
 
@@ -1065,12 +1064,6 @@ a.mini-row:hover {
   background: var(--paper-raised);
 }
 
-.team-hero {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--s-6);
-  align-items: start;
-}
 .member-table {
   --cols: 40px minmax(0, 1fr);
   align-items: start;
@@ -1356,13 +1349,6 @@ a.mini-row:hover {
   .survey-table .ledger-row > :first-child {
     grid-column: 1 / -1;
   }
-  .team-hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-4);
-  }
-  .team-hero .mark {
-    --mark: 80px !important;
-  }
 
   .doc {
     padding: var(--s-4);
@@ -1402,4 +1388,414 @@ a.mini-row:hover {
 }
 .note-list > li:first-child .note-row {
   padding-top: var(--s-2);
+}
+
+/* ==========================================================================
+   Finishing pass: ledgers with heads, detail structure, small parts
+   ========================================================================== */
+
+/* a reference cell that names a kind rather than a number */
+.c-ref.ref-kind {
+  font-weight: 600;
+  color: var(--text-soft);
+  font-variant-numeric: normal;
+}
+
+/* program applications on the programs page need no reference column */
+.apps-table.no-ref {
+  --cols: minmax(0, 1fr) 112px 12.5rem 6rem;
+}
+
+/* the student's own application, inside a program row */
+.row-own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+  margin-top: var(--s-2);
+  font-size: 0.88rem;
+  color: var(--text-soft);
+}
+
+/* team requests */
+.treq-table {
+  --cols: minmax(0, 1fr) 112px 9.5rem 6rem;
+}
+.treq-table .c-date {
+  text-align: right;
+}
+
+/* ideas, surveys: heads sit on the wrapper so the ledger keeps its own rule */
+.idea-table .ledger-head > :last-child {
+  text-align: right;
+}
+.survey-table .ledger-head > :last-child {
+  justify-self: end;
+}
+.survey-table .row-actions {
+  justify-content: flex-end;
+}
+
+/* team page: identity, then the record */
+.team-id {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-5);
+  align-items: center;
+}
+.team-id .long-text {
+  color: var(--text-soft);
+}
+
+/* notifications: grouped by day */
+.note-days {
+  display: grid;
+  gap: var(--s-6);
+}
+.note-day {
+  display: grid;
+  gap: var(--s-2);
+}
+.note-day-head {
+  font-family: var(--font-text);
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  color: var(--indigo-900);
+}
+.note-day-head .p-count {
+  font-size: 0.85rem;
+}
+.note-day .note-list {
+  border-top: 1.5px solid var(--indigo-800);
+}
+.note-row {
+  --cols: 10px minmax(0, 1fr) 10.5rem;
+}
+.note-row .row-actions {
+  justify-content: flex-start;
+}
+
+/* profile: skills as a small ledger */
+.skill-list {
+  display: grid;
+  gap: var(--s-2);
+  padding-top: var(--s-3);
+  border-top: 1.5px solid var(--indigo-800);
+}
+.skill-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9.5rem 46px;
+  gap: var(--s-2);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
+/* survey: questions answered, knot by knot */
+.answer-track {
+  display: grid;
+  gap: var(--s-2);
+}
+.answer-track .knot-track-compact {
+  --knot-size: 12px;
+  width: auto;
+  grid-template-columns: repeat(auto-fill, var(--knot-size));
+  gap: 8px 6px;
+}
+.answer-count {
+  font-size: 0.9rem;
+  color: var(--text-soft);
+}
+.answer-count strong {
+  color: var(--indigo-900);
+  font-weight: 650;
+}
+
+/* square check (survey choices, portal forms): a knot with a tick */
+.portal-main .check input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  border: 1.5px solid var(--indigo-700);
+  border-radius: 0;
+  background: var(--paper-raised);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.portal-main .check input[type="checkbox"]::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border-left: 2px solid var(--paper-raised);
+  border-bottom: 2px solid var(--paper-raised);
+  transform: rotate(-45deg) scale(0);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.portal-main .check input[type="checkbox"]:checked {
+  background: var(--madder-700);
+  border-color: var(--madder-700);
+}
+.portal-main .check input[type="checkbox"]:checked::before {
+  transform: rotate(-45deg) scale(1);
+}
+.portal-main .check {
+  cursor: pointer;
+}
+
+/* waiting screen: what the cabinet will hold */
+.pending .legend {
+  padding-top: var(--s-4);
+  border-top: 1.5px solid var(--indigo-800);
+}
+
+/* ==========================================================================
+   Motion. One ease, short durations; motion only carries a change of state.
+   Under prefers-reduced-motion the globals collapse every duration to 1ms.
+   ========================================================================== */
+
+@keyframes knot-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* rows that arrive (after loading, on a tab switch, a new record) are tied
+   in order: a short stagger, capped at the sixth row */
+:is(.ledger, .turn-list, .mini-list, .timeline, .cart, .legend, .checklist) > li,
+.skill-list > .skill-row {
+  animation: knot-reveal var(--dur-reveal) var(--ease-out) backwards;
+}
+:is(.ledger, .turn-list, .mini-list, .timeline, .cart, .legend, .checklist) > li:nth-child(2) {
+  animation-delay: 30ms;
+}
+:is(.ledger, .turn-list, .mini-list, .timeline, .cart, .legend, .checklist) > li:nth-child(3) {
+  animation-delay: 60ms;
+}
+:is(.ledger, .turn-list, .mini-list, .timeline, .cart, .legend, .checklist) > li:nth-child(4) {
+  animation-delay: 90ms;
+}
+:is(.ledger, .turn-list, .mini-list, .timeline, .cart, .legend, .checklist) > li:nth-child(5) {
+  animation-delay: 120ms;
+}
+:is(.ledger, .turn-list, .mini-list, .timeline, .cart, .legend, .checklist) > li:nth-child(n + 6) {
+  animation-delay: 150ms;
+}
+
+/* notices and confirmations that answer an action arrive the same way */
+.notice[role="status"],
+.notice[role="alert"],
+.confirm-row,
+.field-error[role="alert"],
+.p-reveal {
+  animation: knot-reveal var(--dur-reveal) var(--ease-out) backwards;
+}
+
+/* state changes ease instead of snapping */
+.tag,
+.tag::before {
+  transition:
+    background-color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+.check-knot,
+.note-knot {
+  transition:
+    background-color var(--dur) var(--ease-out),
+    outline-color var(--dur) var(--ease-out);
+}
+.checklist li,
+.note-row .row-title {
+  transition: color var(--dur) var(--ease-out);
+}
+.rating label {
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+
+/* rows that are links: hover is a tone, focus settles inside the row */
+a.ledger-row,
+a.mini-row {
+  outline: 3px solid transparent;
+  outline-offset: -3px;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    outline-color var(--dur-fast) var(--ease-out);
+}
+a.ledger-row:focus-visible,
+a.mini-row:focus-visible {
+  outline-color: var(--focus);
+  outline-offset: -3px;
+}
+
+/* press feedback on the small controls the .btn rule does not cover */
+.qty button svg,
+.file-remove svg,
+.password-toggle svg {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.qty button:active:not(:disabled) svg,
+.file-remove:active svg {
+  transform: translateY(1px);
+}
+.qty output {
+  transition: color var(--dur) var(--ease-out);
+}
+.qty {
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+@media (max-width: 860px) {
+  .mobile-bar a {
+    transition: color var(--dur) var(--ease-out);
+  }
+  .mobile-bar a svg {
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .mobile-bar a:active svg {
+    transform: translateY(1px);
+  }
+}
+
+/* ==========================================================================
+   Responsive for the finishing pass
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+  /* the next step comes before the record's body on one column */
+  .p-aside-flow {
+    display: contents;
+  }
+  .p-aside-flow > .p-first {
+    order: -1;
+  }
+  .p-split > .p-aside-first {
+    order: -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .turn-row {
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "knot body body"
+      ". due action";
+    align-items: center;
+  }
+  .turn-row .turn-knot {
+    align-self: start;
+  }
+  .turn-row .turn-body {
+    align-self: start;
+  }
+  .turn-row .turn-action {
+    justify-self: end;
+  }
+
+  .apps-table.no-ref .ledger-row {
+    grid-template-areas:
+      "title date"
+      "track status";
+  }
+
+  .treq-table .ledger-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title date"
+      "track status";
+    gap: var(--s-2) var(--s-3);
+  }
+  .treq-table .c-title {
+    grid-area: title;
+  }
+  .treq-table .c-track {
+    grid-area: track;
+    align-self: center;
+  }
+  .treq-table .c-status {
+    grid-area: status;
+    justify-self: end;
+  }
+  .treq-table .c-date {
+    grid-area: date;
+    align-self: start;
+  }
+
+  .idea-table .ledger-row {
+    grid-template-areas:
+      "title score"
+      "track status";
+  }
+  .idea-table .c-status {
+    justify-self: end;
+  }
+  .idea-table .c-score {
+    align-self: start;
+  }
+
+  .note-row.ledger-row {
+    --cols: 10px minmax(0, 1fr);
+  }
+
+  .team-id {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--s-4);
+    align-items: start;
+  }
+  .team-id .mark {
+    --mark: 72px !important;
+  }
+
+  .skill-head {
+    grid-template-columns: minmax(0, 1fr) 8rem 46px;
+  }
+}
+
+@media (max-width: 1100px) {
+  /* progress that only helps beside the form */
+  .p-wide-only {
+    display: none;
+  }
+}
+
+/* a legend of areas, not a sequence: hollow knots instead of numbers */
+.legend-knots li {
+  grid-template-columns: 12px minmax(0, 1fr);
+}
+.legend-knots .check-knot {
+  margin-top: 6px;
+}
+.legend-knots li[data-done="true"] .check-knot {
+  background: var(--indigo-800);
+  outline-color: var(--indigo-800);
+}
+
+/* ==========================================================================
+   Surfaces on the squared-paper ground (html carries a faint grid).
+   Ruled records and question lists are sheets laid on the cartoon: solid
+   paper between their rules. Open lines (calm lines, legends, the timeline)
+   stay on the grid.
+   ========================================================================== */
+.ledger,
+.turn-list,
+.mini-list,
+.cart,
+.choice-list,
+.q-list,
+.skill-list,
+.facts-tight {
+  background: var(--paper);
+}
+.empty {
+  background: var(--paper);
 }

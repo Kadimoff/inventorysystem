@@ -287,7 +287,12 @@ function SkillsEditor({ profile }: { profile: Profile }) {
   return (
     <Section id="skills" title="Bacarıqlar" count={rows.filter((row) => row.name.trim()).length}>
       {rows.length ? (
-        <div className="stack" style={{ "--gap": "8px" } as React.CSSProperties}>
+        <div className="skill-list">
+          <div className="skill-head" aria-hidden="true">
+            <span>Bacarıq</span>
+            <span>Səviyyə</span>
+            <span />
+          </div>
           {rows.map((row, index) => (
             <div className="skill-row" key={index}>
               <input
@@ -325,7 +330,10 @@ function SkillsEditor({ profile }: { profile: Profile }) {
           ))}
         </div>
       ) : (
-        <p className="p-calm">Bacarıq əlavə edilməyib.</p>
+        <p className="p-calm">
+          Bacarıq əlavə edilməyib. Əlavə etdiyiniz bacarıqlar komanda
+          səhifəsində adınızın altında görünür.
+        </p>
       )}
       {save.isError ? <FormError error={save.error} /> : null}
       <div className="step-actions">

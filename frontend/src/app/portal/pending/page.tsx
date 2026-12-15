@@ -4,7 +4,26 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useAuth } from "@/components/providers";
 import { AccountBadge, PortalTop } from "@/components/portal-shell";
-import { Notice, Stations, type StationState } from "../_parts/ui";
+import { Notice, Section, Stations, type StationState } from "../_parts/ui";
+
+const OPENS: Array<[string, string]> = [
+  [
+    "Müraciətlər",
+    "Startap dəstəyi, patent, laboratoriya, mentorluq və sənəd üçün elektron müraciət; hər biri nömrə alır və cavabı burada görünür.",
+  ],
+  [
+    "Proqramlar",
+    "Universitetin inkubasiya proqramlarına qaralama kimi başlanan və son tarixə qədər göndərilən müraciət.",
+  ],
+  [
+    "Komanda və ideya",
+    "Komanda sorğusu, ideya qaralamaları və onların validasiya mərhələləri.",
+  ],
+  [
+    "Avadanlıq",
+    "Ofisin inventarından cihaz və material sorğusu.",
+  ],
+];
 
 export default function PendingPage() {
   const { user } = useAuth();
@@ -73,6 +92,22 @@ export default function PendingPage() {
             </Link>
           </div>
         </div>
+      )}
+
+      {rejected ? null : (
+        <Section id="opens" title={approved ? "Kabinetdə" : "Kabinet açılanda"}>
+          <ul className="legend legend-knots">
+            {OPENS.map(([label, text]) => (
+              <li key={label} data-done={approved}>
+                <span className="check-knot" aria-hidden="true" />
+                <span>
+                  <strong>{label}</strong>
+                  <span className="row-sub">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
       )}
     </div>
   );

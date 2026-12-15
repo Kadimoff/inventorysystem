@@ -117,7 +117,7 @@ function Ideas() {
       ) : null}
 
       {creating ? (
-        <Section id="new-idea" title="Yeni ideya qaralaması">
+        <Section id="new-idea" title="Yeni ideya qaralaması" className="p-reveal">
           <IdeaForm
             idPrefix="new"
             teams={me.data?.teams ?? []}
@@ -141,7 +141,7 @@ function Ideas() {
         <>
           <Section id="mine" title="Mənim və komandamın ideyaları" count={mine.length}>
             {mine.length ? (
-              <ul className="ledger idea-table">
+              <IdeaLedger>
                 {mine.map((idea) => {
                   const draft = ideaStage(idea.status) === "DRAFT";
                   const own = idea.owner_id === myId;
@@ -188,7 +188,7 @@ function Ideas() {
                     </IdeaRow>
                   );
                 })}
-              </ul>
+              </IdeaLedger>
             ) : (
               <p className="p-calm">
                 Hələ ideyanız yoxdur. “Yeni ideya” ilə ilk qaralamanı yazın.
@@ -198,17 +198,32 @@ function Ideas() {
 
           <Section id="catalog" title="Digər komandaların ideyaları" count={others.length}>
             {others.length ? (
-              <ul className="ledger idea-table">
+              <IdeaLedger>
                 {others.map((idea) => (
                   <IdeaRow key={idea.id} idea={idea} />
                 ))}
-              </ul>
+              </IdeaLedger>
             ) : (
               <p className="p-calm">Hələ təqdim olunmuş başqa ideya yoxdur.</p>
             )}
           </Section>
         </>
       )}
+    </div>
+  );
+}
+
+/** Ideas as a ledger: title, stage track, status, score. */
+function IdeaLedger({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="idea-table">
+      <div className="ledger-head" aria-hidden="true">
+        <span>İdeya</span>
+        <span>Mərhələ</span>
+        <span>Status</span>
+        <span>Bal</span>
+      </div>
+      <ul className="ledger">{children}</ul>
     </div>
   );
 }

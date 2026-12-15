@@ -10,6 +10,8 @@ export type RecordRow = {
   key: string;
   href: string;
   reference: string;
+  /** "label" when the reference names a kind (program) rather than a number */
+  referenceKind?: "number" | "label";
   title: string;
   sub: string;
   status: string;
@@ -35,6 +37,7 @@ export function fromProgramApplication(row: Application): RecordRow {
     key: `prg-${row.id}`,
     href: `/portal/programs/applications/${row.id}`,
     reference: "Proqram",
+    referenceKind: "label",
     title: row.program.name,
     sub: row.team ? `Komanda: ${row.team.name}` : "İnkubasiya proqramına müraciət",
     status: (row.status || "").toLowerCase(),
@@ -46,14 +49,17 @@ export function fromProgramApplication(row: Application): RecordRow {
 export function RecordTable({
   rows,
   dateLabel = "Yenilənib",
+  showReference = true,
 }: {
   rows: RecordRow[];
   dateLabel?: string;
+  /** off where every row is the same kind and has no number of its own */
+  showReference?: boolean;
 }) {
   return (
-    <div className="apps-table">
+    <div className={`apps-table ${showReference ? "" : "no-ref"}`}>
       <div className="ledger-head" aria-hidden="true">
-        <span>Nömrə</span>
+        {showReference ? <span>Nömrə</span> : null}
         <span>Mövzu</span>
         <span>Mərhələ</span>
         <span>Status</span>
@@ -63,7 +69,13 @@ export function RecordTable({
         {rows.map((row) => (
           <li key={row.key}>
             <Link className="ledger-row" href={row.href}>
-              <span className="c-ref ledger-key">{row.reference}</span>
+              {showReference ? (
+                <span
+                  className={`c-ref ${row.referenceKind === "label" ? "ref-kind" : "ledger-key"}`}
+                >
+                  {row.reference}
+                </span>
+              ) : null}
               <span className="c-title">
                 <span className="row-title">{row.title}</span>
                 <span className="row-sub">{row.sub}</span>

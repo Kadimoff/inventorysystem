@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import type { Paginated, Team, TeamRequest } from "@/lib/types";
 import { PortalTop } from "@/components/portal-shell";
 import { LoadingRows, PageError, Status } from "@/components/status";
+import { KnotTrack } from "@/components/ui/knot-track";
 import { Goel } from "@/components/ui/motif";
 import { RemoteImage } from "@/components/remote-image";
 import { formatShortDate } from "@/lib/format";
@@ -151,7 +152,7 @@ function Teams() {
       ) : null}
 
       {formOpen ? (
-        <Section id="team-request" title="Yeni komanda sorğusu">
+        <Section id="team-request" title="Yeni komanda sorğusu" className="p-reveal">
           <form className="form form-narrow" onSubmit={submit} noValidate>
             <Field id="team-name" label="Komandanın adı" error={errors.name}>
               <input
@@ -216,57 +217,72 @@ function Teams() {
         </Section>
       ) : null}
 
-      {myRequests.length ? (
-        <Section id="requests" title="Komanda sorğularım" count={myRequests.length}>
-          <ul className="ledger">
-            {myRequests.map((row) => (
-              <li className="ledger-row" key={row.id}>
-                <span>
-                  <span className="row-title">{row.name}</span>
-                  {row.description ? (
-                    <span className="row-sub">{row.description}</span>
-                  ) : null}
-                  {row.review_note ? (
-                    <span className="row-sub">
-                      <strong>Ofisin qeydi:</strong> {row.review_note}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="row-actions">
-                  <span className="row-date">{formatShortDate(row.created_at)}</span>
-                  <Status value={row.status} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
-
       {teams.isPending ? (
-        <LoadingRows rows={4} />
+        <LoadingRows rows={3} />
       ) : teams.error ? (
         <PageError error={teams.error} />
       ) : (
-        <>
-          <Section id="mine" title="Mənim komandalarım" count={mine.length}>
-            {mine.length ? (
-              <TeamTable teams={mine} />
-            ) : (
-              <p className="p-calm">
-                Hələ heç bir komandanın üzvü deyilsiniz. Yeni komanda yaratmaq
-                üçün ofisə komanda sorğusu göndərin.
-              </p>
-            )}
-          </Section>
-          <Section id="others" title="Digər komandalar" count={others.length}>
-            {others.length ? (
-              <TeamTable teams={others} />
-            ) : (
-              <p className="p-calm">Başqa aktiv komanda yoxdur.</p>
-            )}
-          </Section>
-        </>
+        <Section id="mine" title="Mənim komandalarım" count={mine.length}>
+          {mine.length ? (
+            <TeamTable teams={mine} />
+          ) : (
+            <p className="p-calm">
+              Hələ heç bir komandanın üzvü deyilsiniz. Yeni komanda yaratmaq
+              üçün ofisə komanda sorğusu göndərin.
+            </p>
+          )}
+        </Section>
       )}
+
+      {myRequests.length ? (
+        <Section id="requests" title="Komanda sorğularım" count={myRequests.length}>
+          <div className="treq-table">
+            <div className="ledger-head" aria-hidden="true">
+              <span>Komanda</span>
+              <span>Mərhələ</span>
+              <span>Status</span>
+              <span className="t-end">Göndərilib</span>
+            </div>
+            <ul className="ledger">
+              {myRequests.map((row) => (
+                <li className="ledger-row" key={row.id}>
+                  <span className="c-title">
+                    <span className="row-title">{row.name}</span>
+                    {row.description ? (
+                      <span className="row-sub clamp-2">{row.description}</span>
+                    ) : null}
+                    {row.review_note ? (
+                      <span className="row-sub">
+                        <strong>Ofisin qeydi:</strong> {row.review_note}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="c-track">
+                    <KnotTrack status={row.status} compact label="Sorğunun mərhələləri" />
+                  </span>
+                  <span className="c-status">
+                    <Status value={row.status} />
+                  </span>
+                  <span className="c-date row-date">
+                    <span className="sr-only">Göndərilib: </span>
+                    {formatShortDate(row.created_at)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Section>
+      ) : null}
+
+      {teams.data ? (
+        <Section id="others" title="Digər komandalar" count={others.length}>
+          {others.length ? (
+            <TeamTable teams={others} />
+          ) : (
+            <p className="p-calm">Başqa aktiv komanda yoxdur.</p>
+          )}
+        </Section>
+      ) : null}
     </div>
   );
 }

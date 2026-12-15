@@ -95,7 +95,7 @@ export default function TeamPage() {
         {team.tagline || "Startap komandası"}
       </PortalTop>
 
-      <div className="team-hero">
+      <div className="team-id">
         <span className="mark" style={{ "--mark": "112px" } as React.CSSProperties}>
           {team.logo_url ? (
             <RemoteImage src={team.logo_url} alt={`${team.name} loqosu`} />
@@ -103,17 +103,9 @@ export default function TeamPage() {
             <Goel seed={`team-${team.id}-${team.name}`} k={5} title={team.name} />
           )}
         </span>
-        <div className="stack">
-          <dl className="facts">
-            {facts.map(([label, value]) => (
-              <div key={label} style={{ display: "contents" }}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          {team.description ? <p className="soft">{team.description}</p> : null}
-        </div>
+        <p className="long-text">
+          {team.description || "Komanda haqqında təsvir hələ əlavə edilməyib."}
+        </p>
       </div>
 
       <div className="p-split">
@@ -158,57 +150,94 @@ export default function TeamPage() {
 
           <Section id="ideas" title="İdeyalar" count={team.ideas.length}>
             {team.ideas.length ? (
-              <ul className="ledger idea-table">
-                {team.ideas.map((idea) => (
-                  <li className="ledger-row" key={idea.id}>
-                    <span className="c-title row-title">{idea.title}</span>
-                    <span className="c-track">
-                      <IdeaTrack status={idea.status} />
-                    </span>
-                    <span className="c-status">
-                      <Status value={idea.status} />
-                    </span>
-                    <span className="c-score row-date">
-                      {idea.score} <span className="faint">bal</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <div className="idea-table">
+                <div className="ledger-head" aria-hidden="true">
+                  <span>İdeya</span>
+                  <span>Mərhələ</span>
+                  <span>Status</span>
+                  <span>Bal</span>
+                </div>
+                <ul className="ledger">
+                  {team.ideas.map((idea) => (
+                    <li className="ledger-row" key={idea.id}>
+                      <span className="c-title row-title">{idea.title}</span>
+                      <span className="c-track">
+                        <IdeaTrack status={idea.status} />
+                      </span>
+                      <span className="c-status">
+                        <Status value={idea.status} />
+                      </span>
+                      <span className="c-score row-date">
+                        {idea.score} <span className="faint">bal</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : (
-              <p className="p-calm">Komandanın təqdim olunmuş ideyası yoxdur.</p>
+              <p className="p-calm">
+                <span>
+                  Komandanın təqdim olunmuş ideyası yoxdur. İdeyanı{" "}
+                  <Link href="/portal/ideas?new=1">İdeyalar</Link> bölməsində
+                  qaralama kimi yaza bilərsiniz.
+                </span>
+              </p>
             )}
           </Section>
         </div>
 
-        <Section id="devices" title="Təhvil verilən cihazlar" count={team.devices.length}>
-          {team.devices.length ? (
-            <ul className="ledger device-table">
-              {team.devices.map((device) => {
-                const [label, tone] = DEVICE_STATUS[device.status?.toLowerCase()] || [
-                  device.status,
-                  "live",
-                ];
-                return (
-                  <li className="ledger-row" key={device.id}>
-                    <span>
-                      <span className="row-title">{device.product_name}</span>
-                      <span className="row-sub num">
-                        {[device.inventory_code, `${quantity(device.quantity)} ədəd`, formatShortDate(device.assigned_at)]
-                          .filter(Boolean)
-                          .join(" · ")}
+        <aside
+          className="p-col p-aside-sticky p-aside-flow"
+          aria-label="Komandanın məlumatları"
+        >
+          <Section id="facts" title="Komanda haqqında" className="p-first">
+            <dl className="facts facts-tight">
+              {facts.map(([label, value]) => (
+                <div key={label} style={{ display: "contents" }}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Section>
+
+          <Section id="devices" title="Təhvil verilən cihazlar" count={team.devices.length}>
+            {team.devices.length ? (
+              <ul className="ledger device-table">
+                {team.devices.map((device) => {
+                  const [label, tone] = DEVICE_STATUS[device.status?.toLowerCase()] || [
+                    device.status,
+                    "live",
+                  ];
+                  return (
+                    <li className="ledger-row" key={device.id}>
+                      <span>
+                        <span className="row-title">{device.product_name}</span>
+                        <span className="row-sub">
+                          <span className="ref">{device.inventory_code}</span>
+                          {[`${quantity(device.quantity)} ədəd`, formatShortDate(device.assigned_at)]
+                            .filter(Boolean)
+                            .map((part) => ` · ${part}`)
+                            .join("")}
+                        </span>
                       </span>
-                    </span>
-                    <span className="tag" data-tone={tone}>
-                      {label}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="p-calm">Komandaya cihaz təhvil verilməyib.</p>
-          )}
-        </Section>
+                      <span className="tag" data-tone={tone}>
+                        {label}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="p-calm">
+                <span>
+                  Komandaya cihaz təhvil verilməyib. Avadanlıq lazımdırsa,{" "}
+                  <Link href="/portal/resources">avadanlıq sorğusu</Link> göndərin.
+                </span>
+              </p>
+            )}
+          </Section>
+        </aside>
       </div>
     </div>
   );

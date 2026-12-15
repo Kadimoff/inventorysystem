@@ -10,7 +10,7 @@ import type { Application } from "@/lib/types";
 import { PortalTop } from "@/components/portal-shell";
 import { LoadingRows, PageError, Status } from "@/components/status";
 import { KnotTrack } from "@/components/ui/knot-track";
-import { deadlineLabel, formatDateTime, formatShortDate } from "@/lib/format";
+import { deadlineLabel, formatDate, formatDateTime } from "@/lib/format";
 import { FileChip, FilePicker, fileProblem, MB } from "../../../_parts/files";
 import {
   apiFieldErrors,
@@ -179,8 +179,7 @@ function Editor({ app }: { app: Application }) {
         title={app.program.name}
         actions={<Status value={status} />}
       >
-        Proqram müraciəti · son dəyişiklik{" "}
-        <span className="num">{formatDateTime(app.draft_updated_at)}</span>
+        Proqram müraciəti · son dəyişiklik {formatDateTime(app.draft_updated_at)}
       </PortalTop>
 
       {flash === "sent" ? (
@@ -449,8 +448,8 @@ function Editor({ app }: { app: Application }) {
                 <>
                   <dt>Son tarix</dt>
                   <dd>
-                    <span className="block num">
-                      {formatShortDate(program.application_deadline)}
+                    <span className="block">
+                      {formatDate(program.application_deadline)}
                     </span>
                     <span className="faint">{deadlineLabel(program.application_deadline)}</span>
                   </dd>

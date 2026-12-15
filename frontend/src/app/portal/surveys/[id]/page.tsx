@@ -9,8 +9,16 @@ import { api } from "@/lib/api";
 import type { SurveyDetail, SurveyQuestion } from "@/lib/types";
 import { PortalTop } from "@/components/portal-shell";
 import { LoadingRows, PageError } from "@/components/status";
-import { apiFieldErrors, describedBy, FormError, Notice } from "../../_parts/ui";
-import { useApproved } from "../../_parts/queries";
+import { deadlineLabel, formatDate } from "@/lib/format";
+import {
+  apiFieldErrors,
+  describedBy,
+  FormError,
+  Notice,
+  Section,
+  Stations,
+} from "../../_parts/ui";
+import { useApproved, useSurveys } from "../../_parts/queries";
 
 type Answers = Record<string, string | string[]>;
 
@@ -19,6 +27,10 @@ export default function SurveyPage() {
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
   const [missing, setMissing] = useState<Record<string, string>>({});
+  const [answered, setAnswered] = useState<Record<string, boolean>>({});
+  // program and deadline come with the list, not the detail
+  const list = useSurveys();
+  const meta = list.data?.data.find((item) => String(item.id) === String(id));
   const query = useQuery({
     enabled: approved,
     queryKey: ["survey", id],
@@ -83,6 +95,21 @@ export default function SurveyPage() {
 
   const finished = survey.completed || send.isSuccess;
   const requiredCount = survey.questions.filter((q) => q.required).length;
+  const answeredCount = survey.questions.filter((q) => answered[String(q.id)]).length;
+  const requiredLeft = survey.questions.filter(
+    (q) => q.required && !answered[String(q.id)],
+  ).length;
+
+  function track(form: HTMLFormElement) {
+    if (!survey) return;
+    const data = new FormData(form);
+    const next: Record<string, boolean> = {};
+    for (const question of survey.questions) {
+      const key = String(question.id);
+      next[key] = data.getAll(key).some((value) => String(value).trim() !== "");
+    }
+    setAnswered(next);
+  }
 
   return (
     <div className="portal-page">
@@ -91,50 +118,113 @@ export default function SurveyPage() {
           `${survey.questions.length} sual${requiredCount ? `, ${requiredCount} mütləq` : ""}.`}
       </PortalTop>
 
-      {finished ? (
-        <Notice tone="done" title="Cavabınız qeydə alındı" live>
-          Təşəkkür edirik. Sorğunu yalnız bir dəfə cavablandırmaq olur.{" "}
-          <Link href="/portal/surveys">Digər sorğulara qayıdın.</Link>
-        </Notice>
-      ) : (
-        <form className="form survey-form" onSubmit={submit} noValidate>
-          <p className="faint">
-            “mütləq” qeyd olunan suallara cavab vermədən sorğunu göndərmək olmur.
-          </p>
-          <div className="q-list">
-            {survey.questions.map((question, index) => (
-              <Question
-                key={question.id}
-                question={question}
-                index={index}
-                error={errors[String(question.id)]}
-                onAnswer={() =>
-                  setMissing((current) => {
-                    if (!current[String(question.id)]) return current;
-                    const next = { ...current };
-                    delete next[String(question.id)];
-                    return next;
-                  })
-                }
-              />
-            ))}
-          </div>
-          {send.isError && !Object.keys(serverErrors).length ? (
-            <FormError error={send.error} />
+      <div className="p-split">
+        <div className="p-col">
+          {finished ? (
+            <Notice tone="done" title="Cavabınız qeydə alındı" live>
+              Təşəkkür edirik. Sorğunu yalnız bir dəfə cavablandırmaq olur.{" "}
+              <Link href="/portal/surveys">Digər sorğulara qayıdın.</Link>
+            </Notice>
+          ) : (
+            <form
+              className="form survey-form"
+              onSubmit={submit}
+              onChange={(event) => track(event.currentTarget)}
+              noValidate
+            >
+              <p className="faint">
+                “mütləq” qeyd olunan suallara cavab vermədən sorğunu göndərmək olmur.
+              </p>
+              <div className="q-list">
+                {survey.questions.map((question, index) => (
+                  <Question
+                    key={question.id}
+                    question={question}
+                    index={index}
+                    error={errors[String(question.id)]}
+                    onAnswer={() =>
+                      setMissing((current) => {
+                        if (!current[String(question.id)]) return current;
+                        const next = { ...current };
+                        delete next[String(question.id)];
+                        return next;
+                      })
+                    }
+                  />
+                ))}
+              </div>
+              {send.isError && !Object.keys(serverErrors).length ? (
+                <FormError error={send.error} />
+              ) : null}
+              {Object.keys(missing).length ? (
+                <p className="field-error" role="alert">
+                  {Object.keys(missing).length} mütləq sual cavabsız qalıb.
+                </p>
+              ) : null}
+              <div className="step-actions">
+                <button type="submit" className="btn btn-primary" disabled={send.isPending}>
+                  <Send size={18} aria-hidden="true" />
+                  {send.isPending ? "Göndərilir…" : "Cavabları göndər"}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        <aside
+          className="p-col p-aside-sticky p-aside-first"
+          aria-label="Sorğunun məlumatları"
+        >
+          <Section id="about" title="Sorğu haqqında">
+            <dl className="facts facts-tight">
+              <dt>Aid olduğu</dt>
+              <dd>{meta?.program || "Ümumi sorğu"}</dd>
+              <dt>Son tarix</dt>
+              <dd>
+                {meta?.deadline ? (
+                  <>
+                    <span className="block">{formatDate(meta.deadline)}</span>
+                    <span className="faint">{deadlineLabel(meta.deadline)}</span>
+                  </>
+                ) : (
+                  "Son tarix yoxdur"
+                )}
+              </dd>
+              <dt>Suallar</dt>
+              <dd>
+                {survey.questions.length} sual
+                {requiredCount ? `, ${requiredCount} mütləq` : ""}
+              </dd>
+            </dl>
+          </Section>
+          {!finished && survey.questions.length ? (
+            <Section id="answers" title="Cavablar" className="p-wide-only">
+              <div className="answer-track">
+                <Stations
+                  compact
+                  label="Cavablandırılan suallar"
+                  steps={survey.questions.map((question, index) => {
+                    const key = String(question.id);
+                    return {
+                      label: `Sual ${index + 1}${answered[key] ? ": cavablandırılıb" : ""}`,
+                      state: answered[key] ? "done" : errors[key] ? "stop" : "todo",
+                    };
+                  })}
+                />
+                <p className="answer-count">
+                  <strong>{answeredCount}</strong> / {survey.questions.length} sual
+                  cavablandırılıb
+                  {requiredLeft ? (
+                    <span className="block faint">
+                      {requiredLeft} mütləq sual qalıb
+                    </span>
+                  ) : null}
+                </p>
+              </div>
+            </Section>
           ) : null}
-          {Object.keys(missing).length ? (
-            <p className="field-error" role="alert">
-              {Object.keys(missing).length} mütləq sual cavabsız qalıb.
-            </p>
-          ) : null}
-          <div className="step-actions">
-            <button type="submit" className="btn btn-primary" disabled={send.isPending}>
-              <Send size={18} aria-hidden="true" />
-              {send.isPending ? "Göndərilir…" : "Cavabları göndər"}
-            </button>
-          </div>
-        </form>
-      )}
+        </aside>
+      </div>
     </div>
   );
 }

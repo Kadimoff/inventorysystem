@@ -5,9 +5,8 @@ import { useMemo } from "react";
 import { ArrowRight, Plus } from "lucide-react";
 import { PortalTop } from "@/components/portal-shell";
 import { useAuth } from "@/components/providers";
-import { LoadingRows, PageError, Status } from "@/components/status";
-import { Band, Goel } from "@/components/ui/motif";
-import { RemoteImage } from "@/components/remote-image";
+import { LoadingRows, PageError } from "@/components/status";
+import { Band } from "@/components/ui/motif";
 import {
   daysUntil,
   deadlineLabel,
@@ -20,6 +19,7 @@ import {
   fromStudentApplication,
   RecordTable,
 } from "../_parts/application-table";
+import { OpenProgramLedger } from "../_parts/program-ledger";
 import {
   APP_ACTIVE,
   useLatestNotifications,
@@ -255,66 +255,7 @@ export default function Dashboard() {
           ) : programs.error ? (
             <PageError error={programs.error} />
           ) : open.length ? (
-            <ul className="ledger prog-table">
-              {open.map((program) => {
-                const days = daysUntil(program.application_deadline);
-                const own = program.own_application_id;
-                return (
-                  <li className="ledger-row" key={program.id}>
-                    <span className="c-mark mark">
-                      {program.cover_url ? (
-                        <RemoteImage src={program.cover_url} alt="" />
-                      ) : (
-                        <Goel seed={program.slug} k={4} />
-                      )}
-                    </span>
-                    <span className="c-title">
-                      <span className="row-title">{program.name}</span>
-                      <span className="row-sub">
-                        {[program.format, program.location].filter(Boolean).join(" · ") ||
-                          program.summary}
-                      </span>
-                    </span>
-                    <span
-                      className="c-due deadline"
-                      data-urgent={days !== null && days <= 3}
-                    >
-                      {program.application_deadline ? (
-                        <>
-                          <strong>{formatShortDate(program.application_deadline)}</strong>
-                          <span>{deadlineLabel(program.application_deadline)}</span>
-                        </>
-                      ) : (
-                        <span>Son tarix yoxdur</span>
-                      )}
-                    </span>
-                    <span className="c-action row-actions">
-                      {own ? (
-                        <>
-                          <Status value={program.own_application_status} />
-                          <Link
-                            className="btn btn-sm"
-                            href={`/portal/programs/applications/${own}`}
-                          >
-                            Müraciətə bax
-                          </Link>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          disabled={start.isPending}
-                          onClick={() => start.mutate(program.id)}
-                        >
-                          Müraciət et
-                          <span className="sr-only">: {program.name}</span>
-                        </button>
-                      )}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <OpenProgramLedger programs={open} start={start} />
           ) : (
             <p className="p-calm">Hazırda qəbulu açıq proqram yoxdur.</p>
           )}
