@@ -69,14 +69,14 @@ Cron: sessiya daxili, hər 20 dəqiqədən bir (`7,27,47 1-8 * * *`), 08:40-dan 
 | 8b | Django admin boşluqları: 15 qeydiyyatsız model (proqramlar, proqram müraciətləri, sorğular, üzvlüklər, inline-lar) | agy → Claude review | ✅ |
 | 10 | Stok bütövlüyü: handover_return race, handover_delete stoku qaytarmır, seed_qa_audit qoruması (T-28) | Backend agent 2 | ✅ 159 test OK |
 | 11 | E-müraciət statusu dəyişəndə tələbəyə email bildirişi (in-app artıq var) | Claude | ✅ on_commit, `STUDENT_APPLICATION_EMAILS` |
-| 12 | Frontend E2E (`frontend/e2e`): redizayndan sonra 12/18 test sınıb → selektorlar + e-müraciət spec-i | QA agent | ✅ `2828ca0` 20/22 (2 = earlyoom crash); inner-pages bitəndən sonra selektor yoxlaması |
+| 12 | Frontend E2E (`frontend/e2e`): redizayndan sonra 12/18 test sınıb → selektorlar + e-müraciət spec-i | QA agent | ✅ `2828ca0`; son UI-yə qarşı 22/22 keçdi (03:50) |
 | 13 | Kiçik backend düzəlişləri: bildiriş başlıqları (status · nömrə), seed balansı service layer-dən, QA skriptində DATABASE_URL qoruması, API sənədi (e-müraciət + elanlar) | Claude | ✅ |
 | 14 | İstifadəçi rəyi (02:41): giriş səhifəsindəki xallar anlaşılmır → interaktiv "dəzgah" (Loom): kursor xana-xana iz, göl fırlanır və yerinə oturur, düyün-yol nümunəsi | Claude | ✅ `12d7eb3` |
 | 15 | Bütün daxili portal səhifələri tam dizayn + sakit animasiyalar (reduced-motion) | Inner-pages agent | ✅ `2f17a97` 13 route × 1440/390, overflow 0, console error 0 |
 | 16 | Public detal səhifələri (xəbər/tədbir/elan/proqram detalı) yoxlama və cilalama | Claude | ✅ `cfaa078` statik çərçivəli göl → canlı Loom (səhifə toruna registrasiya, sticky aside scroll) |
 | 17 | İstifadəçi rəyi (03:00): piksel bütün səhifə boyu, gecikmə olmasın → html-də 16px tor + PageTrail + göllər səhifə toruna registrasiya | Claude | ✅ `cfaa078` |
 | 18 | Admin-də qeydiyyat təsdiqi işləmir → service + inbox/tələbə səhifəsi düymələri + Django admin action-ları + bulk baqı | Backend agent 3 | ✅ `a5b4cbf` 181 test OK; RR #3 təsdiqləndi (root, 03:05). Gmail SMTP login-də kəsilir → .env.local app password yoxlanmalı (səhər hesabatı) |
-| 19 | Yaddaş: earlyoom `next dev`-i öldürür → Turbopack yaddaş limiti (env), agentlərin brauzer işləri ardıcıl; səhər üçün production server (`next build` + `next start`) | Claude | 🔄 |
+| 19 | Yaddaş: earlyoom `next dev`-i öldürür → Turbopack yaddaş limiti (env), agentlərin brauzer işləri ardıcıl; səhər üçün production server (`next build` + `next start`) | Claude | ✅ standalone build, 124MB RSS (dev ~1.2GB), supervisor `keep_frontend_prod.sh` |
 | 20 | QA tapıntıları: X-Forwarded-For saxtalaşdırılaraq rate limit-dən qaçmaq (TRUSTED_PROXY_COUNT) + runserver-də PostgreSQL bağlantı sızması (CONN_MAX_AGE=0 debug-da) | Claude | ✅ `b649ce6` 187 test OK + settings commit |
 | 9 | Yekun: testlər, commit, push, CODEX_HANDOFF, Obsidian, səhər hesabatı | Claude | ⏳ |
 
@@ -99,3 +99,4 @@ Xalça eskizi — kvadrat dəftər üzərində xalçaçının eskizi. İki mür�
 - 03:20 — Qeydiyyat təsdiqi commit+push (`a5b4cbf`, 181 test OK). E2E (`2828ca0`). Public detal göl-ləri canlı Loom-a keçir (commit gözləyir).
 - 03:30 — XFF spoofing düzəldi (`b649ce6`), dev-də DB bağlantı sızması düzəldi. Inner-pages agentinə 03:45-ə qədər bitirmə xahişi göndərildi.
 - 03:40 — Inner pages (`2f17a97`) + səhifə boyu tor/Loom (`cfaa078`) push. QA agenti son UI-yə qarşı E2E selektorlarını yoxlayır.
+- 03:55 — E2E 22/22 son UI-yə qarşı. Frontend production rejiminə keçdi (standalone, 124MB). Növbəti: TTO dashboard-da qeydiyyat axını yoxlaması.

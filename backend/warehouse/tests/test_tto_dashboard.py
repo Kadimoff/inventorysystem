@@ -40,6 +40,9 @@ class TtoDashboardTests(TestCase):
         self.assertEqual(response.context['kpi']['pending_registrations'], 1)
         self.assertContains(response, 'category-chart-data')
         self.assertContains(response, 'trend-chart-data')
+        # every pending count opens the inbox tab that resolves it
+        self.assertContains(response, 'href="/applications/?tab=registration&amp;status=pending"')
+        self.assertContains(response, 'href="/applications/?tab=electronic"')
 
     def test_range_parameter_is_validated(self):
         self._login_with_role('Operator', 'tto_operator_range')
