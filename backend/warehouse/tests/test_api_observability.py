@@ -1,4 +1,3 @@
-import json
 from datetime import timedelta
 from decimal import Decimal
 
@@ -7,9 +6,9 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
-from rest_framework.authtoken.models import Token
+from rest_framework_simplejwt.tokens import AccessToken
 
-from warehouse.models import ApiRequestLog, InventoryBalance, Location, Product
+from warehouse.models import ApiRequestLog, InventoryBalance, Location, Product, Student
 
 
 @override_settings(API_RATE_LIMIT_PER_MINUTE=2, API_RATE_LIMIT_ADMIN_PER_MINUTE=4, API_AUDIT_LOG_ENABLED=True)
@@ -28,18 +27,20 @@ class ApiObservabilityTests(TestCase):
             location=self.location,
             quantity=Decimal('10'),
         )
-        group, _ = Group.objects.get_or_create(name='Tələbə')
         self.user = User.objects.create_user(username='obs_student', password='pass1234')
-        self.user.groups.add(group)
-        self.token = Token.objects.create(user=self.user)
+        Student.objects.create(
+            user=self.user,
+            full_name='Obs Student',
+            account_status=Student.AccountStatus.APPROVED,
+        )
 
-    def _auth_header(self):
-        return {'HTTP_AUTHORIZATION': f'Token {self.token.key}'}
+    def _jwt_header(self):
+        return {'HTTP_AUTHORIZATION': f'Bearer {AccessToken.for_user(self.user)}'}
 
     def test_rate_limit_returns_429(self):
-        r1 = self.client.get('/api/v1/products/?limit=5', **self._auth_header())
-        r2 = self.client.get('/api/v1/products/?limit=5', **self._auth_header())
-        r3 = self.client.get('/api/v1/products/?limit=5', **self._auth_header())
+        r1 = self.client.get('/api/v2/health/')
+        r2 = self.client.get('/api/v2/health/')
+        r3 = self.client.get('/api/v2/health/')
 
         self.assertEqual(r1.status_code, 200)
         self.assertEqual(r2.status_code, 200)
@@ -58,61 +59,32 @@ class ApiObservabilityTests(TestCase):
         admin_user.save(update_fields=['is_staff'])
         self.client.login(username='obs_admin', password='pass1234')
 
-        r1 = self.client.get('/api/v1/products/?limit=5')
-        r2 = self.client.get('/api/v1/products/?limit=5')
-        r3 = self.client.get('/api/v1/products/?limit=5')
-        r4 = self.client.get('/api/v1/products/?limit=5')
-        r5 = self.client.get('/api/v1/products/?limit=5')
+        responses = [self.client.get('/api/v2/health/') for _ in range(5)]
 
-        self.assertEqual(r1.status_code, 200)
-        self.assertEqual(r2.status_code, 200)
-        self.assertEqual(r3.status_code, 200)
-        self.assertEqual(r4.status_code, 200)
-        self.assertEqual(r5.status_code, 429)
-        self.assertEqual(r5['X-RateLimit-Limit'], '4')
+        self.assertEqual([r.status_code for r in responses[:4]], [200, 200, 200, 200])
+        self.assertEqual(responses[4].status_code, 429)
+        self.assertEqual(responses[4]['X-RateLimit-Limit'], '4')
 
-    def test_api_requests_are_logged_for_rest_and_graphql(self):
-        rest_response = self.client.get(
-            '/api/v1/products/?limit=5',
-            HTTP_X_REQUEST_ID='rest-req-1',
-            **self._auth_header(),
+    def test_api_requests_are_logged_with_jwt_user(self):
+        response = self.client.get(
+            '/api/v2/products/?limit=5',
+            HTTP_X_REQUEST_ID='v2-req-1',
+            **self._jwt_header(),
         )
-        self.assertEqual(rest_response.status_code, 200)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response['X-Request-ID'], 'v2-req-1')
 
-        graphql_response = self.client.post(
-            '/api/v1/graphql/',
-            data=json.dumps(
-                {
-                    'query': """
-                        query Products {
-                          products(limit: 5, offset: 0) {
-                            meta { total }
-                            items { id sku }
-                          }
-                        }
-                    """
-                }
-            ),
-            content_type='application/json',
-            HTTP_X_REQUEST_ID='gql-req-1',
-            **self._auth_header(),
-        )
-        self.assertEqual(graphql_response.status_code, 200)
-
-        rest_log = ApiRequestLog.objects.filter(framework='rest', request_id='rest-req-1').first()
-        gql_log = ApiRequestLog.objects.filter(framework='graphql', request_id='gql-req-1').first()
-
-        self.assertIsNotNone(rest_log)
-        self.assertIsNotNone(gql_log)
-        self.assertEqual(rest_log.status_code, 200)
-        self.assertEqual(gql_log.status_code, 200)
-        self.assertEqual(rest_log.user_id, self.user.id)
-        self.assertEqual(gql_log.user_id, self.user.id)
+        log = ApiRequestLog.objects.filter(request_id='v2-req-1').first()
+        self.assertIsNotNone(log)
+        self.assertEqual(log.framework, 'rest')
+        self.assertEqual(log.endpoint, '/api/v2/products/')
+        self.assertEqual(log.status_code, 200)
+        self.assertEqual(log.user_id, self.user.id)
 
     def test_cleanup_command_deletes_old_logs(self):
         ApiRequestLog.objects.create(
             framework='rest',
-            endpoint='/api/v1/products/',
+            endpoint='/api/v2/products/',
             method='GET',
             status_code=200,
             duration_ms=15,
@@ -120,7 +92,7 @@ class ApiObservabilityTests(TestCase):
         )
         old_log = ApiRequestLog.objects.create(
             framework='rest',
-            endpoint='/api/v1/products/',
+            endpoint='/api/v2/products/',
             method='GET',
             status_code=200,
             duration_ms=20,

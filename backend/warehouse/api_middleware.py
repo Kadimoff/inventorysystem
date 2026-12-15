@@ -11,10 +11,6 @@ from .models import ApiRequestLog
 
 
 def _api_framework(path):
-    if path.startswith('/api/v1/graphql/'):
-        return 'graphql'
-    if path.startswith('/api/v1/drf/'):
-        return 'drf'
     return 'rest'
 
 

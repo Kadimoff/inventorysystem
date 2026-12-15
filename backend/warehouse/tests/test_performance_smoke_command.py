@@ -32,3 +32,18 @@ class PerformanceSmokeCommandTests(TestCase):
         mock_get.return_value = SimpleNamespace(status_code=500)
         with self.assertRaises(CommandError):
             call_command('performance_smoke', '--iterations', '1')
+
+    def test_performance_smoke_authenticates_against_real_v2_products(self):
+        out = StringIO()
+        call_command(
+            'performance_smoke',
+            '--iterations',
+            '1',
+            '--max-avg-ms',
+            '60000',
+            '--max-p95-ms',
+            '60000',
+            stdout=out,
+        )
+        self.assertIn('endpoint=/api/v2/products/?limit=10', out.getvalue())
+        self.assertIn('Performance smoke passed.', out.getvalue())

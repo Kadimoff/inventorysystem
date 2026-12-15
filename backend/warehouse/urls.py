@@ -1,6 +1,5 @@
 from django.urls import path, re_path
 from . import views
-from . import api_v1
 
 urlpatterns = [
     path('', views.dashboard, name='dashboard'),
@@ -93,32 +92,4 @@ urlpatterns = [
     path('surveys/<int:pk>/edit/', views.survey_edit, name='survey_edit'),
     path('surveys/<int:pk>/fill/', views.survey_fill, name='survey_fill'),
     path('surveys/<int:pk>/delete/', views.survey_delete, name='survey_delete'),
-
-    # API v1 (M3 preparation)
-    path('api/v1/public/login/', api_v1.login_user, name='api_v1_login_user'),
-    path('api/v1/public/login/otp/request/', api_v1.request_login_otp, name='api_v1_request_login_otp'),
-    path('api/v1/public/login/otp/verify/', api_v1.verify_login_otp, name='api_v1_verify_login_otp'),
-    path('api/v1/public/register/otp/request/', api_v1.request_register_student_otp, name='api_v1_request_register_student_otp'),
-    path('api/v1/public/register/otp/verify/', api_v1.verify_register_student_otp, name='api_v1_verify_register_student_otp'),
-    path('api/v1/public/register/', api_v1.register_student, name='api_v1_register_student'),
-    path('api/v1/logout/', api_v1.logout_user, name='api_v1_logout'),
-    path('api/v1/', api_v1.entrypoint, name='api_v1_entrypoint'),
-    path('api/v1/bootstrap/', api_v1.entrypoint, name='api_v1_bootstrap'),
-    path('api/v1/health/', api_v1.health, name='api_v1_health'),
-    path('api/v1/products/', api_v1.products, name='api_v1_products'),
-    path('api/v1/news/', api_v1.news_feed, name='api_v1_news_feed'),
-    path('api/v1/media/', api_v1.media_feed, name='api_v1_media_feed'),
-    path('api/v1/home/spotlight/', api_v1.home_spotlight, name='api_v1_home_spotlight'),
-    path('api/v1/cms/home/spotlight/', api_v1.cms_home_spotlight, name='api_v1_cms_home_spotlight'),
-    path('api/v1/cms/media/', api_v1.cms_media_assets, name='api_v1_cms_media_assets'),
-    path('api/v1/cms/media/<int:asset_id>/', api_v1.cms_media_asset_detail, name='api_v1_cms_media_asset_detail'),
-    path('api/v1/cms/news-categories/', api_v1.cms_news_categories, name='api_v1_cms_news_categories'),
-    path('api/v1/cms/news-categories/<int:category_id>/', api_v1.cms_news_category_detail, name='api_v1_cms_news_category_detail'),
-    path('api/v1/cms/news/', api_v1.cms_news_items, name='api_v1_cms_news_items'),
-    path('api/v1/cms/news/<int:news_id>/', api_v1.cms_news_item_detail, name='api_v1_cms_news_item_detail'),
-    path('api/v1/product-categories/', api_v1.product_categories, name='api_v1_product_categories'),
-    path('api/v1/products/<int:pk>/', api_v1.product_detail, name='api_v1_product_detail'),
-    path('api/v1/movements/', api_v1.create_movement, name='api_v1_create_movement'),
-    path('api/v1/product-requests/', api_v1.product_requests, name='api_v1_product_requests'),
-    path('api/v1/audit/request-logs/', api_v1.request_logs, name='api_v1_request_logs'),
 ]

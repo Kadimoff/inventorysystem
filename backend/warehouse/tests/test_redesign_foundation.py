@@ -1,4 +1,3 @@
-import json
 from decimal import Decimal
 from io import StringIO
 from unittest.mock import patch
@@ -9,7 +8,8 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.utils import timezone
 
-from warehouse.api_services import build_product_payload
+from rest_framework_simplejwt.tokens import AccessToken
+
 from warehouse.models import (
     Category, Idea, IdeaStageHistory, IncubationProgram, InventoryNumberSequence,
     Product, ProgramApplication, Student, StudentRole, Team, TeamMembership,
@@ -47,7 +47,16 @@ class InventoryCodeTests(TestCase):
 
     def test_api_payload_exposes_inventory_contract(self):
         product = Product.objects.create(sku='API-1', name='API məhsulu', tracking_mode=Product.TrackingMode.DEVICE)
-        payload = build_product_payload(product, {}, {}, {})
+        portal_user = User.objects.create_user('portal_contract', password='pass')
+        Student.objects.create(
+            user=portal_user, full_name='Portal Tələbə', account_status=Student.AccountStatus.APPROVED,
+        )
+        response = self.client.get(
+            f'/api/v2/products/?q={product.inventory_code}',
+            HTTP_AUTHORIZATION=f'Bearer {AccessToken.for_user(portal_user)}',
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        payload = response.json()['data'][0]
         self.assertEqual(payload['inventory_code'], product.inventory_code)
         self.assertEqual(payload['tracking_mode'], 'device')
 
@@ -142,16 +151,3 @@ class RootPurgeAndRelinkTests(TestCase):
         self.assertEqual(list(User.objects.values_list('username', flat=True)), ['root'])
         student.refresh_from_db()
         self.assertIsNone(student.user_id)
-
-    def test_existing_unlinked_student_can_re_register(self):
-        student = Student.objects.create(
-            full_name='Köhnə Ad', father_name='Ata', student_card_number='S-100', email='relink@example.com'
-        )
-        response = self.client.post('/api/v1/public/register/', data=json.dumps({
-            'first_name': 'Yeni', 'last_name': 'Ad', 'father_name': 'Ata',
-            'email': 'relink@example.com', 'student_card_number': 'S-100', 'password': 'strong-pass-123',
-        }), content_type='application/json')
-        self.assertEqual(response.status_code, 201)
-        student.refresh_from_db()
-        self.assertIsNotNone(student.user_id)
-        self.assertEqual(Student.objects.filter(student_card_number='S-100').count(), 1)

@@ -1,18 +1,14 @@
-import json
 import math
 import statistics
 import time
-from uuid import uuid4
 
 from django.conf import settings
-from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 from django.test import Client
-from rest_framework.authtoken.models import Token
 
 
 class Command(BaseCommand):
-    help = 'Run API health/readiness SLO gate (REST + DRF + GraphQL).'
+    help = 'Run API health/readiness SLO gate (API v2).'
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -47,68 +43,16 @@ class Command(BaseCommand):
         idx = max(math.ceil(len(rows) * 0.95) - 1, 0)
         return rows[idx]
 
-    def _create_probe_token(self):
-        user = User.objects.create_user(
-            username=f'health_slo_probe_{uuid4().hex[:12]}',
-            is_active=True,
-        )
-        user.set_unusable_password()
-        user.is_staff = True
-        user.is_superuser = True
-        user.save(update_fields=['password', 'is_staff', 'is_superuser'])
-        token = Token.objects.create(user=user)
-        return user, token
-
-    def _check_rest_health(self, client, token):
-        response = client.get(
-            '/api/v1/health/',
-            HTTP_AUTHORIZATION=f'Token {token.key}',
-            HTTP_HOST='localhost',
-        )
+    def _check_v2_health(self, client):
+        response = client.get('/api/v2/health/', HTTP_HOST='localhost')
         if response.status_code != 200:
             return False, f'status={response.status_code}'
         try:
             body = response.json()
         except Exception:
             return False, 'invalid_json'
-        if not bool(body.get('ok', False)):
-            return False, 'ok_false'
-        return True, ''
-
-    def _check_drf_health(self, client, token):
-        response = client.get(
-            '/api/v1/drf/health/',
-            HTTP_AUTHORIZATION=f'Token {token.key}',
-            HTTP_HOST='localhost',
-        )
-        if response.status_code != 200:
-            return False, f'status={response.status_code}'
-        try:
-            body = response.json()
-        except Exception:
-            return False, 'invalid_json'
-        if not bool(body.get('ok', False)):
-            return False, 'ok_false'
-        return True, ''
-
-    def _check_graphql_health(self, client, token):
-        response = client.post(
-            '/api/v1/graphql/',
-            data=json.dumps({'query': 'query Health { health { version } }'}),
-            content_type='application/json',
-            HTTP_AUTHORIZATION=f'Token {token.key}',
-            HTTP_HOST='localhost',
-        )
-        if response.status_code != 200:
-            return False, f'status={response.status_code}'
-        try:
-            body = response.json()
-        except Exception:
-            return False, 'invalid_json'
-        if body.get('errors'):
-            return False, 'graphql_errors'
-        if not ((body.get('data') or {}).get('health') or {}).get('version'):
-            return False, 'missing_version'
+        if ((body.get('data') or {}).get('status')) != 'ok':
+            return False, 'status_not_ok'
         return True, ''
 
     def handle(self, *args, **options):
@@ -132,34 +76,27 @@ class Command(BaseCommand):
         )
 
         client = Client()
-        user, token = self._create_probe_token()
         checks = [
-            ('rest', self._check_rest_health),
-            ('drf', self._check_drf_health),
-            ('graphql', self._check_graphql_health),
+            ('v2', self._check_v2_health),
         ]
         metrics = {
             name: {'durations': [], 'errors': 0, 'error_details': {}}
             for name, _ in checks
         }
 
-        try:
-            for _ in range(iterations):
-                for name, check_fn in checks:
-                    started = time.monotonic()
-                    is_ok, reason = check_fn(client, token)
-                    elapsed_ms = max((time.monotonic() - started) * 1000.0, 0.0)
-                    metrics[name]['durations'].append(elapsed_ms)
-                    if not is_ok:
-                        metrics[name]['errors'] += 1
-                        details = metrics[name]['error_details']
-                        details[reason] = int(details.get(reason, 0)) + 1
-        finally:
-            token.delete()
-            user.delete()
+        for _ in range(iterations):
+            for name, check_fn in checks:
+                started = time.monotonic()
+                is_ok, reason = check_fn(client)
+                elapsed_ms = max((time.monotonic() - started) * 1000.0, 0.0)
+                metrics[name]['durations'].append(elapsed_ms)
+                if not is_ok:
+                    metrics[name]['errors'] += 1
+                    details = metrics[name]['error_details']
+                    details[reason] = int(details.get(reason, 0)) + 1
 
         failed = []
-        for name in ['rest', 'drf', 'graphql']:
+        for name, _ in checks:
             durations = metrics[name]['durations']
             errors = int(metrics[name]['errors'])
             sample_count = len(durations)

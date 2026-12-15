@@ -23,7 +23,6 @@ CMD=(
   python3 manage.py release_readiness
   --target prod
   --require-redis
-  --run-token-governance
   --run-health-slo
   --run-performance-smoke
 )

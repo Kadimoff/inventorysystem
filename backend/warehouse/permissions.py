@@ -38,17 +38,6 @@ WEB_SECTION_DEFINITIONS = [
     ('settings', 'Settings'),
 ]
 
-API_PERMISSION_DEFINITIONS = [
-    ('api.products.read', 'API: Məhsul oxuma'),
-    ('api.movements.write', 'API: Hərəkət yaratma'),
-    ('api.teams.read', 'API: Komandalar oxuma'),
-    ('api.handover.read', 'API: Təhvil siyahısı oxuma'),
-    ('api.handover.write', 'API: Təhvil qayıdış əməliyyatı'),
-    ('api.notifications.read', 'API: Bildiriş oxuma'),
-    ('api.notifications.write', 'API: Bildiriş status yeniləmə'),
-    ('api.audit.read', 'API: Audit log oxuma'),
-]
-
 DEFAULT_ROLE_PERMISSIONS = {
     ROLE_OPERATOR: {
         'web.dashboard': True,
@@ -69,14 +58,6 @@ DEFAULT_ROLE_PERMISSIONS = {
         'web.audit': False,
         'web.users': False,
         'web.settings': False,
-        'api.products.read': True,
-        'api.movements.write': True,
-        'api.teams.read': True,
-        'api.handover.read': True,
-        'api.handover.write': True,
-        'api.notifications.read': True,
-        'api.notifications.write': True,
-        'api.audit.read': True,
     },
     ROLE_STUDENT: {
         'web.dashboard': True,
@@ -97,14 +78,6 @@ DEFAULT_ROLE_PERMISSIONS = {
         'web.audit': False,
         'web.users': False,
         'web.settings': False,
-        'api.products.read': True,
-        'api.movements.write': False,
-        'api.teams.read': True,
-        'api.handover.read': True,
-        'api.handover.write': False,
-        'api.notifications.read': True,
-        'api.notifications.write': False,
-        'api.audit.read': False,
     },
 }
 
@@ -133,12 +106,6 @@ def manageable_permission_definitions():
         rows.append({
             'key': web_permission_key(section),
             'group': 'web',
-            'label': label,
-        })
-    for key, label in API_PERMISSION_DEFINITIONS:
-        rows.append({
-            'key': key,
-            'group': 'api',
             'label': label,
         })
     return rows
@@ -179,38 +146,6 @@ def has_permission_key(user, permission_key):
 
 def can_access_section(user, section):
     return has_permission_key(user, web_permission_key(section))
-
-
-def can_api_read_products(user):
-    return has_permission_key(user, 'api.products.read')
-
-
-def can_api_write_movements(user):
-    return has_permission_key(user, 'api.movements.write')
-
-
-def can_api_read_teams(user):
-    return has_permission_key(user, 'api.teams.read')
-
-
-def can_api_read_handover(user):
-    return has_permission_key(user, 'api.handover.read')
-
-
-def can_api_write_handover(user):
-    return has_permission_key(user, 'api.handover.write')
-
-
-def can_api_read_notifications(user):
-    return has_permission_key(user, 'api.notifications.read')
-
-
-def can_api_write_notifications(user):
-    return has_permission_key(user, 'api.notifications.write')
-
-
-def can_api_read_audit(user):
-    return has_permission_key(user, 'api.audit.read')
 
 
 def role_permission_table():

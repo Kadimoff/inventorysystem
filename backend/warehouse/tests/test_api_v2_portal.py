@@ -86,6 +86,20 @@ class ApiV2PortalTests(TestCase):
         self.assertTrue(RegistrationRequest.objects.filter(student=student, status='pending').exists())
         self.assertEqual(len(mail.outbox), 1)
 
+    def test_existing_unlinked_student_is_relinked_on_registration(self):
+        student = Student.objects.create(
+            full_name='Köhnə Ad',
+            father_name='Ata',
+            student_card_number='ST-2026-001',
+            email='aysel@example.com',
+        )
+        self._register()
+        student.refresh_from_db()
+        self.assertIsNotNone(student.user_id)
+        self.assertEqual(student.full_name, 'Aysel Məmmədova')
+        self.assertEqual(student.account_status, Student.AccountStatus.PENDING)
+        self.assertEqual(Student.objects.filter(student_card_number='ST-2026-001').count(), 1)
+
     def test_portal_student_cannot_open_operator_backend(self):
         student, _token, _completed = self._approved_login()
         self.client.force_login(student.user)

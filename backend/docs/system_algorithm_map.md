@@ -25,5 +25,6 @@ və API ilə idarə olunur. Public spotlight cavabı yalnız CMS item qaytarır.
 
 ## Auth və API
 
-Session login, token auth və OTP qeydiyyat/login saxlanılır. REST v1, DRF və
-GraphQL eyni inventory domen modellərini istifadə edir.
+Operator/admin web interfeysi Django session login ilə işləyir. Tələbə portalı
+`/api/v2/` üzərindən JWT (access + rotasiya olunan HttpOnly refresh cookie) və email
+OTP qeydiyyatı ilə işləyir. REST v1, DRF və GraphQL səthləri 2026-12-16-da silinib.

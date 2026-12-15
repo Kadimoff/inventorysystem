@@ -118,27 +118,15 @@ test("API v2 public, auth, ownership and validation contracts", async ({ playwri
   await auth.dispose();
 });
 
-test("legacy REST and DRF health contracts remain active", async ({ playwright }) => {
-  const request = await playwright.request.newContext({
-    baseURL: QA.backendURL,
-    extraHTTPHeaders: { Authorization: "Token qa-root-token-2026-functional-audit-0001" },
-  });
-  const rest = await request.get("/api/v1/health/");
-  expect(rest.status()).toBe(200);
-  const drf = await request.get("/api/v1/drf/health/");
-  expect(drf.status()).toBe(200);
-  await request.dispose();
-});
-
-test("GraphQL token authentication works without browser CSRF state", async ({ playwright }) => {
-  const request = await playwright.request.newContext({
-    baseURL: QA.backendURL,
-    extraHTTPHeaders: { Authorization: "Token qa-root-token-2026-functional-audit-0001" },
-  });
-  const graphql = await request.post("/api/v1/graphql/", {
-    data: { query: "query { health { status version } }" },
-  });
-  expect(graphql.status()).toBe(200);
-  expect((await graphql.json()).data.health.status).toBe("ok");
+test("API v2 health is live and removed v1/DRF/GraphQL surfaces return 404", async ({ playwright }) => {
+  const request = await playwright.request.newContext({ baseURL: QA.backendURL });
+  const health = await request.get("/api/v2/health/");
+  expect(health.status()).toBe(200);
+  expect((await health.json()).data.status).toBe("ok");
+  for (const path of ["/api/v1/", "/api/v1/health/", "/api/v1/drf/health/", "/api/v1/products/"]) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+  const graphql = await request.post("/api/v1/graphql/", { data: { query: "query { __typename }" } });
+  expect(graphql.status()).toBe(404);
   await request.dispose();
 });

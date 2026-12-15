@@ -3507,7 +3507,6 @@ def settings_page(request):
     definitions = manageable_permission_definitions()
     permission_table = role_permission_table()
     web_permission_rows = []
-    api_permission_rows = []
     for definition in definitions:
         row = {
             'key': definition['key'],
@@ -3521,10 +3520,7 @@ def settings_page(request):
                 'checked': bool(permission_table.get(role_name, {}).get(definition['key'], False)),
                 'role_code': ROLE_CODE_MAP.get(role_name, ''),
             })
-        if definition['group'] == 'api':
-            api_permission_rows.append(row)
-        else:
-            web_permission_rows.append(row)
+        web_permission_rows.append(row)
 
     context = {
         'active_page': 'settings',
@@ -3539,14 +3535,10 @@ def settings_page(request):
         'permission_status': permission_status,
         'manageable_roles': MANAGEABLE_ROLES,
         'web_permission_rows': web_permission_rows,
-        'api_permission_rows': api_permission_rows,
         'role_code_map': ROLE_CODE_MAP,
         'api_rate_limit_per_minute': getattr(settings, 'API_RATE_LIMIT_PER_MINUTE', 120),
         'api_audit_log_enabled': bool(getattr(settings, 'API_AUDIT_LOG_ENABLED', True)),
         'api_recent_logs': [],
-        'graphql_url': '/api/v1/graphql/',
-        'rest_audit_url': '/api/v1/audit/request-logs/?limit=20',
-        'drf_audit_url': '/api/v1/drf/audit/request-logs/?limit=20',
     }
     try:
         context['api_recent_logs'] = list(ApiRequestLog.objects.select_related('user').order_by('-created_at')[:10])

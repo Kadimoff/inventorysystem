@@ -51,19 +51,16 @@ class RolePermissionTests(TestCase):
 
         self.client.force_login(student)
         self.assertEqual(self.client.get('/products/').status_code, 200)
-        self.assertEqual(self.client.get('/api/v1/products/?limit=5').status_code, 200)
         self.client.logout()
 
         self.client.force_login(admin)
         payload = self._default_permission_payload()
         payload.pop(permission_field_name('Tələbə', 'web.products'), None)
-        payload.pop(permission_field_name('Tələbə', 'api.products.read'), None)
         self.assertEqual(self.client.post('/settings/', data=payload).status_code, 302)
         self.client.logout()
 
         self.client.force_login(student)
         self.assertEqual(self.client.get('/products/').status_code, 403)
-        self.assertEqual(self.client.get('/api/v1/products/?limit=5').status_code, 403)
 
     def test_admin_has_full_access_independent_of_saved_rules(self):
         admin = self._create_user('admin_full', self.admin_group)
@@ -73,19 +70,26 @@ class RolePermissionTests(TestCase):
         self.assertContains(settings_response, 'API Operations')
         self.assertEqual(self.client.get('/audit/').status_code, 200)
 
-    def test_admin_can_revoke_operator_api_audit_access(self):
+    def test_permission_matrix_is_web_only(self):
+        keys = {definition['key'] for definition in manageable_permission_definitions()}
+        self.assertTrue(keys)
+        self.assertTrue(all(key.startswith('web.') for key in keys))
+        for role_defaults in DEFAULT_ROLE_PERMISSIONS.values():
+            self.assertFalse([key for key in role_defaults if not key.startswith('web.')])
+
+    def test_admin_can_revoke_operator_web_section_access(self):
         admin = self._create_user('admin_perm_ops', self.admin_group)
         operator = self._create_user('operator_perm_ops', self.operator_group)
 
         self.client.force_login(operator)
-        self.assertEqual(self.client.get('/api/v1/audit/request-logs/?limit=5').status_code, 200)
+        self.assertEqual(self.client.get('/suppliers/').status_code, 200)
         self.client.logout()
 
         self.client.force_login(admin)
         payload = self._default_permission_payload()
-        payload.pop(permission_field_name('Operator', 'api.audit.read'), None)
+        payload.pop(permission_field_name('Operator', 'web.suppliers'), None)
         self.assertEqual(self.client.post('/settings/', data=payload).status_code, 302)
         self.client.logout()
 
         self.client.force_login(operator)
-        self.assertEqual(self.client.get('/api/v1/audit/request-logs/?limit=5').status_code, 403)
+        self.assertEqual(self.client.get('/suppliers/').status_code, 403)

@@ -76,7 +76,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
-    'rest_framework.authtoken',
     'rest_framework_simplejwt.token_blacklist',
     'warehouse.apps.WarehouseConfig',
 ]
@@ -200,7 +199,6 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = '/admin/login/'
 
 default_authentication_classes = [
-    'rest_framework.authentication.TokenAuthentication',
     'rest_framework.authentication.SessionAuthentication',
 ]
 if DEBUG or _env_bool('REST_FRAMEWORK_ENABLE_BASIC_AUTH', False):
@@ -238,8 +236,6 @@ API_AUDIT_LOG_ENABLED = os.environ.get('API_AUDIT_LOG_ENABLED', '1') == '1'
 API_REQUEST_LOG_RETENTION_DAYS = max(int(os.environ.get('API_REQUEST_LOG_RETENTION_DAYS', '30')), 1)
 API_IDEMPOTENCY_RETENTION_DAYS = max(int(os.environ.get('API_IDEMPOTENCY_RETENTION_DAYS', '30')), 1)
 AUDIT_LOG_RETENTION_DAYS = max(int(os.environ.get('AUDIT_LOG_RETENTION_DAYS', '365')), 1)
-API_TOKEN_MAX_AGE_DAYS = int(os.environ.get('API_TOKEN_MAX_AGE_DAYS', '180'))
-API_TOKEN_INACTIVITY_DAYS = int(os.environ.get('API_TOKEN_INACTIVITY_DAYS', '90'))
 API_HEALTH_SLO_ITERATIONS = int(os.environ.get('API_HEALTH_SLO_ITERATIONS', '3'))
 API_HEALTH_SLO_MAX_AVG_MS = float(os.environ.get('API_HEALTH_SLO_MAX_AVG_MS', '800'))
 API_HEALTH_SLO_MAX_P95_MS = float(os.environ.get('API_HEALTH_SLO_MAX_P95_MS', '1200'))
@@ -259,15 +255,6 @@ API_REGISTER_OTP_COOLDOWN_SECONDS = max(
     int(os.environ.get('API_REGISTER_OTP_COOLDOWN_SECONDS', str(API_LOGIN_OTP_COOLDOWN_SECONDS))),
     0,
 )
-API_NEWS_DEFAULT_LIMIT = max(int(os.environ.get('API_NEWS_DEFAULT_LIMIT', '8')), 1)
-API_NEWS_LIMIT_STUDENT = max(int(os.environ.get('API_NEWS_LIMIT_STUDENT', '12')), 1)
-API_NEWS_LIMIT_OPERATOR = max(int(os.environ.get('API_NEWS_LIMIT_OPERATOR', '20')), 1)
-API_NEWS_LIMIT_ADMIN = max(int(os.environ.get('API_NEWS_LIMIT_ADMIN', '30')), 1)
-API_NEWS_CACHE_TTL_SECONDS = max(int(os.environ.get('API_NEWS_CACHE_TTL_SECONDS', '60')), 0)
-CALENDAR_DATABASE_URL = (os.environ.get('CALENDAR_DATABASE_URL', database_url or '') or '').strip()
-CALENDAR_DB_SCHEMA = (os.environ.get('CALENDAR_DB_SCHEMA', 'calendar,public') or '').strip()
-CALENDAR_DEFAULT_TEAM_ID = (os.environ.get('CALENDAR_DEFAULT_TEAM_ID', '') or '').strip()
-CALENDAR_DEFAULT_USER_ID = (os.environ.get('CALENDAR_DEFAULT_USER_ID', '') or '').strip()
 API_CORS_ALLOWED_ORIGINS = _env_csv('API_CORS_ALLOWED_ORIGINS')
 API_CORS_ALLOW_CREDENTIALS = _env_bool('API_CORS_ALLOW_CREDENTIALS', True)
 API_CORS_ALLOW_METHODS = _env_csv('API_CORS_ALLOW_METHODS') or ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']

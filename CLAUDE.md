@@ -10,7 +10,7 @@ Bu repozitoriya Django 4.2 və PostgreSQL əsasında inventory idarəetmə siste
 - təchizatçı və satınalma;
 - CMS xəbər/media/spotlight;
 - proqram, sorğu, audit və əməliyyat monitorinqi;
-- session/token auth, OTP, REST, DRF və GraphQL.
+- session auth (operator web), JWT + OTP ilə `/api/v2/` (tələbə portalı).
 
 İşə başlamazdan əvvəl `backend/AGENTS.md`, `backend/CODEX_HANDOFF.md` və
 `backend/PROJECT_CONTEXT.md` qaydalarını oxu. PostgreSQL tələb olunur; SQLite

@@ -5,7 +5,7 @@
 - Django operator backend: root/staff üçün server-rendered idarəetmə səthi.
 - Next.js portal: public məzmun və təsdiqlənmiş tələbələr üçün şəxsi kabinet.
 - PostgreSQL: hər iki səthin vahid həqiqət mənbəyi.
-- `/api/v2`: portal üçün ayrıca REST müqaviləsi; köhnə `/api/v1`, DRF və GraphQL geriyə uyğun qalır.
+- `/api/v2`: yeganə API səthi. Köhnə `/api/v1`, DRF və GraphQL 2026-12-16-da silinib və `404` qaytarır.
 
 Portal hesabı email OTP ilə yaradılır və `pending` olur. Root mövcud qeydiyyat idarəetmə ekranından təsdiq etdikdən sonra qorunan portal modulları açılır. Portal hesabları Django operator səhifələrinə buraxılmır.
 

@@ -27,7 +27,7 @@
 </div>
 
 <div class="card" style="margin-top:20px;">
-  <h3>Rol icazələri (Web + API)</h3>
+  <h3>Rol icazələri</h3>
   <p class="muted">Checkbox seçimi aktivdirsə həmin rol üçün giriş icazəsi verilir. Admin üçün məhdudiyyət tətbiq edilmir.</p>
   <form method="post">
     {% csrf_token %}
@@ -58,32 +58,6 @@
         </tbody>
       </table>
     </div>
-    <div style="overflow-x:auto; margin-top:12px;">
-      <table>
-        <thead>
-          <tr>
-            <th>API İcazə</th>
-            {% for role_name in manageable_roles %}
-              <th>{{ role_name }}</th>
-            {% endfor %}
-          </tr>
-        </thead>
-        <tbody>
-          {% for row in api_permission_rows %}
-            <tr>
-              <td>{{ row.label }}</td>
-              {% for cell in row.cells %}
-                <td>
-                  <input type="checkbox" name="{{ cell.field_name }}" value="1" {% if cell.checked %}checked{% endif %}>
-                </td>
-              {% endfor %}
-            </tr>
-          {% empty %}
-            <tr><td colspan="3">API icazə siyahısı boşdur.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
     <div style="margin-top:12px;">
       <button class="btn-outline" type="submit">İcazələri yadda saxla</button>
     </div>
@@ -95,18 +69,13 @@
 
 <div class="card" style="margin-top:20px;">
   <h3>API Operations</h3>
-  <p class="muted">Prod izləmə üçün API limit, audit status və sürətli endpoint keçidləri.</p>
+  <p class="muted">Prod izləmə üçün API limit və audit status.</p>
   <div style="display:flex; gap:20px; flex-wrap:wrap;">
     <div><strong>Rate Limit:</strong> {{ api_rate_limit_per_minute }} / dəqiqə</div>
     <div>
       <strong>Audit Log:</strong>
       {% if api_audit_log_enabled %}Aktiv{% else %}Sönülü{% endif %}
     </div>
-  </div>
-  <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-    <a class="btn-outline" href="{{ graphql_url }}" target="_blank" rel="noopener">GraphQL UI</a>
-    <a class="btn-outline" href="{{ rest_audit_url }}" target="_blank" rel="noopener">REST Audit API</a>
-    <a class="btn-outline" href="{{ drf_audit_url }}" target="_blank" rel="noopener">DRF Audit API</a>
   </div>
 
   <div style="margin-top:14px;">

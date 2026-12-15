@@ -2,7 +2,6 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import Group, User
-from rest_framework.authtoken.models import Token
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
@@ -41,7 +40,6 @@ QA_STUDENT_PASSWORD = "QA-Student-2026!Secure"
 QA_PENDING_EMAIL = "qa.pending@example.com"
 QA_PENDING_CARD = "QA-PENDING-001"
 QA_PENDING_PASSWORD = "QA-Pending-2026!Secure"
-QA_ROOT_TOKEN = "qa-root-token-2026-functional-audit-0001"
 
 
 class Command(BaseCommand):
@@ -58,7 +56,6 @@ class Command(BaseCommand):
         root.is_active = True
         root.set_password(QA_ROOT_PASSWORD)
         root.save()
-        Token.objects.update_or_create(user=root, defaults={"key": QA_ROOT_TOKEN})
 
         student_group, _ = Group.objects.get_or_create(name=ROLE_STUDENT)
         approved_user = self._student_user(

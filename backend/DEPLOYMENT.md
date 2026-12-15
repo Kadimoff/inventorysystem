@@ -45,12 +45,6 @@ docker compose -f docker-compose.prod.yml --env-file .env.production exec web \
   python manage.py enforce_governance_retention --dry-run --api-days 30 --idempotency-days 30 --audit-days 365
 ```
 
-Token lifecycle governance dry-run:
-```bash
-docker compose -f docker-compose.prod.yml --env-file .env.production exec web \
-  python manage.py enforce_token_lifecycle --dry-run --max-age-days 180 --inactive-days 90
-```
-
 Release readiness gate:
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env.production exec web \

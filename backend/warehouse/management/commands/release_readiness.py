@@ -67,33 +67,6 @@ class Command(BaseCommand):
             help='Max p95 latency for performance_smoke.',
         )
         parser.add_argument(
-            '--run-token-governance',
-            action='store_true',
-            help='Run enforce_token_lifecycle stage.',
-        )
-        parser.add_argument(
-            '--token-governance-apply',
-            action='store_true',
-            help='With --run-token-governance, revoke tokens instead of dry-run.',
-        )
-        parser.add_argument(
-            '--token-max-age-days',
-            type=int,
-            default=int(getattr(settings, 'API_TOKEN_MAX_AGE_DAYS', 180)),
-            help='Maximum token age for token governance stage.',
-        )
-        parser.add_argument(
-            '--token-inactive-days',
-            type=int,
-            default=int(getattr(settings, 'API_TOKEN_INACTIVITY_DAYS', 90)),
-            help='Maximum API inactivity window for token governance stage.',
-        )
-        parser.add_argument(
-            '--token-include-superusers',
-            action='store_true',
-            help='Include superusers in token governance revocation policy.',
-        )
-        parser.add_argument(
             '--run-health-slo',
             action='store_true',
             help='Run health_slo_gate stage.',
@@ -189,10 +162,6 @@ class Command(BaseCommand):
             issues.append('API_IDEMPOTENCY_RETENTION_DAYS ən az 1 olmalıdır.')
         if int(getattr(settings, 'AUDIT_LOG_RETENTION_DAYS', 0) or 0) < 1:
             issues.append('AUDIT_LOG_RETENTION_DAYS ən az 1 olmalıdır.')
-        if int(getattr(settings, 'API_TOKEN_MAX_AGE_DAYS', 0) or 0) < 1:
-            issues.append('API_TOKEN_MAX_AGE_DAYS ən az 1 olmalıdır.')
-        if int(getattr(settings, 'API_TOKEN_INACTIVITY_DAYS', 0) or 0) < 1:
-            issues.append('API_TOKEN_INACTIVITY_DAYS ən az 1 olmalıdır.')
         if int(getattr(settings, 'API_HEALTH_SLO_ITERATIONS', 0) or 0) < 1:
             issues.append('API_HEALTH_SLO_ITERATIONS ən az 1 olmalıdır.')
         if float(getattr(settings, 'API_HEALTH_SLO_MAX_AVG_MS', 0) or 0) <= 0:
@@ -217,11 +186,6 @@ class Command(BaseCommand):
         performance_iterations = max(int(options.get('performance_iterations') or 0), 1)
         performance_max_avg_ms = float(options.get('performance_max_avg_ms') or 800.0)
         performance_max_p95_ms = float(options.get('performance_max_p95_ms') or 1200.0)
-        run_token_governance = bool(options.get('run_token_governance'))
-        token_governance_apply = bool(options.get('token_governance_apply'))
-        token_max_age_days = max(int(options.get('token_max_age_days') or 0), 1)
-        token_inactive_days = max(int(options.get('token_inactive_days') or 0), 1)
-        token_include_superusers = bool(options.get('token_include_superusers'))
         run_health_slo = bool(options.get('run_health_slo'))
         health_slo_iterations = max(int(options.get('health_slo_iterations') or 0), 1)
         health_slo_max_avg_ms = float(options.get('health_slo_max_avg_ms') or 800.0)
@@ -251,17 +215,6 @@ class Command(BaseCommand):
                     iterations=performance_iterations,
                     max_avg_ms=performance_max_avg_ms,
                     max_p95_ms=performance_max_p95_ms,
-                ),
-            )
-        if run_token_governance:
-            self._run_step(
-                'Token lifecycle governance',
-                lambda: call_command(
-                    'enforce_token_lifecycle',
-                    dry_run=not token_governance_apply,
-                    max_age_days=token_max_age_days,
-                    inactive_days=token_inactive_days,
-                    include_superusers=token_include_superusers,
                 ),
             )
         if run_health_slo:

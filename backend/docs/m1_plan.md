@@ -38,7 +38,7 @@
 ## M1/M2/M3 Roadmap
 - M1: data intizamı, permission sərtləşdirmə, audit standartı, consistency check.
 - M2: assignment statusları, defekti movement type ilə strukturlaşdırma, məhsul-detail “kimdədir” hesablamasını assignment statusuna bağlama.
-- M3: service layer DTO standartı, DRF `api/v1` endpoint-lər, idempotency (`request_id`) və versioning.
+- M3: service layer DTO standartı, DRF `api/v1` endpoint-lər, idempotency (`request_id`) və versioning. (Qeyd: `api/v1`, DRF və GraphQL 2026-12-16-da silinib; yeganə API `/api/v2/`-dir.)
 
 ## Minimal Migration Planı
 - `InventoryBalance` modelinə custom permission əlavə olunur:

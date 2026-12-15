@@ -14,7 +14,7 @@ class CiSmokeCommandTests(TestCase):
         mock_subprocess_run.return_value = SimpleNamespace(returncode=0)
         out = StringIO()
 
-        call_command('ci_smoke', '--tests', 'warehouse.tests.test_api_token_auth', stdout=out)
+        call_command('ci_smoke', '--tests', 'warehouse.tests.test_api_cors', stdout=out)
 
         self.assertEqual(mock_call_command.call_args_list[0].args, ('check',))
         self.assertEqual(
@@ -27,7 +27,7 @@ class CiSmokeCommandTests(TestCase):
         )
         self.assertEqual(
             mock_call_command.call_args_list[2].args,
-            ('test', 'warehouse.tests.test_api_token_auth'),
+            ('test', 'warehouse.tests.test_api_cors'),
         )
         self.assertEqual(mock_call_command.call_args_list[2].kwargs, {'verbosity': 1})
         self.assertEqual(mock_subprocess_run.call_count, 1)

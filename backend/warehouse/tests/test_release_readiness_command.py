@@ -49,8 +49,6 @@ class ReleaseReadinessCommandTests(TestCase):
         API_CORS_ALLOWED_ORIGINS=['https://frontend.example'],
         API_REQUEST_LOG_RETENTION_DAYS=30,
         API_IDEMPOTENCY_RETENTION_DAYS=30,
-        API_TOKEN_MAX_AGE_DAYS=180,
-        API_TOKEN_INACTIVITY_DAYS=90,
         API_HEALTH_SLO_ITERATIONS=3,
         API_HEALTH_SLO_MAX_AVG_MS=800,
         API_HEALTH_SLO_MAX_P95_MS=1200,
@@ -172,8 +170,6 @@ class ReleaseReadinessCommandTests(TestCase):
         API_CORS_ALLOWED_ORIGINS=['https://frontend.example'],
         API_REQUEST_LOG_RETENTION_DAYS=30,
         API_IDEMPOTENCY_RETENTION_DAYS=30,
-        API_TOKEN_MAX_AGE_DAYS=180,
-        API_TOKEN_INACTIVITY_DAYS=90,
         API_HEALTH_SLO_ITERATIONS=3,
         API_HEALTH_SLO_MAX_AVG_MS=800,
         API_HEALTH_SLO_MAX_P95_MS=1200,
@@ -181,18 +177,13 @@ class ReleaseReadinessCommandTests(TestCase):
         AUDIT_LOG_RETENTION_DAYS=365,
     )
     @patch('warehouse.management.commands.release_readiness.call_command')
-    def test_optional_token_governance_and_health_slo_stages(self, mock_call_command):
+    def test_optional_health_slo_stage(self, mock_call_command):
         call_command(
             'release_readiness',
             '--target',
             'prod',
             '--skip-checker',
-            '--run-token-governance',
             '--run-health-slo',
-            '--token-max-age-days',
-            '120',
-            '--token-inactive-days',
-            '45',
             '--health-slo-iterations',
             '2',
             '--health-slo-max-avg-ms',
@@ -204,17 +195,6 @@ class ReleaseReadinessCommandTests(TestCase):
         )
 
         calls = mock_call_command.call_args_list
-        has_token_governance = any(
-            row.args == ('enforce_token_lifecycle',)
-            and row.kwargs
-            == {
-                'dry_run': True,
-                'max_age_days': 120,
-                'inactive_days': 45,
-                'include_superusers': False,
-            }
-            for row in calls
-        )
         has_health_slo = any(
             row.args == ('health_slo_gate',)
             and row.kwargs
@@ -226,7 +206,6 @@ class ReleaseReadinessCommandTests(TestCase):
             }
             for row in calls
         )
-        self.assertTrue(has_token_governance)
         self.assertTrue(has_health_slo)
 
     @override_settings(
@@ -240,8 +219,6 @@ class ReleaseReadinessCommandTests(TestCase):
         API_CORS_ALLOWED_ORIGINS=['https://frontend.example'],
         API_REQUEST_LOG_RETENTION_DAYS=30,
         API_IDEMPOTENCY_RETENTION_DAYS=30,
-        API_TOKEN_MAX_AGE_DAYS=180,
-        API_TOKEN_INACTIVITY_DAYS=90,
         API_HEALTH_SLO_ITERATIONS=3,
         API_HEALTH_SLO_MAX_AVG_MS=800,
         API_HEALTH_SLO_MAX_P95_MS=1200,
