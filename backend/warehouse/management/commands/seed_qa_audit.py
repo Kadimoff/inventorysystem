@@ -13,7 +13,6 @@ from warehouse.models import (
     HomeSpotlight,
     Idea,
     IncubationProgram,
-    InventoryBalance,
     Location,
     NewsCategory,
     NewsItem,
@@ -33,6 +32,7 @@ from warehouse.models import (
 )
 from warehouse.permissions import ROLE_STUDENT
 from warehouse import student_applications as application_service
+from warehouse.services import set_balance
 
 
 QA_ROOT_USERNAME = "qa-root"
@@ -183,10 +183,13 @@ class Command(BaseCommand):
                 "is_active": True,
             },
         )
-        InventoryBalance.objects.update_or_create(
+        # stock goes through the service layer (row lock + ADJUST movement), never a raw write
+        set_balance(
             product=product,
             location=location,
-            defaults={"quantity": Decimal("8.000")},
+            new_quantity=Decimal("8.000"),
+            user=root,
+            note="QA seed balansı",
         )
         DeviceAssignment.objects.get_or_create(
             team=team,
