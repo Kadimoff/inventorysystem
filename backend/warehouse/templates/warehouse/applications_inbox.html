@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block title %}Müraciətlər{% endblock %}
+
+{% block extra_head %}
+<style>
+  .ap-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .ap-tabs a { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:var(--card); font-size:13px; font-weight:600; color:var(--muted-strong); text-decoration:none; transition:background .12s, color .12s, border-color .12s; }
+  .ap-tabs a:hover, .ap-tabs a.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .ap-tab-count { min-width:20px; padding:1px 7px; border-radius:999px; background:var(--accent-soft); color:inherit; font-size:11px; text-align:center; }
+  .ap-tabs a.active .ap-tab-count, .ap-tabs a:hover .ap-tab-count { background:rgba(255,255,255,.22); }
+  .ap-filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  .ap-filters input[name="q"] { flex:1 1 240px; min-width:200px; }
+  .ap-filters select { width:auto; min-width:160px; }
+  .ap-status-chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .ap-status-chips a { padding:5px 12px; border-radius:999px; border:1px solid var(--line); font-size:12px; font-weight:600; color:var(--muted-strong); text-decoration:none; }
+  .ap-status-chips a:hover, .ap-status-chips a.active { background:var(--accent-soft); border-color:var(--accent); color:var(--ink); }
+  .ap-status-chips strong { margin-left:4px; }
+  .ap-table-wrap { overflow-x:auto; }
+  .ap-table td { vertical-align:top; }
+  .ap-table td small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
+  .ap-ref { font-family:"Space Grotesk", monospace; font-weight:700; white-space:nowrap; color:var(--accent); text-decoration:none; }
+  .ap-title { color:inherit; text-decoration:none; }
+  .ap-ref:hover, .ap-title:hover { text-decoration:underline; }
+  .ap-status { display:inline-block; font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px; white-space:nowrap; background:#f3f4f6; color:#4b5563; }
+  .ap-status.submitted, .ap-status.pending { background:#fef3c7; color:#92400e; }
+  .ap-status.in_review { background:#dbeafe; color:#1e40af; }
+  .ap-status.needs_info, .ap-status.waitlisted { background:#ffedd5; color:#9a3412; }
+  .ap-status.approved, .ap-status.completed { background:#e8f6ee; color:#15803d; }
+  .ap-status.rejected { background:#fee2e2; color:#b42318; }
+  .ap-status.withdrawn, .ap-status.draft { background:#f3f4f6; color:#6b7280; }
+  .ap-priority-high { color:#b42318; font-weight:700; }
+  .ap-priority-low { color:var(--muted); }
+  .ap-links { display:flex; gap:6px; flex-wrap:wrap; }
+  .ap-pager { display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-top:12px; flex-wrap:wrap; }
+  .ap-empty { text-align:center; padding:32px 12px; color:var(--muted); }
+  html[data-ui-theme="dark"] .ap-status { background:rgba(255,255,255,.06); color:#c6d2cd; }
+  html[data-ui-theme="dark"] .ap-status.submitted, html[data-ui-theme="dark"] .ap-status.pending { background:rgba(146,64,14,.22); color:#fbbf24; }
+  html[data-ui-theme="dark"] .ap-status.in_review { background:rgba(30,64,175,.22); color:#93c5fd; }
+  html[data-ui-theme="dark"] .ap-status.needs_info, html[data-ui-theme="dark"] .ap-status.waitlisted { background:rgba(154,52,18,.22); color:#fdba74; }
+  html[data-ui-theme="dark"] .ap-status.approved, html[data-ui-theme="dark"] .ap-status.completed { background:rgba(22,100,70,.22); color:#5ee8a8; }
+  html[data-ui-theme="dark"] .ap-status.rejected { background:rgba(180,35,24,.22); color:#fca5a5; }
+  html[data-ui-theme="dark"] .ap-priority-high { color:#fca5a5; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-command">
+  <div>
+    <h1>Müraciətlər</h1>
+    <p>Tələbələrin bütün müraciət və sorğuları bir yerdə: elektron müraciətlər, proqram müraciətləri, qeydiyyat, məhsul və komanda sorğuları. Gözləyən: <strong>{{ pending_total }}</strong>.</p>
+  </div>
+  <div class="command-actions">
+    {% if params.tab == 'electronic' %}
+      <a class="btn-outline" href="/applications/export/csv/{% if export_query %}?{{ export_query }}{% endif %}">CSV ixrac</a>
+    {% endif %}
+  </div>
+</div>
+
+<nav class="ap-tabs" aria-label="Müraciət növləri">
+  {% for tab in tabs %}
+    <a href="{{ tab.url }}" class="{% if params.tab == tab.value %}active{% endif %}"{% if params.tab == tab.value %} aria-current="page"{% endif %}>
+      {{ tab.label }}
+      {% if tab.pending %}<span class="ap-tab-count" title="Gözləyən">{{ tab.pending }}</span>{% endif %}
+    </a>
+  {% endfor %}
+</nav>
+
+<form method="get" class="modern-card ap-filters">
+  <input type="hidden" name="tab" value="{{ params.tab }}" />
+  <input type="search" name="q" value="{{ params.q }}" placeholder="{% if params.tab == 'electronic' %}Referans, başlıq, ad və ya email{% else %}Ad, email və ya açar söz{% endif %}" aria-label="Axtarış" />
+  <select name="status" aria-label="Status">
+    <option value="">Bütün statuslar</option>
+    {% for row in status_counts %}
+      <option value="{{ row.value }}" {% if params.status == row.value %}selected{% endif %}>{{ row.label }} ({{ row.count }})</option>
+    {% endfor %}
+  </select>
+  {% if categories %}
+    <select name="category" aria-label="{{ category_label }}">
+      <option value="">{{ category_label }}: hamısı</option>
+      {% for value, label in categories %}
+        <option value="{{ value }}" {% if params.category == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  {% endif %}
+  {% if priorities %}
+    <select name="priority" aria-label="Prioritet">
+      <option value="">Prioritet: hamısı</option>
+      {% for value, label in priorities %}
+        <option value="{{ value }}" {% if params.priority == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  {% endif %}
+  <button class="btn-outline" type="submit">Filtr et</button>
+  <a class="btn-outline" href="?tab={{ params.tab }}">Təmizlə</a>
+</form>
+
+<div class="ap-status-chips">
+  <a href="?{{ status_query }}" class="{% if not params.status %}active{% endif %}">Hamısı<strong>{{ all_count }}</strong></a>
+  {% for row in status_counts %}
+    <a href="?{{ status_query }}&amp;status={{ row.value }}" class="{% if params.status == row.value %}active{% endif %}">{{ row.label }}<strong>{{ row.count }}</strong></a>
+  {% endfor %}
+</div>
+
+<div class="card ap-table-wrap">
+  <table class="ap-table">
+    <thead>
+      <tr>
+        <th>Nömrə</th>
+        <th>Mövzu</th>
+        <th>Müraciətçi</th>
+        {% if column_label %}<th>{{ column_label }}</th>{% endif %}
+        <th>Status</th>
+        {% if params.tab == 'electronic' %}<th>Prioritet</th><th>Məsul</th>{% endif %}
+        <th>Tarix</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>{% with primary=row.links.0 %}<a class="ap-ref" href="{{ primary.url }}">{{ row.reference }}</a>{% endwith %}</td>
+          <td>{% with primary=row.links.0 %}<a class="ap-title" href="{{ primary.url }}">{{ row.title|truncatechars:90 }}</a>{% endwith %}</td>
+          <td>{{ row.person }}{% if row.email %}<small>{{ row.email }}</small>{% endif %}</td>
+          {% if column_label %}<td>{{ row.category|default:"—" }}</td>{% endif %}
+          <td><span class="ap-status {{ row.status }}">{{ row.status_label }}</span></td>
+          {% if params.tab == 'electronic' %}
+            <td><span class="ap-priority-{{ row.priority }}">{{ row.priority_label }}</span></td>
+            <td>{{ row.assignee|default:"—" }}</td>
+          {% endif %}
+          <td style="white-space:nowrap;">{{ row.created_at|date:"d.m.Y H:i" }}</td>
+          <td>
+            <div class="ap-links">
+              {% for link in row.links %}
+                <a class="btn-outline small" href="{{ link.url }}">{{ link.label }}</a>
+              {% endfor %}
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9" class="ap-empty">{{ tab_label }} üzrə uyğun qeyd tapılmadı.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if paginator.num_pages > 1 %}
+    <div class="ap-pager">
+      <span class="muted">Səhifə {{ page.number }} / {{ paginator.num_pages }} · {{ paginator.count }} qeyd</span>
+      {% if page.has_previous %}<a class="btn-outline small" href="?{{ page_query }}&amp;page={{ page.previous_page_number }}">← Əvvəlki</a>{% endif %}
+      {% if page.has_next %}<a class="btn-outline small" href="?{{ page_query }}&amp;page={{ page.next_page_number }}">Növbəti →</a>{% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

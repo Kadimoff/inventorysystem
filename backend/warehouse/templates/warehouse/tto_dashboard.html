@@ -1,0 +1,666 @@
+{% extends 'base.html' %}
+
+{% block title %}Startap və TTO paneli{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --dash-radius: 16px;
+    --dash-shadow: 0 10px 32px rgba(15, 23, 42, 0.07);
+    --dash-shadow-soft: 0 6px 18px rgba(15, 23, 42, 0.04);
+  }
+
+  /* ── Wrapper ── */
+  .dash-wrap { width: 100%; max-width: none; margin: 0; display: flex; flex-direction: column; gap: 16px; }
+
+  /* ── Toolbar / Header ── */
+  .toolbar {
+    padding: 20px 24px;
+    border-radius: var(--dash-radius);
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(480px 180px at 0% 0%, rgba(26, 111, 91, 0.10), transparent),
+      radial-gradient(360px 160px at 100% 100%, rgba(45, 212, 191, 0.06), transparent),
+      linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
+    box-shadow: var(--dash-shadow-soft);
+    display: flex; flex-direction: column; gap: 14px; align-items: center;
+  }
+  .toolbar-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .toolbar-top-icon {
+    width: 46px; height: 46px; border-radius: 14px;
+    background: linear-gradient(135deg, #1a6f5b 0%, #2dd4bf 100%);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 14px rgba(26, 111, 91, 0.28);
+    flex-shrink: 0;
+  }
+  .toolbar-top-icon svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .toolbar-title-block { text-align: left; }
+  .page-title {
+    margin: 0; font-family: "Space Grotesk", sans-serif;
+    font-size: clamp(24px, 2.6vw, 32px); letter-spacing: -0.02em; font-weight: 700;
+  }
+  .range-sub { color: var(--muted-strong); font-size: 12.5px; margin-top: 2px; }
+
+  .toolbar-actions {
+    display: flex; gap: 10px; align-items: center; justify-content: center;
+    flex-wrap: wrap; row-gap: 8px;
+  }
+  .pill-group { padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: #f4f6f5; display: inline-flex; gap: 2px; }
+  .pill { border-radius: 999px; padding: 7px 13px; font-weight: 600; font-size: 13px; transition: background 0.1s, color 0.1s; text-decoration: none; color: inherit; }
+  .pill.active { background: var(--accent, #1a6f5b); color: #fff; }
+
+  /* ── Compact Single-Row KPI Strip ── */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kpi-card {
+    padding: 14px 14px 12px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.12s cubic-bezier(0.4,0,0.2,1), box-shadow 0.12s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(15,23,42,0.09); }
+  .kpi-title { font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-strong); font-weight: 600; line-height: 1.3; }
+  .kpi-value {
+    margin-top: 6px; font-family: "Space Grotesk", sans-serif;
+    font-size: clamp(22px, 2.1vw, 28px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1;
+  }
+  .kpi-foot { margin-top: 4px; font-size: 11px; color: var(--muted); }
+  .kpi-card.accent-warn .kpi-value { color: #b45309; }
+  .kpi-card.accent-danger .kpi-value { color: #b42318; }
+  .kpi-card.accent-green .kpi-value { color: #1a6f5b; }
+  .kpi-card.accent-blue .kpi-value { color: #2563eb; }
+
+  /* ── Panels ── */
+  .panel-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+  .panel-grid.equal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* ── Chart Cards ── */
+  .chart-card { display: flex; flex-direction: column; height: 100%; }
+  .chart-card .chart-wrap { flex: 1; }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .card-head h3 { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .card-head-icon {
+    width: 28px; height: 28px; border-radius: 8px; background: rgba(26,111,91,0.08);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .card-head-icon svg { width: 14px; height: 14px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .card-sub { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  /* ── Charts ── */
+  .chart-wrap {
+    border-radius: 12px; border: 1px solid var(--line);
+    background: linear-gradient(180deg, #fafcfb 0%, #f4f7f6 100%);
+    padding: 10px 10px 6px; position: relative; min-height: 260px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  .chart-wrap.tall { min-height: 310px; }
+  .chart-wrap canvas { width: 100% !important; height: 100% !important; }
+
+  /* ── Pills / Badges ── */
+  .qty-pill {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 40px; border-radius: 999px; padding: 3px 10px;
+    font-weight: 700; font-size: 12px; border: 1px solid transparent;
+  }
+  .qty-pill.qty-pos  { color: #17684f; background: #e7f6ef; border-color: #bce5cf; }
+  .qty-pill.qty-neg  { color: #b42318; background: #fde8e8; border-color: #f5bcbc; }
+  .qty-pill.qty-warn { color: #92400e; background: #fef3c7; border-color: #fde68a; }
+  .qty-pill.qty-zero { color: #334155; background: #eef2f6; border-color: #dde3ea; }
+
+  .sla-badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* ── Pipeline & Quality Lists ── */
+  .mini-list { display: grid; gap: 8px; }
+  .mini-item {
+    border: 1px solid var(--line); border-radius: 10px;
+    background: linear-gradient(180deg, #ffffff 0%, #fafcfb 100%);
+    padding: 10px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .mini-item .label { font-size: 13px; color: var(--ink); font-weight: 500; }
+  .mini-item .meta { font-size: 11.5px; color: var(--muted); }
+
+  /* ── Tables ── */
+  .table-scroll { width: 100%; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; border-radius: 12px; overflow: hidden; }
+  .table-compact th, .table-compact td { padding: 8px 10px; font-size: 13px; text-align: left; }
+  .table-compact th.num, .table-compact td.num { text-align: right; }
+  th { background: #f0eee9; color: #27313e; font-family: "Space Grotesk", sans-serif; font-weight: 600; letter-spacing: 0.01em; font-size: 12px; text-transform: uppercase; }
+  td { background: rgba(255,255,255,0.66); border-bottom: 1px solid var(--line); }
+  tbody tr:nth-child(even) td { background: rgba(248,250,252,0.85); }
+  tbody tr:hover td { background: rgba(26,111,91,0.04); }
+  .app-link { color: var(--accent, #1a6f5b); font-weight: 600; text-decoration: none; }
+  .app-link:hover { text-decoration: underline; }
+
+  /* ── Empty states ── */
+  .dash-empty { text-align: center; padding: 24px 16px; color: var(--muted); font-size: 13px; }
+
+  /* ══════ DARK MODE ══════ */
+  html[data-ui-theme="dark"] .toolbar {
+    background:
+      radial-gradient(480px 180px at 0% 0%, rgba(31,122,97,0.18), transparent),
+      radial-gradient(360px 160px at 100% 100%, rgba(79,142,247,0.06), transparent),
+      linear-gradient(180deg, #18241f 0%, #141e19 100%);
+    border-color: rgba(255,255,255,0.08);
+  }
+  html[data-ui-theme="dark"] .toolbar-top-icon {
+    background: linear-gradient(135deg, #1f7a61 0%, #34d399 100%);
+    box-shadow: 0 4px 14px rgba(31,122,97,0.36);
+  }
+  html[data-ui-theme="dark"] .pill-group { background: #1d2b26; border-color: rgba(255,255,255,0.08); }
+  html[data-ui-theme="dark"] .kpi-title { color: #95a6a0; }
+  html[data-ui-theme="dark"] .kpi-foot { color: #7a8f88; }
+  html[data-ui-theme="dark"] .kpi-card.accent-warn .kpi-value { color: #fbbf24; }
+  html[data-ui-theme="dark"] .kpi-card.accent-danger .kpi-value { color: #f87171; }
+  html[data-ui-theme="dark"] .kpi-card.accent-green .kpi-value { color: #34d399; }
+  html[data-ui-theme="dark"] .kpi-card.accent-blue .kpi-value { color: #60a5fa; }
+  html[data-ui-theme="dark"] .card-head { border-bottom-color: rgba(255,255,255,0.06); }
+  html[data-ui-theme="dark"] .card-head-icon { background: rgba(31,122,97,0.14); }
+  html[data-ui-theme="dark"] .card-head-icon svg { stroke: #34d399; }
+  html[data-ui-theme="dark"] .card-sub { color: #7a8f88; }
+  html[data-ui-theme="dark"] .chart-wrap {
+    background: linear-gradient(180deg, #1a2822 0%, #161f1b 100%);
+    border-color: rgba(255,255,255,0.06);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  html[data-ui-theme="dark"] .mini-item {
+    background: linear-gradient(180deg, #1a2822 0%, #18241f 100%);
+    border-color: rgba(255,255,255,0.06);
+  }
+  html[data-ui-theme="dark"] .mini-item .label { color: #e8f1ec; }
+  html[data-ui-theme="dark"] .mini-item .meta { color: #7a8f88; }
+  html[data-ui-theme="dark"] .qty-pill.qty-pos  { background: rgba(22,100,70,0.22); color: #5ee8a8; border-color: rgba(52,211,153,0.22); }
+  html[data-ui-theme="dark"] .qty-pill.qty-neg  { background: rgba(180,35,24,0.18); color: #fca5a5; border-color: rgba(248,113,113,0.22); }
+  html[data-ui-theme="dark"] .qty-pill.qty-warn { background: rgba(245,158,11,0.18); color: #fcd34d; border-color: rgba(251,191,36,0.24); }
+  html[data-ui-theme="dark"] .qty-pill.qty-zero { background: rgba(255,255,255,0.06); color: #95a6a0; border-color: rgba(255,255,255,0.08); }
+  html[data-ui-theme="dark"] th { background: #1f3029; color: #c6d2cd; }
+  html[data-ui-theme="dark"] td { background: rgba(255,255,255,0.02); }
+  html[data-ui-theme="dark"] tbody tr:nth-child(even) td { background: rgba(255,255,255,0.03); }
+  html[data-ui-theme="dark"] tbody tr:hover td { background: rgba(31,122,97,0.08); }
+  html[data-ui-theme="dark"] .app-link { color: #34d399; }
+
+  /* ── Responsive ── */
+  @media (max-width: 1200px) {
+    .kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .panel-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 960px) {
+    .panel-grid, .panel-grid.equal, .panel-grid.three { grid-template-columns: 1fr; }
+    .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .toolbar { padding: 16px; }
+    .toolbar-top { flex-direction: column; text-align: center; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash-wrap">
+  <!-- ── Header / Period Filter ── -->
+  <div class="toolbar">
+    <div class="toolbar-top">
+      <div class="toolbar-top-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      </div>
+      <div class="toolbar-title-block">
+        <h2 class="page-title">Startap və TTO paneli</h2>
+        <div class="range-sub">Seçilmiş dövr: son {{ range_days }} gün · Aktiv proqramlar: {{ kpi.active_programs }} · Komandalar: {{ kpi.total_teams }}</div>
+      </div>
+    </div>
+    <div class="toolbar-actions">
+      <div class="pill-group">
+        <a class="pill {% if range_param == '30' %}active{% endif %}" href="?range=30">30 gün</a>
+        <a class="pill {% if range_param == '90' %}active{% endif %}" href="?range=90">90 gün</a>
+        <a class="pill {% if range_param == '365' %}active{% endif %}" href="?range=365">365 gün</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── KPI Strip (Single Row) ── -->
+  <div class="kpi-strip">
+    <div class="card kpi-card accent-warn">
+      <div class="kpi-title">Gözləyən qeydiyyat</div>
+      <div class="kpi-value">{{ kpi.pending_registrations }}</div>
+      <div class="kpi-foot">Qeydiyyat sorğusu</div>
+    </div>
+    <div class="card kpi-card accent-danger">
+      <div class="kpi-title">Elektron müraciət</div>
+      <div class="kpi-value">{{ kpi.waiting_applications }}</div>
+      <div class="kpi-foot">Göndərilib / baxılır</div>
+    </div>
+    <div class="card kpi-card accent-warn">
+      <div class="kpi-title">Proqram müraciəti</div>
+      <div class="kpi-value">{{ kpi.pending_program_apps }}</div>
+      <div class="kpi-foot">Gözləyən müraciət</div>
+    </div>
+    <div class="card kpi-card accent-warn">
+      <div class="kpi-title">Məhsul sorğusu</div>
+      <div class="kpi-value">{{ kpi.pending_product_requests }}</div>
+      <div class="kpi-foot">Gözləyən sorğu</div>
+    </div>
+    <div class="card kpi-card accent-green">
+      <div class="kpi-title">Aktiv proqram</div>
+      <div class="kpi-value">{{ kpi.active_programs }}</div>
+      <div class="kpi-foot">İnkubasiya proqramı</div>
+    </div>
+    <div class="card kpi-card accent-blue">
+      <div class="kpi-title">Təsdiqli tələbə</div>
+      <div class="kpi-value">{{ kpi.approved_students }}</div>
+      <div class="kpi-foot">Aktiv hesab</div>
+    </div>
+    <div class="card kpi-card accent-green">
+      <div class="kpi-title">Komanda</div>
+      <div class="kpi-value">{{ kpi.total_teams }}</div>
+      <div class="kpi-foot">Ümumi say</div>
+    </div>
+  </div>
+
+  <!-- ── Müraciət axını + Kateqoriya üzrə müraciətlər ── -->
+  <div class="panel-grid">
+    <div class="card">
+      <div class="card-head">
+        <h3>
+          <span class="card-head-icon"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+          Müraciət axını
+        </h3>
+        <span class="card-sub">Son {{ range_days }} gün</span>
+      </div>
+      <div class="table-scroll">
+        <table class="table-compact">
+          <thead>
+            <tr>
+              <th>Müraciət növü</th>
+              <th class="num">Qaralama</th>
+              <th class="num">Gözləyir</th>
+              <th class="num">Baxılır</th>
+              <th class="num">Təsdiqləndi</th>
+              <th class="num">Rədd edildi</th>
+              <th class="num">Digər</th>
+              <th class="num">Cəmi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in flow_rows %}
+            <tr>
+              <td><strong>{{ row.label }}</strong></td>
+              <td class="num">{% if row.draft is None %}—{% else %}{{ row.draft }}{% endif %}</td>
+              <td class="num">{% if row.pending is None %}—{% else %}<span class="qty-pill {% if row.pending > 0 %}qty-warn{% else %}qty-zero{% endif %}">{{ row.pending }}</span>{% endif %}</td>
+              <td class="num">{% if row.in_review is None %}—{% else %}{{ row.in_review }}{% endif %}</td>
+              <td class="num">{% if row.approved is None %}—{% else %}<span class="qty-pill {% if row.approved > 0 %}qty-pos{% else %}qty-zero{% endif %}">{{ row.approved }}</span>{% endif %}</td>
+              <td class="num">{% if row.rejected is None %}—{% else %}<span class="qty-pill {% if row.rejected > 0 %}qty-neg{% else %}qty-zero{% endif %}">{{ row.rejected }}</span>{% endif %}</td>
+              <td class="num">{% if row.other is None %}—{% else %}{{ row.other }}{% endif %}</td>
+              <td class="num"><strong>{{ row.total }}</strong></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <div class="card-head">
+        <h3>
+          <span class="card-head-icon"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
+          Kateqoriya üzrə elektron müraciətlər
+        </h3>
+        <span class="card-sub">Son {{ range_days }} gün</span>
+      </div>
+      {% if has_category_data %}
+      <div class="chart-wrap">
+        <canvas id="categoryChart"></canvas>
+      </div>
+      {% else %}
+      <div class="dash-empty">Seçilmiş dövrdə elektron müraciət yoxdur.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ── SLA + 12 aylıq trend ── -->
+  <div class="panel-grid equal">
+    <div class="card">
+      <div class="card-head">
+        <h3>
+          <span class="card-head-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+          SLA · Ən çox gözləyən müraciətlər
+        </h3>
+        <div class="sla-badges">
+          <span class="qty-pill {% if sla_over_3_days > 0 %}qty-warn{% else %}qty-zero{% endif %}">&gt; 3 gün: {{ sla_over_3_days }}</span>
+          <span class="qty-pill {% if sla_over_7_days > 0 %}qty-neg{% else %}qty-zero{% endif %}">&gt; 7 gün: {{ sla_over_7_days }}</span>
+        </div>
+      </div>
+      {% if oldest_waiting %}
+      <div class="table-scroll">
+        <table class="table-compact">
+          <thead>
+            <tr>
+              <th>Referans</th>
+              <th>Başlıq</th>
+              <th>Tələbə</th>
+              <th>Kateqoriya</th>
+              <th>Göndərilib</th>
+              <th class="num">Gözləmə</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for app in oldest_waiting %}
+            <tr>
+              <td><a class="app-link" href="/applications/{{ app.id }}/">{{ app.reference }}</a></td>
+              <td>{{ app.title }}</td>
+              <td>{{ app.student_name }}</td>
+              <td>{{ app.category_label }}</td>
+              <td>{% if app.submitted_at %}{{ app.submitted_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+              <td class="num">
+                {% if app.days_waiting is None %}
+                  —
+                {% else %}
+                  <span class="qty-pill {% if app.days_waiting >= 7 %}qty-neg{% elif app.days_waiting >= 3 %}qty-warn{% else %}qty-zero{% endif %}">
+                    {{ app.days_waiting }} gün
+                  </span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="dash-empty">Hazırda cavab gözləyən elektron müraciət yoxdur.</div>
+      {% endif %}
+    </div>
+
+    <div class="card chart-card">
+      <div class="card-head">
+        <h3>
+          <span class="card-head-icon"><svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+          Aylıq dinamika
+        </h3>
+        <span class="card-sub">Son 12 ay</span>
+      </div>
+      <div class="chart-wrap tall">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Proqram axını ── -->
+  <div class="card">
+    <div class="card-head">
+      <h3>
+        <span class="card-head-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+        İnkubasiya proqramları axını
+      </h3>
+      <span class="card-sub">Aktiv və qaralama proqramlar</span>
+    </div>
+    {% if program_pipeline %}
+    <div class="table-scroll">
+      <table class="table-compact">
+        <thead>
+          <tr>
+            <th>Proqram</th>
+            <th>Status</th>
+            <th>Son tarix</th>
+            <th class="num">Gözləyir</th>
+            <th class="num">Təsdiqləndi</th>
+            <th class="num">Rədd edildi</th>
+            <th class="num">Gözləmə siyahısı</th>
+            <th class="num">Maks. komanda</th>
+            <th class="num">Maks. tələbə</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for prog in program_pipeline %}
+          <tr>
+            <td><strong>{{ prog.name }}</strong></td>
+            <td>
+              <span class="qty-pill {% if prog.status == 'active' %}qty-pos{% else %}qty-zero{% endif %}">
+                {{ prog.get_status_display }}
+              </span>
+            </td>
+            <td>{% if prog.application_deadline %}{{ prog.application_deadline|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+            <td class="num">{{ prog.pending_count }}</td>
+            <td class="num">{{ prog.approved_count }}</td>
+            <td class="num">{{ prog.rejected_count }}</td>
+            <td class="num">{{ prog.waitlisted_count }}</td>
+            <td class="num">{% if prog.max_teams %}{{ prog.max_teams }}{% else %}Limitsiz{% endif %}</td>
+            <td class="num">{% if prog.max_students %}{{ prog.max_students }}{% else %}Limitsiz{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="dash-empty">Aktiv və ya qaralama statusunda inkubasiya proqramı yoxdur.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── İdeya axını + Komandalar + Tələbə data keyfiyyəti ── -->
+  <div class="panel-grid three">
+    <div class="card">
+      <div class="card-head">
+        <h3>
+          <span class="card-head-icon"><svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg></span>
+          İdeya mərhələləri
+        </h3>
+        <span class="card-sub">Cəmi: {{ total_ideas }}</span>
+      </div>
+      {% if total_ideas %}
+      <div class="mini-list">
+        {% for item in idea_pipeline %}
+        <div class="mini-item">
+          <span class="label">{{ item.label }}</span>
+          <span class="qty-pill {% if item.count > 0 %}qty-pos{% else %}qty-zero{% endif %}">{{ item.count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="dash-empty">Sistemdə hələ ideya qeydi yoxdur.</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3>
+          <span class="card-head-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          Komandalar (Top 5)
+        </h3>
+        <span class="card-sub">İdeyalı komanda: {{ teams_with_ideas_count }}</span>
+      </div>
+      {% if top_teams %}
+      <div class="table-scroll">
+        <table class="table-compact">
+          <thead>
+            <tr>
+              <th>Komanda</th>
+              <th class="num">Üzv</th>
+              <th class="num">İdeya</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for team in top_teams %}
+            <tr>
+              <td><strong>{{ team.name }}</strong></td>
+              <td class="num"><span class="qty-pill qty-pos">{{ team.member_count }}</span></td>
+              <td class="num">{{ team.idea_count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="dash-empty">Komanda qeydi yoxdur.</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3>
+          <span class="card-head-icon"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+          Tələbə məlumat keyfiyyəti
+        </h3>
+        <span class="card-sub">Təsdiqli: {{ student_quality.total_approved }}</span>
+      </div>
+      {% if student_quality.total_approved %}
+      <div class="mini-list">
+        <div class="mini-item">
+          <div>
+            <div class="label">Telefon nömrəsi boş olan</div>
+            <div class="meta">Təsdiqlənmiş tələbələr arasında</div>
+          </div>
+          <span class="qty-pill {% if student_quality.missing_phone > 0 %}qty-warn{% else %}qty-pos{% endif %}">{{ student_quality.missing_phone }}</span>
+        </div>
+        <div class="mini-item">
+          <div>
+            <div class="label">Fakültə məlumatı boş olan</div>
+            <div class="meta">Təsdiqlənmiş tələbələr arasında</div>
+          </div>
+          <span class="qty-pill {% if student_quality.missing_faculty > 0 %}qty-warn{% else %}qty-pos{% endif %}">{{ student_quality.missing_faculty }}</span>
+        </div>
+        <div class="mini-item">
+          <div>
+            <div class="label">Email ünvanı boş olan</div>
+            <div class="meta">Təsdiqlənmiş tələbələr arasında</div>
+          </div>
+          <span class="qty-pill {% if student_quality.missing_email > 0 %}qty-neg{% else %}qty-pos{% endif %}">{{ student_quality.missing_email }}</span>
+        </div>
+      </div>
+      {% else %}
+      <div class="dash-empty">Təsdiqlənmiş tələbə qeydi yoxdur.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{{ category_chart_data|json_script:"category-chart-data" }}
+{{ trend_chart_data|json_script:"trend-chart-data" }}
+
+<script>
+  (function () {
+    const isDark = document.documentElement.getAttribute('data-ui-theme') === 'dark';
+    const tickColor = isDark ? '#7a8f88' : '#64748b';
+    const gridColor = isDark ? 'rgba(255,255,255,0.06)' : '#edf2f7';
+    const tooltipStyle = {
+      backgroundColor: isDark ? 'rgba(24,36,31,0.95)' : 'rgba(15, 23, 42, 0.92)',
+      titleColor: '#fff',
+      bodyColor: '#e2e8f0',
+      borderWidth: 1,
+      borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
+      padding: 10,
+      cornerRadius: 8,
+    };
+
+    const catEl = document.getElementById('categoryChart');
+    const catRaw = JSON.parse(document.getElementById('category-chart-data').textContent || '{}');
+    if (catEl && Array.isArray(catRaw.labels) && catRaw.labels.length) {
+      new Chart(catEl.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: catRaw.labels,
+          datasets: [{
+            label: 'Müraciət sayı',
+            data: catRaw.values || [],
+            backgroundColor: isDark ? 'rgba(52, 211, 153, 0.72)' : 'rgba(26, 111, 91, 0.80)',
+            borderColor: isDark ? '#34d399' : '#1a6f5b',
+            borderWidth: 1,
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: tooltipStyle,
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: { color: tickColor, precision: 0, font: { size: 11 } },
+              grid: { color: gridColor },
+            },
+            y: {
+              ticks: { color: tickColor, font: { size: 11 } },
+              grid: { display: false },
+            },
+          },
+        },
+      });
+    }
+
+    const trendEl = document.getElementById('trendChart');
+    const trendRaw = JSON.parse(document.getElementById('trend-chart-data').textContent || '{}');
+    if (trendEl && Array.isArray(trendRaw.labels) && trendRaw.labels.length) {
+      new Chart(trendEl.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: trendRaw.labels,
+          datasets: [
+            {
+              label: 'Elektron müraciətlər',
+              data: trendRaw.student_applications || [],
+              borderColor: isDark ? '#34d399' : '#1a6f5b',
+              backgroundColor: 'transparent',
+              borderWidth: 2.5,
+              tension: 0.32,
+              pointRadius: 3,
+              pointHoverRadius: 5,
+            },
+            {
+              label: 'Proqram müraciətləri',
+              data: trendRaw.program_applications || [],
+              borderColor: isDark ? '#60a5fa' : '#2563eb',
+              backgroundColor: 'transparent',
+              borderWidth: 2.5,
+              tension: 0.32,
+              pointRadius: 3,
+              pointHoverRadius: 5,
+            },
+            {
+              label: 'Qeydiyyat sorğuları',
+              data: trendRaw.registration_requests || [],
+              borderColor: isDark ? '#fbbf24' : '#d97706',
+              backgroundColor: 'transparent',
+              borderWidth: 2.5,
+              tension: 0.32,
+              pointRadius: 3,
+              pointHoverRadius: 5,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              labels: { color: tickColor, usePointStyle: true, boxWidth: 8 },
+            },
+            tooltip: tooltipStyle,
+          },
+          scales: {
+            x: {
+              ticks: { color: tickColor, font: { size: 11 }, maxRotation: 0 },
+              grid: { display: false },
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: tickColor, precision: 0, font: { size: 11 } },
+              grid: { color: gridColor },
+            },
+          },
+        },
+      });
+    }
+  })();
+</script>
+{% endblock %}

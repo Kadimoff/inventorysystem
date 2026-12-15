@@ -3658,7 +3658,7 @@ def _build_news_item_form(*, request, instance=None):
 def _save_news_item_from_form(*, form, request_user, content_type):
     news_item = form.save(commit=False)
     news_item.content_type = content_type
-    if content_type == NewsItem.ContentType.NEWS:
+    if content_type != NewsItem.ContentType.EVENT:
         news_item.event_date = None
         news_item.event_location = ''
         news_item.event_status = ''
@@ -3909,7 +3909,7 @@ def events_item_delete(request, pk):
 @superuser_required_403
 def content_admin(request):
     tab = (request.GET.get('tab') or 'news').strip()
-    if tab not in {'news', 'events', 'categories', 'spotlight'}:
+    if tab not in {'news', 'events', 'announcements', 'categories', 'spotlight'}:
         tab = 'news'
     q = (request.GET.get('q') or '').strip()
     items = NewsItem.objects.select_related('category', 'updated_by')
@@ -3917,6 +3917,8 @@ def content_admin(request):
         items = items.filter(content_type=NewsItem.ContentType.NEWS)
     elif tab == 'events':
         items = items.filter(content_type=NewsItem.ContentType.EVENT)
+    elif tab == 'announcements':
+        items = items.filter(content_type=NewsItem.ContentType.ANNOUNCEMENT)
     if q:
         items = items.filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(category__name__icontains=q))
     return render(request, 'warehouse/content_admin.html', {

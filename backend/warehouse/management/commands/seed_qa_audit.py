@@ -20,6 +20,7 @@ from warehouse.models import (
     Product,
     Skill,
     Student,
+    StudentApplication,
     StudentRole,
     StudentSkill,
     Supplier,
@@ -30,6 +31,7 @@ from warehouse.models import (
     TeamMembership,
 )
 from warehouse.permissions import ROLE_STUDENT
+from warehouse import student_applications as application_service
 
 
 QA_ROOT_USERNAME = "qa-root"
@@ -252,6 +254,29 @@ class Command(BaseCommand):
             content_type=NewsItem.ContentType.EVENT,
             event_date=now + timedelta(days=5),
         )
+        self._news_item(
+            root,
+            news_category,
+            title="QA Portal Elanı",
+            slug="qa-portal-elani",
+            content_type=NewsItem.ContentType.ANNOUNCEMENT,
+        )
+        application, application_created = StudentApplication.objects.get_or_create(
+            student=approved,
+            title="QA patent müraciəti",
+            defaults={
+                "category": StudentApplication.Category.IP_PATENT,
+                "description": "Sensor əsaslı ağıllı su sayğacı üçün faydalı model patenti almaq istəyirik.",
+                "expected_outcome": "Patent ərizəsinin hazırlanmasında hüquqi və texniki dəstək.",
+                "team": team,
+                "contact_email": approved.email,
+                "contact_phone": approved.phone,
+                "status": StudentApplication.Status.SUBMITTED,
+                "submitted_at": now,
+            },
+        )
+        if application_created:
+            application_service.record_creation(application, actor=approved_user)
         HomeSpotlight.objects.update_or_create(
             title="Innovation Hub QA",
             defaults={
@@ -277,6 +302,7 @@ class Command(BaseCommand):
         self.stdout.write(f"approved={QA_STUDENT_EMAIL} password={QA_STUDENT_PASSWORD}")
         self.stdout.write(f"pending={QA_PENDING_EMAIL} password={QA_PENDING_PASSWORD}")
         self.stdout.write(f"program_id={program.id} survey_id={survey.id} product_code={product.inventory_code}")
+        self.stdout.write(f"student_application={application.reference} (id={application.id})")
 
     @staticmethod
     def _student_user(*, username, email, password):

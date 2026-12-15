@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% block title %}{{ application.reference }} · Müraciət{% endblock %}
+
+{% block extra_head %}
+<style>
+  .ad-ref { font-family:"Space Grotesk", monospace; color:var(--muted); font-size:13px; font-weight:700; letter-spacing:.3px; }
+  .ad-meta { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center; }
+  .ad-status { display:inline-block; font-size:12px; font-weight:700; padding:4px 12px; border-radius:999px; background:#f3f4f6; color:#4b5563; }
+  .ad-status.submitted { background:#fef3c7; color:#92400e; }
+  .ad-status.in_review { background:#dbeafe; color:#1e40af; }
+  .ad-status.needs_info { background:#ffedd5; color:#9a3412; }
+  .ad-status.approved, .ad-status.completed { background:#e8f6ee; color:#15803d; }
+  .ad-status.rejected { background:#fee2e2; color:#b42318; }
+  .ad-status.withdrawn { background:#f3f4f6; color:#6b7280; }
+  .ad-text { white-space:pre-wrap; font-weight:400; line-height:1.55; }
+  .ad-stack { display:grid; gap:16px; align-content:start; min-width:0; }
+  .ad-stack .modern-card { min-width:0; }
+  .ad-stack dd { overflow-wrap:anywhere; min-width:0; }
+  .ad-stack dd a { color:var(--accent); }
+  .ad-flash { padding:12px 14px; border-radius:12px; margin-bottom:14px; border:1px solid var(--line); background:var(--card); }
+  .ad-flash.success { border-color:#b7e4c7; background:#e8f6ee; color:#15603a; }
+  .ad-flash.error { border-color:#f3c0c0; background:#ffe8e8; color:#942626; }
+  .ad-timeline { list-style:none; margin:0; padding:0; display:grid; gap:0; }
+  .ad-timeline li { position:relative; padding:0 0 16px 22px; border-left:2px solid var(--line); margin-left:6px; }
+  .ad-timeline li:last-child { padding-bottom:0; border-left-color:transparent; }
+  .ad-timeline li::before { content:""; position:absolute; left:-7px; top:2px; width:12px; height:12px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 3px var(--card); }
+  .ad-timeline li.internal::before { background:var(--muted); }
+  .ad-timeline-head { display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-weight:600; }
+  .ad-timeline-meta { color:var(--muted); font-size:12px; margin-top:2px; }
+  .ad-timeline-note { margin-top:6px; white-space:pre-wrap; font-size:13px; }
+  .ad-form label { display:block; font-weight:600; font-size:13px; margin:0 0 5px; }
+  .ad-form .ad-field { margin-bottom:13px; }
+  .ad-form select, .ad-form textarea { width:100%; }
+  .ad-hint { color:var(--muted); font-size:12px; margin-top:4px; }
+  html[data-ui-theme="dark"] .ad-status { background:rgba(255,255,255,.06); color:#c6d2cd; }
+  html[data-ui-theme="dark"] .ad-status.submitted { background:rgba(146,64,14,.22); color:#fbbf24; }
+  html[data-ui-theme="dark"] .ad-status.in_review { background:rgba(30,64,175,.22); color:#93c5fd; }
+  html[data-ui-theme="dark"] .ad-status.needs_info { background:rgba(154,52,18,.22); color:#fdba74; }
+  html[data-ui-theme="dark"] .ad-status.approved, html[data-ui-theme="dark"] .ad-status.completed { background:rgba(22,100,70,.22); color:#5ee8a8; }
+  html[data-ui-theme="dark"] .ad-status.rejected { background:rgba(180,35,24,.22); color:#fca5a5; }
+  html[data-ui-theme="dark"] .ad-flash.success { background:rgba(22,100,70,.22); color:#5ee8a8; border-color:transparent; }
+  html[data-ui-theme="dark"] .ad-flash.error { background:rgba(180,35,24,.22); color:#fca5a5; border-color:transparent; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-command">
+  <div>
+    <div class="ad-ref">{{ application.reference }}</div>
+    <h1>{{ application.title }}</h1>
+    <div class="ad-meta">
+      <span class="ad-status {{ application.status }}">{{ application.get_status_display }}</span>
+      <span class="soft-chip">{{ application.get_category_display }}</span>
+      <span class="soft-chip">Prioritet: {{ application.get_priority_display }}</span>
+      {% if application.assigned_to %}<span class="soft-chip">Məsul: {{ application.assigned_to.get_full_name|default:application.assigned_to.username }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="command-actions">
+    {% if attachment_name %}<a class="btn-outline" href="/applications/{{ application.pk }}/attachment/">Faylı yüklə</a>{% endif %}
+    <a class="btn-outline" href="/applications/">← Müraciətlər</a>
+  </div>
+</div>
+
+{% if flash %}
+  <div class="ad-flash {{ flash.0 }}" role="status">{{ flash.1 }}{% if flash_detail %} {{ flash_detail }}{% endif %}</div>
+{% endif %}
+
+<div class="split-layout">
+  <div class="ad-stack">
+    <section class="modern-card">
+      <h3>Müraciət</h3>
+      <dl class="data-list">
+        <div class="data-row"><dt>Kateqoriya</dt><dd>{{ application.get_category_display }}</dd></div>
+        <div class="data-row"><dt>Təsvir</dt><dd class="ad-text">{{ application.description|default:"—" }}</dd></div>
+        <div class="data-row"><dt>Gözlənilən nəticə</dt><dd class="ad-text">{{ application.expected_outcome|default:"—" }}</dd></div>
+        <div class="data-row"><dt>Komanda</dt><dd>{% if application.team %}<a href="/teams/{{ application.team_id }}/">{{ application.team.name }}</a>{% else %}Fərdi{% endif %}</dd></div>
+        <div class="data-row"><dt>Əlavə fayl</dt><dd>{% if attachment_name %}<a href="/applications/{{ application.pk }}/attachment/">{{ attachment_name }}</a>{% else %}—{% endif %}</dd></div>
+        <div class="data-row"><dt>Göndərilib</dt><dd>{{ application.submitted_at|date:"d.m.Y H:i"|default:"—" }}</dd></div>
+        <div class="data-row"><dt>Son baxış</dt><dd>{{ application.reviewed_at|date:"d.m.Y H:i"|default:"—" }}</dd></div>
+        <div class="data-row"><dt>Bağlanıb</dt><dd>{{ application.closed_at|date:"d.m.Y H:i"|default:"—" }}</dd></div>
+        {% if application.response_note %}<div class="data-row"><dt>Tələbəyə cavab</dt><dd class="ad-text">{{ application.response_note }}</dd></div>{% endif %}
+      </dl>
+    </section>
+
+    <section class="modern-card">
+      <h3>Tarixçə</h3>
+      <ol class="ad-timeline">
+        {% for event in events %}
+          <li class="{% if not event.visible_to_student %}internal{% endif %}">
+            <div class="ad-timeline-head">
+              {% if event.status_from and event.status_from != event.status_to %}{{ event.status_from_label }} → {% endif %}{{ event.status_to_label }}
+              {% if event.status_from == event.status_to %}<span class="soft-chip">{% if event.visible_to_student %}Tələbəyə cavab{% else %}Daxili qeyd{% endif %}</span>{% elif not event.visible_to_student %}<span class="soft-chip">Daxili</span>{% endif %}
+            </div>
+            <div class="ad-timeline-meta">{{ event.created_at|date:"d.m.Y H:i" }} · {% if event.actor %}{{ event.actor.get_full_name|default:event.actor.username }}{% else %}Sistem{% endif %}</div>
+            {% if event.note %}<div class="ad-timeline-note">{{ event.note }}</div>{% endif %}
+          </li>
+        {% empty %}
+          <li>Hələ qeyd yoxdur.</li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+
+  <div class="ad-stack">
+    <section class="modern-card">
+      <h3>Tələbə</h3>
+      <dl class="data-list">
+        <div class="data-row"><dt>Ad Soyad</dt><dd><a href="/students/{{ student.pk }}/">{{ student.full_name }}</a>{% if student.father_name %}<br/><span class="muted">{{ student.father_name }}</span>{% endif %}</dd></div>
+        <div class="data-row"><dt>Email</dt><dd>{% if application.contact_email %}<a href="mailto:{{ application.contact_email }}">{{ application.contact_email }}</a>{% else %}{{ student.email|default:"—" }}{% endif %}{% if student.email and student.email != application.contact_email %}<br/><span class="muted">Profil: {{ student.email }}</span>{% endif %}</dd></div>
+        <div class="data-row"><dt>Telefon</dt><dd>{% if application.contact_phone %}<a href="tel:{{ application.contact_phone }}">{{ application.contact_phone }}</a>{% else %}{{ student.phone|default:"—" }}{% endif %}{% if student.phone and student.phone != application.contact_phone %}<br/><span class="muted">Profil: {{ student.phone }}</span>{% endif %}</dd></div>
+        <div class="data-row"><dt>Fakültə</dt><dd>{{ student.faculty|default:"—" }}</dd></div>
+        <div class="data-row"><dt>İxtisas</dt><dd>{{ student.specialty|default:"—" }}</dd></div>
+        <div class="data-row"><dt>Qrup</dt><dd>{{ student.group_number|default:"—" }}</dd></div>
+        <div class="data-row"><dt>Tələbə bileti</dt><dd>{{ student.student_card_number|default:"—" }}</dd></div>
+        <div class="data-row"><dt>Hesab</dt><dd>{{ student.get_account_status_display }}</dd></div>
+        {% if memberships %}<div class="data-row"><dt>Komandalar</dt><dd><div class="chip-row">{% for m in memberships %}<a class="soft-chip" href="/teams/{{ m.team_id }}/">{{ m.team.name }}{% if m.role %} · {{ m.role.name }}{% endif %}</a>{% endfor %}</div></dd></div>{% endif %}
+      </dl>
+    </section>
+
+    <section class="modern-card">
+      <h3>Baxış</h3>
+      <form method="post" action="/applications/{{ application.pk }}/review/" class="ad-form">
+        {% csrf_token %}
+        <div class="ad-field">
+          <label for="ad-status">Status</label>
+          <select id="ad-status" name="status" {% if is_final %}disabled{% endif %}>
+            {% for value, label in status_options %}
+              <option value="{{ value }}" {% if value == application.status %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          {% if is_final %}<input type="hidden" name="status" value="{{ application.status }}" /><div class="ad-hint">Bu müraciət bağlıdır, status dəyişdirilə bilməz.</div>{% endif %}
+        </div>
+        <div class="ad-field">
+          <label for="ad-response">Tələbəyə cavab</label>
+          <textarea id="ad-response" name="response_note" rows="4" placeholder="Tələbə bu qeydi portalda görəcək və bildiriş alacaq.">{{ application.response_note }}</textarea>
+        </div>
+        <div class="ad-field">
+          <label for="ad-priority">Prioritet</label>
+          <select id="ad-priority" name="priority">
+            {% for value, label in priorities %}
+              <option value="{{ value }}" {% if value == application.priority %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="ad-field">
+          <label for="ad-assignee">Məsul şəxs</label>
+          <select id="ad-assignee" name="assigned_to">
+            <option value="">— Təyin edilməyib —</option>
+            {% for user in staff_users %}
+              <option value="{{ user.pk }}" {% if user.pk == application.assigned_to_id %}selected{% endif %}>{{ user.get_full_name|default:user.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="ad-field">
+          <label for="ad-internal">Daxili qeyd</label>
+          <textarea id="ad-internal" name="internal_note" rows="3" placeholder="Yalnız əməkdaşlar görür.">{{ application.internal_note }}</textarea>
+        </div>
+        <button class="btn" type="submit">Yadda saxla</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

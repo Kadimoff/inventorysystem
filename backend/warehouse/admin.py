@@ -38,7 +38,10 @@ from .models import (
     ProgramEnrollment,
     ProgramApplication,
     PasswordResetChallenge,
+    StudentApplication,
+    StudentApplicationEvent,
 )
+from . import student_applications as application_service
 
 
 @admin.register(Category)
@@ -248,7 +251,7 @@ class RegistrationRequestAdmin(admin.ModelAdmin):
         'reviewed_by',
     )
     list_filter = ('status',)
-    search_fields = ('first_name', 'last_name', 'father_name', 'email', 'student_card_number')
+    search_fields = ('first_name', 'last_name', 'father_name', 'email', 'student_card_number', 'phone')
 
 
 @admin.register(LoginOtpChallenge)
@@ -321,3 +324,43 @@ class SupplierAdmin(admin.ModelAdmin):
 class PurchaseAdmin(admin.ModelAdmin):
     list_display = ('supplier', 'product', 'quantity', 'unit_price', 'status', 'created_at')
     list_filter = ('status',)
+
+
+class StudentApplicationEventInline(admin.TabularInline):
+    model = StudentApplicationEvent
+    extra = 0
+    can_delete = False
+    fields = ('created_at', 'status_from', 'status_to', 'note', 'actor', 'visible_to_student')
+    readonly_fields = ('created_at', 'status_from', 'status_to', 'note', 'actor', 'visible_to_student')
+    ordering = ('created_at', 'id')
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(StudentApplication)
+class StudentApplicationAdmin(admin.ModelAdmin):
+    list_display = (
+        'reference', 'title', 'student', 'category', 'status', 'priority', 'assigned_to',
+        'submitted_at', 'created_at',
+    )
+    list_filter = ('status', 'category', 'priority')
+    search_fields = (
+        'reference', 'title', 'student__full_name', 'student__email', 'student__student_card_number',
+        'contact_email',
+    )
+    list_select_related = ('student', 'assigned_to')
+    raw_id_fields = ('student', 'team', 'assigned_to')
+    readonly_fields = ('reference', 'attachment_name', 'submitted_at', 'reviewed_at', 'closed_at', 'created_at', 'updated_at')
+    date_hierarchy = 'created_at'
+    inlines = [StudentApplicationEventInline]
+
+    def save_model(self, request, obj, form, change):
+        previous_status = None
+        if change and 'status' in form.changed_data:
+            previous_status = StudentApplication.objects.filter(pk=obj.pk).values_list('status', flat=True).first()
+        super().save_model(request, obj, form, change)
+        if previous_status and previous_status != obj.status:
+            application_service.record_admin_status_change(
+                obj, previous_status=previous_status, actor=request.user, request=request,
+            )

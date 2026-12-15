@@ -1,4 +1,7 @@
+import uuid
 from decimal import Decimal
+from pathlib import Path
+
 from django.conf import settings
 from django.utils import timezone
 from django.utils.text import slugify
@@ -7,6 +10,12 @@ from .storage import PrivateMediaStorage
 
 
 private_media_storage = PrivateMediaStorage()
+
+
+def student_application_upload_to(instance, filename):
+    """Store application attachments under random names; the original name is kept on the row."""
+    suffix = Path(filename or '').suffix.lower()[:10]
+    return f'student-applications/{timezone.now():%Y/%m}/{uuid.uuid4().hex}{suffix}'
 
 
 class Category(models.Model):
@@ -60,6 +69,7 @@ class NewsItem(models.Model):
     class ContentType(models.TextChoices):
         NEWS = 'news', 'Xəbər'
         EVENT = 'event', 'Tədbir'
+        ANNOUNCEMENT = 'announcement', 'Elan'
 
     class Side(models.TextChoices):
         LEFT = 'left', 'Sol'
@@ -456,6 +466,10 @@ class RegistrationRequest(models.Model):
     father_name = models.CharField(max_length=160, blank=True)
     email = models.EmailField(blank=True)
     student_card_number = models.CharField(max_length=64, db_index=True)
+    phone = models.CharField(max_length=40, blank=True)
+    faculty = models.CharField(max_length=160, blank=True)
+    specialty = models.CharField(max_length=180, blank=True)
+    group_number = models.CharField(max_length=80, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     note = models.TextField(blank=True)
     review_note = models.TextField(blank=True)
@@ -528,6 +542,10 @@ class RegistrationOtpChallenge(models.Model):
     father_name = models.CharField(max_length=160, blank=True)
     email = models.EmailField()
     student_card_number = models.CharField(max_length=64)
+    phone = models.CharField(max_length=40, blank=True)
+    faculty = models.CharField(max_length=160, blank=True)
+    specialty = models.CharField(max_length=180, blank=True)
+    group_number = models.CharField(max_length=80, blank=True)
     otp_hash = models.CharField(max_length=64)
     attempts = models.PositiveSmallIntegerField(default=0)
     is_used = models.BooleanField(default=False)
@@ -1065,6 +1083,151 @@ class ProgramApplication(models.Model):
 
     def __str__(self):
         return f'{self.student} → {self.program}'
+
+
+# ── Electronic student applications (müraciətlər) ──
+
+class StudentApplicationSequence(models.Model):
+    """Per-year monotonic counter for StudentApplication references.
+
+    Rows are locked with ``select_for_update`` while allocating, so concurrent
+    submissions can never receive the same ``MRC-<year>-<seq>`` reference.
+    """
+
+    year = models.PositiveIntegerField(unique=True)
+    last_value = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return f'{self.year}: {self.last_value}'
+
+
+class StudentApplication(models.Model):
+    class Category(models.TextChoices):
+        STARTUP_SUPPORT = 'startup_support', 'Startap dəstəyi'
+        INCUBATION = 'incubation', 'İnkubasiya proqramı'
+        IP_PATENT = 'ip_patent', 'Əqli mülkiyyət / patent'
+        TECH_TRANSFER = 'tech_transfer', 'Texnologiya transferi'
+        PROTOTYPE_LAB = 'prototype_lab', 'Prototip laboratoriyası'
+        MENTORSHIP = 'mentorship', 'Mentorluq'
+        FUNDING = 'funding', 'Maliyyələşmə / qrant'
+        EVENT_PARTICIPATION = 'event_participation', 'Tədbirdə iştirak'
+        DOCUMENT_REQUEST = 'document_request', 'Sənəd / arayış sorğusu'
+        OTHER = 'other', 'Digər'
+
+    class Status(models.TextChoices):
+        DRAFT = 'draft', 'Qaralama'
+        SUBMITTED = 'submitted', 'Göndərilib'
+        IN_REVIEW = 'in_review', 'Baxılır'
+        NEEDS_INFO = 'needs_info', 'Əlavə məlumat tələb olunur'
+        APPROVED = 'approved', 'Təsdiqləndi'
+        REJECTED = 'rejected', 'Rədd edildi'
+        COMPLETED = 'completed', 'Tamamlandı'
+        WITHDRAWN = 'withdrawn', 'Geri çəkildi'
+
+    class Priority(models.TextChoices):
+        LOW = 'low', 'Aşağı'
+        NORMAL = 'normal', 'Normal'
+        HIGH = 'high', 'Yüksək'
+
+    reference = models.CharField(max_length=20, unique=True, editable=False)
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='student_applications')
+    team = models.ForeignKey(
+        Team, null=True, blank=True, on_delete=models.SET_NULL, related_name='student_applications',
+    )
+    category = models.CharField(max_length=32, choices=Category.choices, default=Category.OTHER)
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    expected_outcome = models.TextField(blank=True)
+    attachment = models.FileField(
+        upload_to=student_application_upload_to,
+        storage=private_media_storage,
+        blank=True,
+    )
+    attachment_name = models.CharField(max_length=255, blank=True)
+    contact_email = models.EmailField(blank=True)
+    contact_phone = models.CharField(max_length=40, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, db_index=True)
+    priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.NORMAL)
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='assigned_student_applications',
+    )
+    response_note = models.TextField(blank=True)
+    internal_note = models.TextField(blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        indexes = [
+            models.Index(fields=['status', 'created_at']),
+            models.Index(fields=['student', 'created_at']),
+            models.Index(fields=['category', 'status']),
+        ]
+
+    def __str__(self):
+        return f'{self.reference} · {self.title}'
+
+    @staticmethod
+    def allocate_reference(year=None):
+        year = year or timezone.localdate().year
+        with transaction.atomic():
+            StudentApplicationSequence.objects.bulk_create(
+                [StudentApplicationSequence(year=year, last_value=0)],
+                ignore_conflicts=True,
+            )
+            sequence = StudentApplicationSequence.objects.select_for_update().get(year=year)
+            sequence.last_value += 1
+            sequence.save(update_fields=['last_value'])
+            return f'MRC-{year}-{sequence.last_value:05d}'
+
+    def save(self, *args, **kwargs):
+        if self.reference:
+            return super().save(*args, **kwargs)
+        with transaction.atomic():
+            self.reference = self.allocate_reference()
+            return super().save(*args, **kwargs)
+
+
+class StudentApplicationEvent(models.Model):
+    application = models.ForeignKey(StudentApplication, on_delete=models.CASCADE, related_name='events')
+    status_from = models.CharField(max_length=20, blank=True)
+    status_to = models.CharField(max_length=20)
+    note = models.TextField(blank=True)
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='student_application_events',
+    )
+    visible_to_student = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+        indexes = [
+            models.Index(fields=['application', 'created_at']),
+        ]
+
+    def __str__(self):
+        return f'{self.application_id}: {self.status_from or "—"} → {self.status_to}'
+
+    @property
+    def status_to_label(self):
+        return StudentApplication.Status(self.status_to).label if self.status_to in StudentApplication.Status.values else self.status_to
+
+    @property
+    def status_from_label(self):
+        if not self.status_from:
+            return ''
+        return StudentApplication.Status(self.status_from).label if self.status_from in StudentApplication.Status.values else self.status_from
 
 
 class PasswordResetChallenge(models.Model):

@@ -1,0 +1,77 @@
+# Gecə inkişaf planı — 2026-12-16
+
+Sahib: istifadəçi (yatır, icazə tələb olunmur). İcraçı: Claude + subagentlər + `agy`.
+Branch: `feat/student-portal-v2` → push: `git push inventory feat/student-portal-v2` (heç vaxt `main`/`origin` deyil).
+Cron: sessiya daxili, hər 20 dəqiqədən bir (`7,27,47 1-8 * * *`), 08:40-dan sonra və ya hər şey bitəndə silinir.
+
+## Məqsədlər (istifadəçinin sözləri ilə)
+1. Tələbələrə açıq frontend tamamilə redesign edilsin (giriş səhifəsi və login daxil), dizayn skilləri ilə.
+2. Müraciətlər elektronlaşdırılsın.
+3. Django operator panelindəki boşluqlar düzəlsin: tələbə müraciətləri, elanlar, xəbərlər orada qeyd olunsun.
+4. Startap və TTO şöbəsi üçün düzgün dashboard-lar.
+5. Tələbələrin email və digər məlumatları DB-də saxlanılsın.
+6. İşləyəndə GitHub-a push.
+
+## Qaydalar
+- PostgreSQL only. Stok mutasiyaları yalnız `services.py` + transaction/row lock.
+- Enum dəyərləri yeni kodda **kiçik hərflə** (`draft`, `submitted`…).
+- Hər mərhələdən sonra: `manage.py check`, `makemigrations --check`, tam backend testləri, frontend `lint` + `typecheck`. Keçməsə commit yoxdur.
+- Fayl sahibliyi (paralel iş zamanı toxunulmaz sərhədlər):
+  - **Backend agent:** `backend/**` (models, migrations, api_v2, views, templates, admin, tests). `frontend/**`-a toxunmur.
+  - **Frontend foundation (Claude, əsas thread):** `frontend/src/app/globals.css`, `frontend/src/app/layout.tsx`, `frontend/src/components/ui/**`, `public-header.tsx`, `portal-shell.tsx`.
+  - **FE-public agent:** `frontend/src/app/{page.tsx,news,events,programs,announcements,login,register,forgot-password,reset-password}/**`, `src/components/public-*.tsx`.
+  - **FE-portal agent:** `frontend/src/app/portal/**`, `src/components/status.tsx`; `src/lib/types.ts` və `src/lib/api.ts`-ə yalnız əlavə.
+  - **agy:** yalnız ona verilən konkret fayllar.
+
+## API müqaviləsi (backend agent qurur, frontend istifadə edir)
+
+### Elektron müraciətlər (`StudentApplication`)
+- `GET /api/v2/application-categories/` → `{data: [{value, label, description}]}`
+  - dəyərlər: `startup_support`, `incubation`, `ip_patent`, `tech_transfer`, `prototype_lab`, `mentorship`, `funding`, `event_participation`, `document_request`, `other`
+- `GET /api/v2/me/applications/?status=&limit=&offset=` → `{data: [Application], meta}`
+- `POST /api/v2/me/applications/` (JSON və ya multipart) → 201 `{data: Application}`; `submit: true` göndərilərsə dərhal `submitted`
+- `GET|PATCH /api/v2/me/applications/<id>/` (PATCH yalnız `draft` və `needs_info` statusunda)
+- `POST /api/v2/me/applications/<id>/submit/` · `POST /api/v2/me/applications/<id>/withdraw/`
+- `GET /api/v2/me/applications/<id>/attachment/` → fayl
+- `Application`:
+  ```json
+  {"id": 1, "reference": "MRC-2026-00001", "category": "ip_patent", "category_label": "Əqli mülkiyyət / patent",
+   "title": "...", "description": "...", "expected_outcome": "...", "team": {"id": 1, "name": "..."} | null,
+   "contact_email": "...", "contact_phone": "...", "attachment_name": "plan.pdf" | "",
+   "status": "draft|submitted|in_review|needs_info|approved|rejected|completed|withdrawn", "status_label": "...",
+   "response_note": "...", "submitted_at": null, "reviewed_at": null, "closed_at": null, "created_at": "...", "updated_at": "...",
+   "timeline": [{"status": "submitted", "status_label": "...", "note": "...", "created_at": "..."}],
+   "can_edit": true, "can_submit": true, "can_withdraw": false}
+  ```
+- Status dəyişəndə tələbəyə `Notification` gedir.
+
+### Elanlar
+- `NewsItem.content_type` yeni dəyər: `announcement` ("Elan").
+- `GET /api/v2/public/announcements/`, `GET /api/v2/public/announcements/<slug>/` (xəbərlərlə eyni forma).
+- `GET /api/v2/public/bootstrap/` cavabına `announcements` siyahısı əlavə olunur.
+
+### Qeydiyyat məlumatları
+- `POST /api/v2/auth/register/otp/request/` əlavə (könüllü) sahələr: `phone`, `faculty`, `specialty`, `group_number`. Tələbə profili yaradılanda saxlanılır.
+
+## Mərhələlər və status
+
+| # | Tapşırıq | İcraçı | Status |
+|---|---|---|---|
+| 0 | Plan, cron, PRODUCT.md, dizayn istiqaməti | Claude | ✅ |
+| 1 | Backend: StudentApplication modeli + v2 API + operator "Müraciətlər" inbox (bütün müraciət növləri) + baxış səhifəsi + Django admin + testlər | Backend agent | 🔄 |
+| 2 | Backend: elanlar (announcement) + public API + operator idarəsi | Backend agent | 🔄 |
+| 3 | Backend: qeydiyyatda telefon/fakültə/ixtisas/qrup; tələbə kontaktlarının CSV ixracı | Backend agent | 🔄 |
+| 4 | Frontend foundation: dizayn sistemi (tokenlər, şriftlər, UI komponentləri, header/footer, portal shell) + ana səhifə + login | Claude | ✅ |
+| 5 | Frontend public + auth səhifələri redesign | FE-public agent | 🔄 |
+| 6 | Frontend portal səhifələri redesign + müraciət səhifələri + enum düzəlişləri (QA-002/003/004) | FE-portal agent | 🔄 |
+| 7 | TTO dashboard (operator paneli) — `views_tto.py` + şablon agy ilə yazıldı; URL/nav qoşulması backend agentindən sonra | agy → Claude review | 🔄 |
+| 8 | Vizual yoxlama (desktop/mobile), detector, finish review, DESIGN.md | Claude + reviewer | ⏳ |
+| 9 | Yekun: testlər, commit, push, CODEX_HANDOFF, Obsidian, səhər hesabatı | Claude | ⏳ |
+
+## Dizayn istiqaməti (qərar)
+Xalça eskizi — kvadrat dəftər üzərində xalçaçının eskizi. İki mürəkkəb: indiqo və qırmızı (madder), zəfəran yalnız "növbə səndədir" vəziyyəti üçün. Şriftlər: Unbounded (başlıq) + Onest (mətn). Müraciət statusu = "düyün izi" (knot track). Kontrakt: `frontend/.impeccable/surfaces/src-app-page-tsx.md`.
+
+## Jurnal
+- ~00:50 — plan, PRODUCT.md, concept-seed (seed:acb4a59319d08692), direction contract.
+- ~01:00 — backend agent, FE-public agent, FE-portal agent işə salındı; agy TTO dashboard view+şablonunu yazdı (check keçdi).
+- 01:19 — foundation (globals.css, motif, status, knot-track, header/footer, portal shell), ana səhifə və login hazır; desktop/mobil skrinşot yoxlandı.

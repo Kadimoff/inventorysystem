@@ -1,5 +1,9 @@
 from django.urls import path, re_path
 from . import views
+from . import views_announcements
+from . import views_applications
+from . import views_tto
+from . import views_students_export
 
 urlpatterns = [
     path('', views.dashboard, name='dashboard'),
@@ -39,6 +43,7 @@ urlpatterns = [
     path('students/', views.students_list, name='students_list'),
     path('students/new/', views.student_create, name='student_create'),
     path('students/export/pdf/', views.students_export_pdf, name='students_export_pdf'),
+    path('students/export/csv/', views_students_export.students_export_csv, name='students_export_csv'),
     path('students/<int:pk>/', views.student_detail, name='student_detail'),
     path('students/<int:pk>/export/pdf/', views.student_export_pdf, name='student_export_pdf'),
     path('students/<int:pk>/edit/', views.student_edit, name='student_edit'),
@@ -69,6 +74,10 @@ urlpatterns = [
     path('events-admin/new/', views.events_item_create, name='events_item_create'),
     path('events-admin/<int:pk>/edit/', views.events_item_edit, name='events_item_edit'),
     path('events-admin/<int:pk>/delete/', views.events_item_delete, name='events_item_delete'),
+    path('announcements-admin/', views_announcements.announcements_list, name='announcements_list'),
+    path('announcements-admin/new/', views_announcements.announcement_create, name='announcement_create'),
+    path('announcements-admin/<int:pk>/edit/', views_announcements.announcement_edit, name='announcement_edit'),
+    path('announcements-admin/<int:pk>/delete/', views_announcements.announcement_delete, name='announcement_delete'),
     path('content-admin/', views.content_admin, name='content_admin'),
     path('audit/', views.audit_log_list, name='audit_log_list'),
     path('users/', views.users_list, name='users_list'),
@@ -84,6 +93,14 @@ urlpatterns = [
     path('programs/<int:pk>/apply/', views.program_apply, name='program_apply'),
     path('programs/<int:pk>/applications/<int:application_pk>/review/', views.program_application_review, name='program_application_review'),
     path('programs/<int:pk>/remove/<int:enrollment_pk>/', views.program_remove_team, name='program_remove_team'),
+
+    # Applications inbox (all student request kinds)
+    path('tto/', views_tto.tto_dashboard, name='tto_dashboard'),
+    path('applications/', views_applications.applications_inbox, name='applications_inbox'),
+    path('applications/export/csv/', views_applications.applications_export_csv, name='applications_export_csv'),
+    path('applications/<int:pk>/', views_applications.application_detail, name='application_detail'),
+    path('applications/<int:pk>/review/', views_applications.application_review, name='application_review'),
+    path('applications/<int:pk>/attachment/', views_applications.application_attachment, name='application_attachment'),
 
     # Surveys
     path('surveys/', views.surveys_list, name='surveys_list'),

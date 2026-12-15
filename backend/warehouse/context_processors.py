@@ -11,6 +11,7 @@ def roles(request):
         'roles': {},
         'section_access': {},
         'current_student': None,
+        'applications_pending_count': 0,
     }
     if request.user.is_authenticated:
         context['roles'] = role_flags(request.user)
@@ -22,6 +23,12 @@ def roles(request):
             context['current_student'] = request.user.student_profile
         except Student.DoesNotExist:
             pass
+        if context['section_access'].get('applications'):
+            try:
+                from .views_applications import pending_application_total
+                context['applications_pending_count'] = pending_application_total()
+            except Exception:
+                context['applications_pending_count'] = 0
     try:
         context['notifications_unread_count'] = Notification.objects.filter(is_read=False).count()
     except Exception:

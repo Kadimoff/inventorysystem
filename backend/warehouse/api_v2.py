@@ -6,6 +6,7 @@ only public content and data owned by the authenticated student.
 
 import hashlib
 import json
+import re
 import secrets
 from datetime import timedelta
 from pathlib import Path
@@ -51,6 +52,8 @@ from .models import (
     RegistrationRequest,
     Skill,
     Student,
+    StudentApplication,
+    StudentApplicationEvent,
     StudentSkill,
     StudentRole,
     Survey,
@@ -61,6 +64,7 @@ from .models import (
     TeamRequest,
 )
 from .permissions import ROLE_STUDENT
+from . import student_applications as application_service
 
 
 JWT_AUTH = [JWTAuthentication]
@@ -126,6 +130,53 @@ def _pagination(request, queryset):
         raise ValueError('limit və offset tam ədəd olmalıdır.')
     total = queryset.count()
     return queryset[offset:offset + limit], {'limit': limit, 'offset': offset, 'total': total}
+
+
+REGISTRATION_TEXT_LIMITS = {
+    'first_name': 120,
+    'last_name': 120,
+    'father_name': 160,
+    'student_card_number': 64,
+    'email': 254,
+}
+# Optional student profile fields shared by registration and ``me/`` PATCH.
+PROFILE_FIELD_LIMITS = {
+    'phone': 40,
+    'faculty': 160,
+    'specialty': 180,
+    'group_number': 80,
+}
+PHONE_RE = re.compile(r'^\+?[0-9][0-9\s\-()]{4,38}$')
+
+
+def _length_errors(data, limits):
+    errors = {}
+    for field, limit in limits.items():
+        value = data.get(field)
+        if value is not None and len(str(value).strip()) > limit:
+            errors[field] = [f'Maksimum {limit} simvol ola bilər.']
+    return errors
+
+
+def _clean_profile_fields(data):
+    """Return ``(cleaned, errors)`` for the optional profile fields present in ``data``."""
+    cleaned = {}
+    errors = _length_errors(data, PROFILE_FIELD_LIMITS)
+    for field in PROFILE_FIELD_LIMITS:
+        if field not in data or field in errors:
+            continue
+        value = data.get(field)
+        cleaned[field] = '' if value is None else str(value).strip()
+    phone = cleaned.get('phone')
+    if phone and not PHONE_RE.match(phone):
+        errors['phone'] = ['Telefon nömrəsi yanlışdır (məs: +994501234567).']
+    return cleaned, errors
+
+
+def _bool_param(value):
+    if isinstance(value, bool):
+        return value
+    return str(value or '').strip().lower() in {'1', 'true', 'yes', 'on'}
 
 
 def _cookie_kwargs():
@@ -332,6 +383,10 @@ def public_bootstrap(request):
     spotlight = HomeSpotlight.objects.filter(is_active=True).order_by('-updated_at').first()
     news = NewsItem.objects.filter(is_published=True, content_type=NewsItem.ContentType.NEWS)[:4]
     events = NewsItem.objects.filter(is_published=True, content_type=NewsItem.ContentType.EVENT)[:4]
+    # Same ordering as the news/events lists: pinned (priority) first, then newest.
+    announcements = NewsItem.objects.filter(
+        is_published=True, content_type=NewsItem.ContentType.ANNOUNCEMENT,
+    ).select_related('category')[:5]
     programs = IncubationProgram.objects.filter(status=IncubationProgram.Status.ACTIVE)[:6]
     return _ok({
         'spotlight': {
@@ -342,6 +397,7 @@ def public_bootstrap(request):
         },
         'news': [_serialize_news(request, row) for row in news],
         'events': [_serialize_news(request, row) for row in events],
+        'announcements': [_serialize_news(request, row) for row in announcements],
         'programs': [_serialize_program(request, row) for row in programs],
     })
 
@@ -402,6 +458,12 @@ def register_otp_request(request):
         validate_email(email)
     except ValidationError:
         return _error('validation_error', 'Email formatı yanlışdır.', fields={'email': ['Email formatı yanlışdır.']})
+    length_errors = _length_errors(data, REGISTRATION_TEXT_LIMITS)
+    if length_errors:
+        return _error('validation_error', 'Məlumatların uzunluğu limiti keçir.', fields=length_errors)
+    profile_extra, profile_errors = _clean_profile_fields(data)
+    if profile_errors:
+        return _error('validation_error', 'Profil məlumatları yanlışdır.', fields=profile_errors)
     if User.objects.filter(email__iexact=email).exists():
         return _error('duplicate_email', 'Bu email artıq istifadə olunur.', status=409)
     existing_student = Student.objects.filter(student_card_number__iexact=card).first()
@@ -417,6 +479,8 @@ def register_otp_request(request):
     challenge = RegistrationOtpChallenge.objects.create(
         first_name=str(data['first_name']).strip(), last_name=str(data['last_name']).strip(),
         father_name=str(data['father_name']).strip(), email=email, student_card_number=card,
+        phone=profile_extra.get('phone', ''), faculty=profile_extra.get('faculty', ''),
+        specialty=profile_extra.get('specialty', ''), group_number=profile_extra.get('group_number', ''),
         otp_hash=hashlib.sha256(f'{settings.SECRET_KEY}:{otp}'.encode()).hexdigest(),
         expires_at=now + timedelta(seconds=settings.API_REGISTER_OTP_TTL_SECONDS), ip_address=_client_ip(request),
     )
@@ -503,23 +567,36 @@ def register_complete(request):
             email__iexact=challenge.email,
             user__isnull=True,
         ).first()
+        profile_extra = {
+            field: getattr(challenge, field)
+            for field in PROFILE_FIELD_LIMITS
+            if getattr(challenge, field)
+        }
         if student:
             student.user = user
             student.full_name = f'{challenge.first_name} {challenge.last_name}'.strip()
             student.father_name = challenge.father_name
             student.account_status = Student.AccountStatus.PENDING
             student.is_active = True
-            student.save(update_fields=['user', 'full_name', 'father_name', 'account_status', 'is_active'])
+            # Only overwrite operator-entered profile data when the student supplied a value.
+            for field, value in profile_extra.items():
+                setattr(student, field, value)
+            student.save(update_fields=[
+                'user', 'full_name', 'father_name', 'account_status', 'is_active', *profile_extra.keys(),
+            ])
         else:
             student = Student.objects.create(
                 user=user, full_name=f'{challenge.first_name} {challenge.last_name}'.strip(),
                 father_name=challenge.father_name, student_card_number=challenge.student_card_number,
                 email=challenge.email, account_status=Student.AccountStatus.PENDING,
+                **profile_extra,
             )
         RegistrationRequest.objects.create(
             first_name=challenge.first_name, last_name=challenge.last_name,
             father_name=challenge.father_name, email=challenge.email,
             student_card_number=challenge.student_card_number,
+            phone=challenge.phone, faculty=challenge.faculty,
+            specialty=challenge.specialty, group_number=challenge.group_number,
             status=RegistrationRequest.Status.PENDING, note='Portal API v2 qeydiyyatı',
             created_user=user, student=student,
         )
@@ -678,10 +755,13 @@ def me(request):
     if not student:
         return _error('student_profile_required', 'Tələbə profili tapılmadı.', status=403)
     if request.method == 'PATCH':
-        allowed = {'phone', 'bio'}
-        for field in allowed:
-            if field in request.data:
-                setattr(student, field, str(request.data.get(field, '')).strip())
+        profile_fields, profile_errors = _clean_profile_fields(request.data)
+        if profile_errors:
+            return _error('validation_error', 'Profil məlumatları yanlışdır.', fields=profile_errors)
+        for field, value in profile_fields.items():
+            setattr(student, field, value)
+        if 'bio' in request.data:
+            student.bio = str(request.data.get('bio') or '').strip()
         if 'avatar' in request.FILES:
             upload = request.FILES['avatar']
             allowed_images = {'image/jpeg', 'image/png', 'image/webp'}
@@ -1179,6 +1259,270 @@ def application_file(request, pk, field):
     if not file_field:
         return _error('not_found', 'Fayl tapılmadı.', status=404)
     return FileResponse(file_field.open('rb'), as_attachment=True, filename=Path(file_field.name).name)
+
+
+# ── Electronic student applications (StudentApplication) ──
+
+STUDENT_APPLICATION_TEXT_LIMITS = {
+    'title': 200,
+    'description': 10000,
+    'expected_outcome': 5000,
+    'contact_email': 254,
+    'contact_phone': 40,
+    'note': 2000,
+}
+
+
+def _iso(value):
+    return value.isoformat() if value else None
+
+
+def _serialize_student_application(row):
+    events = [event for event in row.events.all() if event.visible_to_student]
+    return {
+        'id': row.id,
+        'reference': row.reference,
+        'category': row.category,
+        'category_label': application_service.category_label(row.category),
+        'title': row.title,
+        'description': row.description,
+        'expected_outcome': row.expected_outcome,
+        'team': {'id': row.team_id, 'name': row.team.name} if row.team_id else None,
+        'contact_email': row.contact_email,
+        'contact_phone': row.contact_phone,
+        'attachment_name': (row.attachment_name or Path(row.attachment.name).name) if row.attachment else '',
+        'status': row.status,
+        'status_label': application_service.status_label(row.status),
+        'response_note': row.response_note,
+        'submitted_at': _iso(row.submitted_at),
+        'reviewed_at': _iso(row.reviewed_at),
+        'closed_at': _iso(row.closed_at),
+        'created_at': _iso(row.created_at),
+        'updated_at': _iso(row.updated_at),
+        'timeline': [
+            {
+                'status': event.status_to,
+                'status_label': application_service.status_label(event.status_to),
+                'note': event.note,
+                'created_at': _iso(event.created_at),
+            }
+            for event in events
+        ],
+        'can_edit': application_service.can_student_edit(row),
+        'can_submit': application_service.can_student_submit(row),
+        'can_withdraw': application_service.can_student_withdraw(row),
+    }
+
+
+def _student_application_queryset(student):
+    return StudentApplication.objects.filter(student=student).select_related('team').prefetch_related('events')
+
+
+def _own_student_application(student, pk):
+    return _student_application_queryset(student).filter(pk=pk).first()
+
+
+def _apply_student_application_fields(row, data, files, student, *, creating):
+    """Validate and copy student-editable fields onto ``row``; returns ``(fields_errors, code)``."""
+    errors = _length_errors(data, STUDENT_APPLICATION_TEXT_LIMITS)
+    if errors:
+        return errors, 'validation_error'
+    if creating or 'category' in data:
+        category = str(data.get('category') or '').strip()
+        if category not in StudentApplication.Category.values:
+            return {'category': ['Kateqoriya seçin.']}, 'validation_error'
+        row.category = category
+    if creating or 'title' in data:
+        title = str(data.get('title') or '').strip()
+        if not title:
+            return {'title': ['Bu sahə mütləqdir.']}, 'validation_error'
+        row.title = title
+    for field in ('description', 'expected_outcome'):
+        if field in data:
+            setattr(row, field, str(data.get(field) or '').strip())
+    if 'contact_email' in data:
+        contact_email = str(data.get('contact_email') or '').strip().lower()
+        if contact_email:
+            try:
+                validate_email(contact_email)
+            except ValidationError:
+                return {'contact_email': ['Email formatı yanlışdır.']}, 'validation_error'
+        row.contact_email = contact_email
+    if 'contact_phone' in data:
+        contact_phone = str(data.get('contact_phone') or '').strip()
+        if contact_phone and not PHONE_RE.match(contact_phone):
+            return {'contact_phone': ['Telefon nömrəsi yanlışdır (məs: +994501234567).']}, 'validation_error'
+        row.contact_phone = contact_phone
+    if 'team_id' in data:
+        team_id = data.get('team_id')
+        if team_id in (None, '', 'null'):
+            row.team = None
+        else:
+            team = Team.objects.filter(
+                pk=team_id if str(team_id).isdigit() else None,
+                memberships__student=student,
+                memberships__is_active=True,
+            ).first()
+            if not team:
+                return {'team_id': ['Yalnız üzv olduğunuz komandanı seçə bilərsiniz.']}, 'invalid_team'
+            row.team = team
+    upload = files.get('attachment') if files else None
+    if upload:
+        message = application_service.validate_attachment(upload)
+        if message:
+            return {'attachment': [message]}, 'invalid_upload'
+        row.attachment = upload
+        row.attachment_name = application_service.clean_attachment_name(upload)
+    elif _bool_param(data.get('remove_attachment')) and row.attachment:
+        # The old file is removed from storage by the caller after a successful save.
+        row.attachment = ''
+        row.attachment_name = ''
+    return {}, None
+
+
+@api_view(['GET'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def application_categories(request):
+    return _ok(application_service.category_rows())
+
+
+@api_view(['GET', 'POST'])
+@authentication_classes(JWT_AUTH)
+@permission_classes([IsAuthenticated])
+def student_applications(request):
+    student, error = _approved_student(request)
+    if error:
+        return error
+    if request.method == 'POST':
+        if not isinstance(request.data, dict):
+            return _error('validation_error', 'Sorğu formatı yanlışdır.')
+        row = StudentApplication(
+            student=student,
+            contact_email=student.email or request.user.email or '',
+            contact_phone=student.phone or '',
+            status=StudentApplication.Status.DRAFT,
+        )
+        fields, code = _apply_student_application_fields(row, request.data, request.FILES, student, creating=True)
+        if fields:
+            message = next(iter(fields.values()))[0]
+            return _error(code, message, fields=fields)
+        submit = _bool_param(request.data.get('submit'))
+        if submit:
+            missing = application_service.missing_for_submit(row)
+            if missing:
+                return _error('application_incomplete', 'Göndərmək üçün başlıq və təsviri doldurun.', fields=missing)
+            row.status = StudentApplication.Status.SUBMITTED
+            row.submitted_at = timezone.now()
+        with transaction.atomic():
+            row.save()
+            application_service.record_creation(row, actor=request.user, request=request)
+        row = _own_student_application(student, row.pk)
+        return _ok(_serialize_student_application(row), status=201)
+    qs = _student_application_queryset(student)
+    raw_status = (request.query_params.get('status') or '').strip()
+    if raw_status:
+        statuses = [value.strip() for value in raw_status.split(',') if value.strip()]
+        invalid = [value for value in statuses if value not in StudentApplication.Status.values]
+        if invalid:
+            return _error('validation_error', 'Status filtri yanlışdır.', fields={'status': ['Status filtri yanlışdır.']})
+        qs = qs.filter(status__in=statuses)
+    try:
+        rows, meta = _pagination(request, qs)
+    except ValueError as exc:
+        return _error('validation_error', str(exc))
+    return _ok([_serialize_student_application(row) for row in rows], meta=meta)
+
+
+@api_view(['GET', 'PATCH'])
+@authentication_classes(JWT_AUTH)
+@permission_classes([IsAuthenticated])
+def student_application_detail(request, pk):
+    student, error = _approved_student(request)
+    if error:
+        return error
+    row = _own_student_application(student, pk)
+    if not row:
+        return _error('not_found', 'Müraciət tapılmadı.', status=404)
+    if request.method == 'PATCH':
+        if not application_service.can_student_edit(row):
+            return _error(
+                'not_editable',
+                'Müraciəti yalnız qaralama və ya əlavə məlumat tələb olunan statusda dəyişmək olar.',
+                status=409,
+            )
+        if not isinstance(request.data, dict):
+            return _error('validation_error', 'Sorğu formatı yanlışdır.')
+        old_attachment = row.attachment.name if row.attachment else ''
+        fields, code = _apply_student_application_fields(row, request.data, request.FILES, student, creating=False)
+        if fields:
+            message = next(iter(fields.values()))[0]
+            return _error(code, message, fields=fields)
+        row.save()
+        new_attachment = row.attachment.name if row.attachment else ''
+        if old_attachment and old_attachment != new_attachment:
+            StudentApplication._meta.get_field('attachment').storage.delete(old_attachment)
+        log_action(request.user, 'student_application.update', row, request=request)
+        row = _own_student_application(student, row.pk)
+    return _ok(_serialize_student_application(row))
+
+
+@api_view(['POST'])
+@authentication_classes(JWT_AUTH)
+@permission_classes([IsAuthenticated])
+def student_application_submit(request, pk):
+    student, error = _approved_student(request)
+    if error:
+        return error
+    with transaction.atomic():
+        row = StudentApplication.objects.select_for_update().filter(pk=pk, student=student).first()
+        if not row:
+            return _error('not_found', 'Müraciət tapılmadı.', status=404)
+        if not application_service.can_student_submit(row):
+            return _error('invalid_transition', 'Bu statusda müraciəti göndərmək mümkün deyil.', status=409)
+        missing = application_service.missing_for_submit(row)
+        if missing:
+            return _error('application_incomplete', 'Göndərmək üçün başlıq və təsviri doldurun.', fields=missing)
+        application_service.student_submit(row, actor=request.user, request=request)
+    return _ok(_serialize_student_application(_own_student_application(student, pk)))
+
+
+@api_view(['POST'])
+@authentication_classes(JWT_AUTH)
+@permission_classes([IsAuthenticated])
+def student_application_withdraw(request, pk):
+    student, error = _approved_student(request)
+    if error:
+        return error
+    note = str(request.data.get('note') or '').strip()
+    if len(note) > STUDENT_APPLICATION_TEXT_LIMITS['note']:
+        return _error('validation_error', 'Qeyd çox uzundur.', fields={'note': ['Maksimum 2000 simvol ola bilər.']})
+    with transaction.atomic():
+        row = StudentApplication.objects.select_for_update().filter(pk=pk, student=student).first()
+        if not row:
+            return _error('not_found', 'Müraciət tapılmadı.', status=404)
+        if not application_service.can_student_withdraw(row):
+            return _error('invalid_transition', 'Bu statusda müraciəti geri çəkmək mümkün deyil.', status=409)
+        application_service.student_withdraw(row, actor=request.user, note=note, request=request)
+    return _ok(_serialize_student_application(_own_student_application(student, pk)))
+
+
+@api_view(['GET'])
+@authentication_classes(JWT_AUTH)
+@permission_classes([IsAuthenticated])
+def student_application_attachment(request, pk):
+    student, error = _approved_student(request)
+    if error:
+        return error
+    row = StudentApplication.objects.filter(pk=pk, student=student).first()
+    if not row or not row.attachment:
+        return _error('not_found', 'Fayl tapılmadı.', status=404)
+    try:
+        handle = row.attachment.open('rb')
+    except (FileNotFoundError, OSError):
+        return _error('not_found', 'Fayl tapılmadı.', status=404)
+    filename = row.attachment_name or Path(row.attachment.name).name
+    return FileResponse(handle, as_attachment=True, filename=filename)
 
 
 def _survey_allowed(survey, student):
