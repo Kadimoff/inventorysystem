@@ -6,7 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers";
 import { Brand } from "@/components/public-header";
-import { Goel } from "@/components/ui/motif";
+import { CartoonField } from "@/components/ui/motif";
 
 /** Only same-site portal paths are honoured as a return target. */
 function nextTarget() {
@@ -65,7 +65,7 @@ export default function LoginPage() {
         <Brand />
         <div className="auth-art-body stack" style={{ "--gap": "24px" } as React.CSSProperties}>
           <div className="auth-art-motif">
-            <Goel seed="kabinet" k={9} animate />
+            <CartoonField seeds={["kabinet"]} tone="night" />
           </div>
           <h2>Müraciətlərin, komandan və qərarlar bir yerdə.</h2>
           <p>

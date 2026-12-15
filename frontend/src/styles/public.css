@@ -696,17 +696,7 @@
 }
 
 .pub-auth-goel {
-  width: min(100%, 320px);
   margin-bottom: var(--s-3);
-}
-
-/* inks invert on the indigo panel: indigo knots print light, madder stays madder */
-.pub-auth-goel .motif rect[fill="var(--indigo-800)"] {
-  fill: var(--indigo-150);
-}
-
-.pub-auth-goel .motif rect[fill="var(--madder-700)"] {
-  fill: var(--madder-300);
 }
 
 .pub-auth-body h2 {

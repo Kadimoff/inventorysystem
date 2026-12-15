@@ -244,14 +244,14 @@ function Record({
                     </button>
                   </>
                 ) : null}
-                {app.can_edit && !editing ? (
+                {app.can_edit && !editing && !needsInfo ? (
                   <button
                     type="button"
                     className="btn"
                     onClick={() => setEditing(true)}
                   >
                     <Pencil size={18} aria-hidden="true" />
-                    {needsInfo ? "Məlumatı yenilə" : "Düzəliş et"}
+                    Düzəliş et
                   </button>
                 ) : null}
                 {app.can_withdraw ? (

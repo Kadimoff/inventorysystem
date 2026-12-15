@@ -8,7 +8,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/components/providers";
 import { PublicFooter, PublicHeader } from "@/components/public-header";
-import { Band, Goel, MedallionField } from "@/components/ui/motif";
+import { Band, CartoonField, Goel } from "@/components/ui/motif";
 import { KnotTrack } from "@/components/ui/knot-track";
 import { Empty, LoadingRows, PageError } from "@/components/status";
 import { RemoteImage } from "@/components/remote-image";
@@ -234,22 +234,24 @@ export default function Home() {
     <>
       <PublicHeader />
       <main id="main">
-        <section className="wrap hero" aria-labelledby="hero-title">
+        <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
             <h1 id="hero-title">Hər ideya bir düyündən başlayır.</h1>
             <p className="lead">
-              ASOIU Startap və Texnologiya Transferi Ofisinə startap, patent,
-              laboratoriya və mentorluq müraciətlərini onlayn göndər. Hər
-              müraciət nömrələnir, cavabı burada gəlir.
+              Startap, patent, laboratoriya və mentorluq müraciətini ASOIU
+              Startap və TTO-ya onlayn göndər: hər müraciət nömrələnir və
+              cavabı burada gəlir.
             </p>
             <StartApplication categories={cats} />
           </div>
-          <figure className="medallion-field cartoon">
-            <MedallionField
-              programs={programs.map((program) => ({
-                slug: program.slug,
-                name: program.name,
-              }))}
+          <figure className="medallion-field">
+            <CartoonField
+              seeds={programs.map((program) => program.slug)}
+              title={
+                programs.length
+                  ? `Açıq proqramlar: ${programs.map((program) => program.name).join(", ")}`
+                  : "Hazırda açıq proqram yoxdur"
+              }
             />
             <figcaption className="medallion-legend">
               {boot.isLoading ? (
@@ -274,7 +276,7 @@ export default function Home() {
 
         <section
           id="programs"
-          className="wrap section"
+          className="wrap section section-after-band"
           aria-labelledby="programs-title"
         >
           <div className="section-head">
@@ -395,31 +397,32 @@ export default function Home() {
           {boot.isLoading ? (
             <LoadingRows rows={2} />
           ) : news.length ? (
-            <div className="news-lead">
-              <Link className="news-lead-media" href={`/news/${news[0].slug}`} tabIndex={-1} aria-hidden="true">
-                {news[0].cover_url ? (
+            <div className={`news-lead ${news[0].cover_url ? "" : "news-lead-text"}`}>
+              {news[0].cover_url ? (
+                <Link
+                  className="news-lead-media"
+                  href={`/news/${news[0].slug}`}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                >
                   <RemoteImage src={news[0].cover_url} alt="" />
-                ) : (
-                  <span className="motif-frame">
-                    <Goel seed={news[0].slug} k={7} />
-                  </span>
-                )}
-              </Link>
+                </Link>
+              ) : null}
               <div className="stack">
                 <span className="ledger-key">{formatDate(news[0].published_at)}</span>
                 <h3 className="title-2">
                   <Link href={`/news/${news[0].slug}`}>{news[0].title}</Link>
                 </h3>
                 {news[0].summary ? <p className="lead">{news[0].summary}</p> : null}
-                {news.length > 1 ? (
-                  <StoryList
-                    items={news.slice(1)}
-                    base="/news"
-                    empty=""
-                    dateOf={(item) => item.published_at}
-                  />
-                ) : null}
               </div>
+              {news.length > 1 ? (
+                <StoryList
+                  items={news.slice(1)}
+                  base="/news"
+                  empty=""
+                  dateOf={(item) => item.published_at}
+                />
+              ) : null}
             </div>
           ) : (
             <p className="soft">Hələ xəbər dərc olunmayıb.</p>
@@ -428,7 +431,7 @@ export default function Home() {
 
         {spotlight ? (
           <section className="wrap section-tight" aria-labelledby="spotlight-title">
-            <div className="sheet ticks spotlight">
+            <div className="spotlight">
               <div className="stack">
                 <h2 id="spotlight-title">{spotlight.title}</h2>
                 {spotlight.summary ? <p className="lead">{spotlight.summary}</p> : null}

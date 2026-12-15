@@ -125,6 +125,8 @@
   padding: var(--s-3) 0;
   background: var(--paper);
   border-top: 1px solid var(--rule);
+  /* paper continues under the bar so nothing scrolls through the seam */
+  box-shadow: 0 16px 0 var(--paper);
 }
 
 .link-button {
@@ -241,7 +243,7 @@ li > .ledger-row {
 
 .turn-row {
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) 9rem auto;
+  grid-template-columns: 10px minmax(0, 1fr) 8.5rem 7.5rem;
   align-items: center;
   gap: var(--s-4);
   padding: var(--s-4) var(--s-2);
@@ -259,6 +261,10 @@ li > .ledger-row {
 }
 .turn-row .turn-knot {
   margin-top: 0;
+}
+
+.turn-row .turn-action {
+  justify-self: end;
 }
 
 .turn-due {
@@ -547,14 +553,14 @@ a.mini-row:hover {
   max-width: 760px;
 }
 .track-lg .knot-track {
-  gap: 8px;
+  --knot-size: 16px;
+  grid-template-columns: repeat(var(--steps, 4), minmax(0, 11rem));
 }
 .track-lg .knot-track li {
   gap: 10px;
   font-size: 0.86rem;
 }
 .track-lg .knot-track .knot {
-  height: 16px;
   background-repeat: no-repeat;
   background-position: left center;
 }
@@ -1047,9 +1053,7 @@ a.mini-row:hover {
 .idea-table > li > .row-date:last-child {
   text-align: right;
 }
-.idea-track.knot-track-compact {
-  width: 132px;
-}
+
 .idea-actions {
   display: grid;
   gap: var(--s-2);
@@ -1170,7 +1174,7 @@ a.mini-row:hover {
   }
   /* sit above the fixed mobile navigation bar */
   .sticky-actions {
-    bottom: calc(60px + env(safe-area-inset-bottom));
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   }
 }
 
@@ -1183,9 +1187,9 @@ a.mini-row:hover {
   .apps-table .ledger-row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "ref status"
+      "ref date"
       "title title"
-      "track date";
+      "track status";
     gap: var(--s-2) var(--s-3);
   }
   .apps-table .c-ref {
@@ -1205,6 +1209,10 @@ a.mini-row:hover {
   .apps-table .c-date {
     grid-area: date;
     justify-self: end;
+    align-self: center;
+  }
+  .apps-table .c-ref {
+    white-space: nowrap;
   }
 
   /* your turn */

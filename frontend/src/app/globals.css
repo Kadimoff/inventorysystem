@@ -58,6 +58,7 @@
   --s-10: 128px;
 
   --wrap: 1200px;
+  --tabbar-h: 62px;
   --measure: 68ch;
   --radius: 2px;
 
@@ -365,7 +366,9 @@ p {
 
 .btn[disabled],
 .btn[aria-disabled="true"] {
-  opacity: 0.5;
+  --btn-bg: var(--paper-sunk);
+  --btn-fg: var(--text-faint);
+  --btn-border: var(--indigo-150);
   cursor: not-allowed;
   transform: none;
 }
@@ -681,7 +684,7 @@ button.ledger-row:hover {
 .facts dd {
   margin: 0;
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- status tag + knot track ---------- */
@@ -746,25 +749,44 @@ button.ledger-row:hover {
 }
 
 .knot-track {
+  --knot-size: 12px;
   display: grid;
-  grid-template-columns: repeat(var(--steps, 4), minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(var(--steps, 4), minmax(0, 10rem));
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .knot-track li {
+  position: relative;
   display: grid;
+  align-content: start;
   gap: 8px;
   min-width: 0;
+  padding-right: var(--s-3);
   font-size: 0.78rem;
   line-height: 1.25;
   color: var(--text-faint);
 }
 
+/* the warp thread that runs from one knot to the next */
+.knot-track li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--knot-size) / 2 - 0.75px);
+  left: calc(var(--knot-size) + 4px);
+  right: 4px;
+  height: 1.5px;
+  background: var(--indigo-150);
+}
+
+.knot-track li[data-state="done"]:not(:last-child)::after {
+  background: var(--indigo-800);
+}
+
 .knot-track .knot {
-  height: 10px;
+  width: var(--knot-size);
+  height: var(--knot-size);
   border: 1.5px solid var(--indigo-300);
   background: transparent;
   transition: background-color 420ms var(--ease-out), border-color 420ms var(--ease-out);
@@ -775,8 +797,9 @@ button.ledger-row:hover {
   background: var(--indigo-800);
   border-color: var(--indigo-800);
 }
+/* current: the knot is half tied */
 .knot-track li[data-state="current"] .knot {
-  background: linear-gradient(90deg, var(--indigo-800) 50%, transparent 50%);
+  background: linear-gradient(135deg, var(--indigo-800) 50%, transparent 50%);
   border-color: var(--indigo-800);
 }
 .knot-track li[data-state="turn"] .knot {
@@ -793,6 +816,22 @@ button.ledger-row:hover {
 .knot-track li[data-state="stop"] {
   color: var(--indigo-900);
   font-weight: 600;
+}
+
+/* compact: knots only, tied close on a short thread */
+.knot-track-compact {
+  --knot-size: 10px;
+  grid-template-columns: repeat(var(--steps, 4), var(--knot-size));
+  gap: 6px;
+  width: max-content;
+}
+.knot-track-compact li {
+  padding-right: 0;
+}
+.knot-track-compact li:not(:last-child)::after {
+  left: calc(100% + 0px);
+  right: auto;
+  width: 6px;
 }
 
 /* ---------- notices, empty, toast ---------- */
@@ -865,7 +904,13 @@ button.ledger-row:hover {
   display: flex;
   gap: var(--s-1);
   overflow-x: auto;
+  scrollbar-width: none;
   border-bottom: 1.5px solid var(--rule);
+}
+@media (max-width: 620px) {
+  .tabs {
+    mask-image: linear-gradient(90deg, #000 82%, transparent);
+  }
 }
 .tab {
   position: relative;
@@ -1096,18 +1141,28 @@ button.ledger-row:hover {
    Home: the cartoon hero
    ========================================================================== */
 
+/* the hero is a full-bleed row: copy sits on the wrap's left edge,
+   the cartoon sheet runs to the right edge of the viewport and down to the band */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--s-7);
-  align-items: center;
-  padding-block: var(--s-8) var(--s-7);
+  grid-template-columns:
+    minmax(var(--s-5), 1fr)
+    minmax(0, calc(var(--wrap) * 7 / 12))
+    minmax(0, calc(var(--wrap) * 5 / 12))
+    minmax(var(--s-5), 1fr);
+  align-items: stretch;
 }
 
 .hero-copy {
+  grid-column: 2;
   display: grid;
   gap: var(--s-5);
   align-content: center;
+  padding: var(--s-8) var(--s-7) var(--s-7) 0;
+}
+
+.hero .medallion-field {
+  grid-column: 3 / 5;
 }
 
 .hero-copy .lead {
@@ -1121,23 +1176,71 @@ button.ledger-row:hover {
   margin-top: var(--s-2);
 }
 
-.medallion-field {
-  position: relative;
-  aspect-ratio: 1;
-  padding: var(--s-5);
-  border: 1px solid var(--rule);
-}
-
-.medallion-field .motif {
+.cartoon-svg {
+  --paper-ink: var(--paper-raised);
+  --minor-ink: rgba(35, 48, 107, 0.1);
+  --major-ink: rgba(35, 48, 107, 0.22);
+  --knot-indigo: var(--indigo-800);
+  --knot-madder: var(--madder-700);
+  display: block;
   width: 100%;
   height: 100%;
+}
+.cartoon-svg[data-tone="night"] {
+  --paper-ink: transparent;
+  --minor-ink: rgba(214, 219, 239, 0.08);
+  --major-ink: rgba(214, 219, 239, 0.2);
+  --knot-indigo: var(--indigo-150);
+  --knot-madder: var(--madder-600);
+}
+.cartoon-paper {
+  fill: var(--paper-ink);
+}
+.cartoon-minor {
+  stroke: var(--minor-ink);
+}
+.cartoon-major {
+  stroke: var(--major-ink);
+}
+.cartoon-indigo {
+  fill: var(--knot-indigo);
+}
+.cartoon-madder {
+  fill: var(--knot-madder);
+}
+.cartoon-hollow {
+  fill: none;
+  stroke-width: 0.12;
+}
+.cartoon-hollow.cartoon-indigo {
+  stroke: var(--knot-indigo);
+}
+.cartoon-hollow.cartoon-madder {
+  stroke: var(--knot-madder);
+}
+.cartoon-svg [data-knot] {
+  animation: knot-in 520ms var(--ease-out) both;
+  animation-delay: calc(var(--d, 0) * 1ms);
+}
+
+.medallion-field {
+  position: relative;
+  margin: 0;
+  min-height: 100%;
+  overflow: hidden;
+  border-left: 1px solid var(--rule);
+}
+
+.medallion-field .cartoon-svg {
+  position: absolute;
+  inset: 0;
 }
 
 .medallion-legend {
   position: absolute;
-  left: var(--s-4);
-  right: var(--s-4);
-  bottom: var(--s-4);
+  left: var(--s-5);
+  bottom: var(--s-5);
+  width: min(calc(100% - 2 * var(--s-5)), 420px);
   display: flex;
   justify-content: space-between;
   gap: var(--s-3);
@@ -1160,7 +1263,7 @@ button.ledger-row:hover {
 .auth-art {
   position: relative;
   display: grid;
-  align-content: space-between;
+  grid-template-rows: auto 1fr auto;
   gap: var(--s-6);
   padding: var(--s-6);
   background: var(--indigo-900);
@@ -1179,6 +1282,12 @@ button.ledger-row:hover {
 .auth-art h2 {
   color: var(--paper-raised);
   max-width: 14ch;
+}
+
+.auth-art .auth-art-body {
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 26rem);
 }
 
 .auth-art p {
@@ -1203,18 +1312,9 @@ button.ledger-row:hover {
 }
 
 .auth-art-motif {
-  width: min(100%, 300px);
-  padding: var(--s-4);
-  border: 1px solid rgba(214, 219, 239, 0.22);
-  background:
-    linear-gradient(rgba(214, 219, 239, 0.07) 1px, transparent 1px) -1px -1px / 8px 8px,
-    linear-gradient(90deg, rgba(214, 219, 239, 0.07) 1px, transparent 1px) -1px -1px / 8px 8px;
-}
-.auth-art-motif rect[fill="var(--indigo-800)"] {
-  fill: var(--indigo-150);
-}
-.auth-art-motif rect[fill="var(--madder-700)"] {
-  fill: var(--madder-300);
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(214, 219, 239, 0.18);
 }
 
 .auth-back {
@@ -1487,14 +1587,6 @@ button.rail-link {
   color: var(--paper-raised);
 }
 
-.knot-track-compact {
-  gap: 3px;
-  width: 112px;
-}
-.knot-track-compact .knot {
-  height: 8px;
-}
-
 .rail-section + .rail-section {
   margin-top: var(--s-2);
 }
@@ -1562,13 +1654,19 @@ button.rail-link {
 
 @media (max-width: 1024px) {
   .hero {
-    grid-template-columns: 1fr;
-    gap: var(--s-6);
-    padding-top: var(--s-7);
+    grid-template-columns: var(--s-5) minmax(0, 1fr) var(--s-5);
   }
-  .medallion-field {
-    max-width: 560px;
-    width: 100%;
+  .hero-copy {
+    grid-column: 2;
+    padding: var(--s-7) 0 var(--s-6);
+  }
+  .hero .medallion-field {
+    grid-column: 1 / -1;
+    min-height: 0;
+    aspect-ratio: 1;
+    max-height: 560px;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
   }
   .site-footer-grid {
     grid-template-columns: 1fr 1fr;
@@ -1590,6 +1688,9 @@ button.rail-link {
   }
   .auth-art .auth-art-body {
     display: none;
+  }
+  .auth-art {
+    gap: var(--s-3);
   }
 }
 
@@ -1643,6 +1744,7 @@ button.rail-link {
     padding: var(--s-5) var(--s-4) calc(var(--s-9) + 24px);
   }
   .mobile-bar {
+    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
     position: fixed;
     left: 0;
     right: 0;
