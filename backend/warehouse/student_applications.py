@@ -199,10 +199,13 @@ def _email_student(user, *, subject, message, action_url, application_id):
     transaction.on_commit(send)
 
 
-def _notify_student(application, message, *, title='Müraciət statusu'):
+def _notify_student(application, message, *, title):
+    """In-app notice (+ email). ``title`` names what happened and to which reference,
+    so a list of notices stays scannable instead of repeating one generic title."""
     user = application.student.user if application.student_id else None
     if not user:
         return
+    title = f'{title} · {application.reference}'[:160]
     action_url = f'/portal/applications/{application.pk}'
     create_notification(
         message[:255],
@@ -213,7 +216,7 @@ def _notify_student(application, message, *, title='Müraciət statusu'):
     )
     _email_student(
         user,
-        subject=f'{title}: {application.reference}',
+        subject=title,
         message=message,
         action_url=action_url,
         application_id=application.pk,
@@ -227,7 +230,7 @@ def _notify_status(application, note=''):
     message = template.format(ref=application.reference)
     if note:
         message = f'{message} Qeyd: {note}'
-    _notify_student(application, message)
+    _notify_student(application, message, title=status_label(application.status))
 
 
 def _apply_status(application, new_status, *, now):

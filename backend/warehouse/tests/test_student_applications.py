@@ -403,6 +403,10 @@ class StudentApplicationServiceTests(TestCase):
         service.staff_review(self.row, actor=self.operator, status='in_review')
         notes = list(Notification.objects.filter(recipient=self.student.user).order_by('id'))
         self.assertEqual(len(notes), 3)
+        # each notice names its status and reference, so the list is scannable
+        self.assertNotEqual(notes[0].title, notes[1].title)
+        self.assertEqual(notes[0].title, notes[2].title)  # same status, same title
+        self.assertTrue(all(note.title.endswith(self.row.reference) for note in notes))
         self.assertIn('baxılır', notes[0].message)
         self.assertIn('rədd edildi', notes[1].message)
         self.assertIn('Uyğun deyil', notes[1].message)
