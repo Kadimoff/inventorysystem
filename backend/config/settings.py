@@ -160,7 +160,11 @@ else:
         'SQLite deaktiv edildi. PostgreSQL üçün DATABASE_URL və ya DB_ENGINE=postgres konfiqurasiya edin.'
     )
 
-DATABASES['default']['CONN_MAX_AGE'] = int(os.environ.get('DB_CONN_MAX_AGE', '60'))
+# runserver handles every request on a new thread, so persistent connections
+# pile up there (one per finished thread) until PostgreSQL refuses clients;
+# keep them for real app servers only.
+DATABASES['default']['CONN_MAX_AGE'] = int(os.environ.get('DB_CONN_MAX_AGE', '0' if DEBUG else '60'))
+DATABASES['default']['CONN_HEALTH_CHECKS'] = True
 if _env_bool('DB_ATOMIC_REQUESTS', False):
     DATABASES['default']['ATOMIC_REQUESTS'] = True
 
