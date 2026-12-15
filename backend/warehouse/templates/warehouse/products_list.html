@@ -1102,7 +1102,9 @@
       productsSearchTimer = setTimeout(() => {
         const q = (productsTableSearch.value || '').trim().toLowerCase();
         document.querySelectorAll('tr[data-product-id]').forEach((row) => {
-          const text = row.textContent.toLowerCase();
+          // editable cells keep name/SKU/etc. in input values, which textContent does not include
+          const values = Array.from(row.querySelectorAll('.quick-input'), (field) => field.value);
+          const text = [row.textContent, ...values].join(' ').toLowerCase();
           row.style.display = !q || text.includes(q) ? '' : 'none';
         });
       }, 120);

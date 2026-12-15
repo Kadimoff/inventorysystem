@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { loginRoot, QA } from "./support";
+import { expect, loginRoot, QA, test } from "./support";
 
 test("root operator routes and key redesign components render", async ({ page }) => {
   await loginRoot(page);

@@ -1,16 +1,18 @@
-import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import {
   assertNoRuntimeFailures,
   captureRuntimeFailures,
+  expect,
   expectPageShell,
   loginPortal,
   QA,
+  test,
 } from "./support";
 
 test.describe("public and authentication surfaces", () => {
-  test("@cross-browser public routes render with CSS and without runtime failures", async ({ page }, testInfo) => {
-    const failures = captureRuntimeFailures(page);
+  test("@cross-browser public routes render with CSS and without runtime failures", async ({ context }, testInfo) => {
+    test.slow(); // eleven full page loads against `next dev`
+    const failures: string[][] = [];
     const routes = [
       "/",
       "/news",
@@ -25,23 +27,30 @@ test.describe("public and authentication surfaces", () => {
       "/reset-password",
     ];
     for (const route of routes) {
-      const response = await page.goto(route);
+      // a fresh tab per route keeps one dev-mode renderer from growing across eleven loads
+      // (on a low-memory machine earlyoom kills the biggest renderer first: "Page crashed")
+      const tab = await context.newPage();
+      failures.push(captureRuntimeFailures(tab));
+      const response = await tab.goto(route);
       expect(response?.status(), route).toBeLessThan(400);
-      await expectPageShell(page);
+      await expectPageShell(tab);
+      await tab.close();
     }
-    await assertNoRuntimeFailures(failures, testInfo);
+    await assertNoRuntimeFailures(failures.flat(), testInfo);
   });
 
   test("invalid credentials produce a visible error", async ({ page }) => {
     await loginPortal(page, QA.approvedEmail, "wrong-password");
-    await expect(page.locator(".error[role=alert]")).toContainText("yanlışdır");
+    const alert = page.getByRole("alert").filter({ hasText: "Giriş alınmadı" });
+    await expect(alert).toContainText("yanlışdır");
     await expect(page).toHaveURL(/\/login/);
   });
 
   test("pending student is restricted to the approval page", async ({ page }) => {
     await loginPortal(page, QA.pendingEmail, QA.pendingPassword);
     await expect(page).toHaveURL(/\/portal\/pending/);
-    await expect(page.getByRole("heading", { name: /təsdiq/i })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Hesabınız yoxlanılır" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Qeydiyyatın mərhələləri" })).toContainText("Ofis yoxlayır");
     await page.goto("/portal/dashboard");
     await expect(page).toHaveURL(/\/portal\/pending/);
   });
@@ -49,7 +58,9 @@ test.describe("public and authentication surfaces", () => {
   test("approved student can log in and log out", async ({ page }) => {
     await loginPortal(page);
     await expect(page).toHaveURL(/\/portal\/dashboard/);
-    await expect(page.getByRole("heading", { name: "İcmal" })).toBeVisible();
+    // the dashboard title greets the student by first name; "İcmal" is the fallback
+    await expect(page.getByRole("heading", { level: 1, name: /^(Salam, \S+|İcmal)$/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: /^Sizdən gözlənilir/ })).toBeVisible();
     await page.getByRole("button", { name: "Çıxış" }).click();
     await expect(page).toHaveURL(/\/login/);
   });
