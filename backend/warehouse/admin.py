@@ -347,6 +347,8 @@ class RegistrationRequestAdmin(admin.ModelAdmin):
         # linked Student.account_status, the notification and the audit follow.
         if change and {'status', 'review_note'} & set(form.changed_data):
             new_status, note = obj.status, obj.review_note
+            # lock order Student → RegistrationRequest, as in the service
+            registration_service.lock_linked_student(obj)
             previous = RegistrationRequest.objects.filter(pk=obj.pk).values('status', 'review_note').first() or {}
             obj.status = previous.get('status', new_status)
             obj.review_note = previous.get('review_note', '')

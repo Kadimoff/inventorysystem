@@ -113,6 +113,19 @@ def _linked_student_id(registration_request):
     return None
 
 
+def lock_linked_student(registration_request):
+    """Lock the registration's student first, inside the caller's transaction.
+
+    Callers that save the ``RegistrationRequest`` row themselves before calling
+    ``review_registration`` (Django admin) must take this lock first to keep
+    the Student → RegistrationRequest order and avoid a deadlock with a
+    concurrent approval from the student's profile.
+    """
+    student_id = _linked_student_id(registration_request)
+    if student_id:
+        Student.objects.select_for_update().filter(pk=student_id).first()
+
+
 def _review(registration_request, *, status, actor, note, request, notify):
     status = (status or '').strip()
     if status not in Status.values:
@@ -137,11 +150,12 @@ def _review(registration_request, *, status, actor, note, request, notify):
 
         rr_fields = []
         if status == Status.PENDING:
-            if previous_status != Status.PENDING or rr.reviewed_by_id or rr.reviewed_at or previous_note:
+            # reopening clears the decision; a note typed with it is kept
+            if previous_status != Status.PENDING or rr.reviewed_by_id or rr.reviewed_at or previous_note != note:
                 rr.status = Status.PENDING
                 rr.reviewed_by = None
                 rr.reviewed_at = None
-                rr.review_note = ''
+                rr.review_note = note
                 rr_fields = ['status', 'reviewed_by', 'reviewed_at', 'review_note']
         elif previous_status != status or previous_note != note:
             rr.status = status
@@ -174,7 +188,7 @@ def _review(registration_request, *, status, actor, note, request, notify):
                 },
                 request=request,
             )
-            if notify and (status_changed or account_changed or note):
+            if notify and (status_changed or account_changed or (note and status != Status.PENDING)):
                 recipient = rr.created_user if rr.created_user_id else (student.user if student and student.user_id else None)
                 _notify(
                     recipient,

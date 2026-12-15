@@ -1318,6 +1318,13 @@ def _student_application_queryset(student):
     return StudentApplication.objects.filter(student=student).select_related('team').prefetch_related('events')
 
 
+# Columns a student's edit may write; status, review and assignment are the office's.
+STUDENT_APPLICATION_EDIT_FIELDS = [
+    'category', 'title', 'description', 'expected_outcome', 'contact_email', 'contact_phone',
+    'team', 'attachment', 'attachment_name', 'updated_at',
+]
+
+
 def _own_student_application(student, pk):
     return _student_application_queryset(student).filter(pk=pk).first()
 
@@ -1445,24 +1452,34 @@ def student_application_detail(request, pk):
     if not row:
         return _error('not_found', 'Müraciət tapılmadı.', status=404)
     if request.method == 'PATCH':
-        if not application_service.can_student_edit(row):
-            return _error(
-                'not_editable',
-                'Müraciəti yalnız qaralama və ya əlavə məlumat tələb olunan statusda dəyişmək olar.',
-                status=409,
-            )
         if not isinstance(request.data, dict):
             return _error('validation_error', 'Sorğu formatı yanlışdır.')
-        old_attachment = row.attachment.name if row.attachment else ''
-        fields, code = _apply_student_application_fields(row, request.data, request.FILES, student, creating=False)
-        if fields:
-            message = next(iter(fields.values()))[0]
-            return _error(code, message, fields=fields)
-        row.save()
+        not_editable = _error(
+            'not_editable',
+            'Müraciəti yalnız qaralama və ya əlavə məlumat tələb olunan statusda dəyişmək olar.',
+            status=409,
+        )
+        if not application_service.can_student_edit(row):
+            return not_editable
+        # Lock the row (as submit/withdraw and the operator review do) and save
+        # only the student's own fields, so an operator decision taken while
+        # this request was in flight is never written back over.
+        with transaction.atomic():
+            row = StudentApplication.objects.select_for_update().filter(pk=pk, student=student).first()
+            if not row:
+                return _error('not_found', 'Müraciət tapılmadı.', status=404)
+            if not application_service.can_student_edit(row):
+                return not_editable
+            old_attachment = row.attachment.name if row.attachment else ''
+            fields, code = _apply_student_application_fields(row, request.data, request.FILES, student, creating=False)
+            if fields:
+                message = next(iter(fields.values()))[0]
+                return _error(code, message, fields=fields)
+            row.save(update_fields=STUDENT_APPLICATION_EDIT_FIELDS)
+            log_action(request.user, 'student_application.update', row, request=request)
         new_attachment = row.attachment.name if row.attachment else ''
         if old_attachment and old_attachment != new_attachment:
             StudentApplication._meta.get_field('attachment').storage.delete(old_attachment)
-        log_action(request.user, 'student_application.update', row, request=request)
         row = _own_student_application(student, row.pk)
     return _ok(_serialize_student_application(row))
 

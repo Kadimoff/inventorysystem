@@ -295,6 +295,32 @@ def student_withdraw(application, *, actor, note='', request=None):
     return application
 
 
+class ApplicationConflictError(ApplicationTransitionError):
+    """The row changed after the operator's page was rendered."""
+
+
+def review_version(application):
+    """Token for "the application as the operator saw it": status + last change."""
+    stamp = application.updated_at.isoformat() if application.updated_at else ''
+    return f'{application.status}|{stamp}'
+
+
+def staff_visible(queryset):
+    """Applications the office may see.
+
+    Drafts are private to the student, and so is a draft the student discarded
+    (withdrawn before it was ever submitted): withdrawing is how a draft is
+    thrown away, and its text and attachment must not surface in the inbox.
+    """
+    return queryset.exclude(status=Status.DRAFT).exclude(status=Status.WITHDRAWN, submitted_at__isnull=True)
+
+
+def is_staff_visible(application):
+    if application.status == Status.DRAFT:
+        return False
+    return not (application.status == Status.WITHDRAWN and application.submitted_at is None)
+
+
 def staff_review(
     application,
     *,
@@ -304,13 +330,60 @@ def staff_review(
     priority=None,
     assigned_to=...,
     internal_note=None,
+    expected_version=None,
     request=None,
 ):
     """Apply an operator review.  ``assigned_to=...`` (Ellipsis) means "unchanged".
 
+    The row is re-read under ``select_for_update`` so a student's concurrent
+    submit/withdraw/edit (which also lock) cannot interleave, and the transition
+    is checked against the locked status.  ``expected_version`` (from
+    ``review_version`` when the page was rendered) refuses a save from a stale
+    page with ``ApplicationConflictError``.
+
     Returns the list of changed field names.  Raises ``ApplicationTransitionError``
     for a status change that the transition map does not allow.
     """
+    with transaction.atomic():
+        locked = (
+            StudentApplication.objects.select_for_update(of=('self',))
+            .select_related('student', 'student__user', 'assigned_to', 'team')
+            .get(pk=application.pk)
+        )
+        if expected_version is not None and review_version(locked) != expected_version:
+            raise ApplicationConflictError(
+                'Müraciət siz səhifəni açandan sonra dəyişib (tələbə cavab verib və ya başqa əməkdaş yeniləyib). '
+                'Səhifəni yeniləyin və yenidən yoxlayın.'
+            )
+        changed = _staff_review_locked(
+            locked,
+            actor=actor,
+            status=status,
+            response_note=response_note,
+            priority=priority,
+            assigned_to=assigned_to,
+            internal_note=internal_note,
+            request=request,
+        )
+    # keep the caller's instance in step with the row
+    for field in ('status', 'submitted_at', 'closed_at', 'reviewed_at', 'response_note',
+                  'priority', 'internal_note', 'updated_at'):
+        setattr(application, field, getattr(locked, field))
+    application.assigned_to = locked.assigned_to
+    return changed
+
+
+def _staff_review_locked(
+    application,
+    *,
+    actor,
+    status,
+    response_note,
+    priority,
+    assigned_to,
+    internal_note,
+    request,
+):
     previous_status = application.status
     changes = {}
     update_fields = set()

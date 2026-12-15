@@ -49,6 +49,7 @@ REVIEW_STATUS_MESSAGES = {
     'invalid_transition': ('error', 'Bu status keçidi mümkün deyil.'),
     'invalid_priority': ('error', 'Prioritet yanlışdır.'),
     'invalid_assignee': ('error', 'Məsul şəxs tapılmadı.'),
+    'conflict': ('error', 'Müraciət siz səhifəni açandan sonra dəyişib. Aşağıdakı cari vəziyyətə baxıb yenidən yadda saxlayın.'),
 }
 
 # Flash for the inline registration review buttons (``?reviewed=<code>``; ``status`` is the list filter).
@@ -134,7 +135,7 @@ def _staff_users():
 # ── Per-kind inbox definitions ──
 
 def _electronic_queryset(params):
-    qs = StudentApplication.objects.exclude(status=StudentApplication.Status.DRAFT).select_related(
+    qs = application_service.staff_visible(StudentApplication.objects.all()).select_related(
         'student', 'team', 'assigned_to',
     )
     if params['category'] in StudentApplication.Category.values:
@@ -472,7 +473,7 @@ def _get_reviewable(pk):
         StudentApplication.objects.select_related('student', 'student__user', 'team', 'assigned_to'),
         pk=pk,
     )
-    if application.status == StudentApplication.Status.DRAFT:
+    if not application_service.is_staff_visible(application):
         # Drafts are private to the student until submitted.
         raise Http404
     return application
@@ -504,6 +505,7 @@ def application_detail(request, pk):
         'flash': flash,
         'flash_detail': (request.GET.get('detail') or '')[:200] if flash_code == 'invalid_transition' else '',
         'is_final': not allowed,
+        'review_version': application_service.review_version(application),
     }
     return render(request, 'warehouse/application_detail.html', context)
 
@@ -533,8 +535,11 @@ def application_review(request, pk):
             priority=priority,
             assigned_to=assigned_to,
             internal_note=request.POST.get('internal_note') if 'internal_note' in request.POST else None,
+            expected_version=request.POST.get('version') if 'version' in request.POST else None,
             request=request,
         )
+    except application_service.ApplicationConflictError:
+        return redirect(f'/applications/{application.pk}/?status=conflict')
     except application_service.ApplicationTransitionError as exc:
         return redirect(f'/applications/{application.pk}/?' + urlencode({'status': 'invalid_transition', 'detail': str(exc)}))
     return redirect(f'/applications/{application.pk}/?status={"updated" if changed else "nochange"}')

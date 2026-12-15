@@ -121,6 +121,7 @@
       <h3>Baxış</h3>
       <form method="post" action="/applications/{{ application.pk }}/review/" class="ad-form">
         {% csrf_token %}
+        <input type="hidden" name="version" value="{{ review_version }}" />
         <div class="ad-field">
           <label for="ad-status">Status</label>
           <select id="ad-status" name="status" {% if is_final %}disabled{% endif %}>
