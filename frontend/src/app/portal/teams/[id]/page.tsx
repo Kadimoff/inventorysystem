@@ -42,7 +42,7 @@ type TeamDetail = Omit<Team, "members" | "devices" | "ideas"> & {
 const DEVICE_STATUS: Record<string, [string, string]> = {
   active: ["İstifadədə", "live"],
   returned: ["Qaytarılıb", "done"],
-  partial: ["Qismən qaytarılıb", "turn"],
+  partial: ["Qismən qaytarılıb", "live"],
   damaged: ["Zədəli", "stop"],
 };
 

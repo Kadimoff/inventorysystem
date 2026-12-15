@@ -612,22 +612,6 @@ input[type="file"]::file-selector-button {
   background-repeat: no-repeat;
 }
 
-/* the squared paper itself: only where the cartoon is drawn */
-.cartoon {
-  background-color: var(--paper-raised);
-  background-image:
-    linear-gradient(var(--grid-line-strong) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px),
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size:
-    calc(var(--knot) * 8) calc(var(--knot) * 8),
-    calc(var(--knot) * 8) calc(var(--knot) * 8),
-    var(--knot) var(--knot),
-    var(--knot) var(--knot);
-  background-position: -1px -1px;
-}
-
 /* ---------- ledger: tabular records ---------- */
 
 .ledger {
@@ -1571,19 +1555,7 @@ button.rail-link {
 }
 
 /* medallion grid: several göls on one carpet field */
-.medallion-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-4);
-  width: 100%;
-  height: 100%;
-  align-content: center;
-}
-.medallion-grid[data-count="3"] > :first-child {
-  grid-column: 1 / -1;
-  width: 50%;
-  justify-self: center;
-}
+
 
 .brand-mark {
   color: var(--indigo-800);

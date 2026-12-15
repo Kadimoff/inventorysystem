@@ -21,7 +21,7 @@ const STATUS: Record<string, [label: string, tone: Tone]> = {
   archived: ["Arxiv", "draft"],
   // inventory
   available: ["Mövcuddur", "done"],
-  limited: ["Məhduddur", "turn"],
+  limited: ["Məhduddur", "live"],
   unavailable: ["Mövcud deyil", "stop"],
   returned: ["Qaytarılıb", "done"],
   // idea stages
@@ -29,7 +29,7 @@ const STATUS: Record<string, [label: string, tone: Tone]> = {
   prototype: ["Prototip", "live"],
   pilot: ["Pilot", "live"],
   growth: ["İnkişaf", "done"],
-  on_hold: ["Gözləmədə", "turn"],
+  on_hold: ["Gözləmədə", "draft"],
   idea: ["İdeya", "draft"],
   // events
   upcoming: ["Gələcək", "live"],

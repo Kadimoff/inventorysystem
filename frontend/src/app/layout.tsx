@@ -7,14 +7,12 @@ import "../styles/portal.css";
 
 const display = Unbounded({
   subsets: ["latin", "latin-ext"],
-  weight: ["500", "600", "700"],
   display: "swap",
   variable: "--font-display",
 });
 
 const text = Onest({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
   display: "swap",
   variable: "--font-text",
 });

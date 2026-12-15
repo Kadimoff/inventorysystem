@@ -276,7 +276,7 @@ function Meta({ kind, item }: { kind: PublicKind; item: PublicItem }) {
 function LeadItem({ kind, item }: { kind: PublicKind; item: PublicItem }) {
   const href = `/${kind}/${item.slug}`;
   return (
-    <article className="pub-lead">
+    <article className="pub-lead" data-media={item.cover_url ? "image" : "none"}>
       <div className="pub-lead-copy">
         {kind === "events" ? (
           <div className="pub-lead-date">
@@ -296,7 +296,9 @@ function LeadItem({ kind, item }: { kind: PublicKind; item: PublicItem }) {
           {KIND[kind].read} <ArrowRight size={18} />
         </span>
       </div>
-      <Cover src={item.cover_url} seed={item.slug} k={8} animate priority />
+      {item.cover_url ? (
+        <Cover src={item.cover_url} seed={item.slug} k={8} priority />
+      ) : null}
     </article>
   );
 }

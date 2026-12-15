@@ -1,0 +1,797 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T22:16:02Z",
+  "title": "Design System: Innovation Hub",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Ivory Paper",
+        "cssVar": "--paper",
+        "tonalRamp": [
+          "#1c1a16",
+          "#45423a",
+          "#736e62",
+          "#a29e95",
+          "#cdcac4",
+          "#ebe5d7",
+          "#f5f2ea",
+          "#fbf9f4"
+        ],
+        "canonical": "#f5f2ea",
+        "oklch": "oklch(96.1% 0.011 89.7)"
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Raised Paper",
+        "cssVar": "--paper-raised",
+        "tonalRamp": [
+          "#1c1a16",
+          "#45423a",
+          "#736e62",
+          "#a29e95",
+          "#cdcac4",
+          "#ebe5d7",
+          "#f5f2ea",
+          "#fbf9f4"
+        ],
+        "canonical": "#fbf9f4",
+        "oklch": "oklch(98.2% 0.007 88.6)"
+      },
+      "paper-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Paper",
+        "cssVar": "--paper-sunk",
+        "tonalRamp": [
+          "#1c1a16",
+          "#45423a",
+          "#736e62",
+          "#a29e95",
+          "#cdcac4",
+          "#ebe5d7",
+          "#f5f2ea",
+          "#fbf9f4"
+        ],
+        "canonical": "#ebe5d7",
+        "oklch": "oklch(92.3% 0.020 87.5)"
+      },
+      "grid-line": {
+        "role": "neutral",
+        "displayName": "Grid Line",
+        "cssVar": "--grid-line",
+        "tonalRamp": [
+          "rgba(35, 48, 107, 0.9)",
+          "rgba(35, 48, 107, 0.7)",
+          "rgba(35, 48, 107, 0.55)",
+          "rgba(35, 48, 107, 0.42)",
+          "rgba(35, 48, 107, 0.3)",
+          "rgba(35, 48, 107, 0.2)",
+          "rgba(35, 48, 107, 0.12)",
+          "rgba(35, 48, 107, 0.06)"
+        ],
+        "canonical": "rgba(35, 48, 107, 0.075)"
+      },
+      "grid-line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Grid Line",
+        "cssVar": "--grid-line-strong",
+        "tonalRamp": [
+          "rgba(35, 48, 107, 0.9)",
+          "rgba(35, 48, 107, 0.7)",
+          "rgba(35, 48, 107, 0.55)",
+          "rgba(35, 48, 107, 0.42)",
+          "rgba(35, 48, 107, 0.3)",
+          "rgba(35, 48, 107, 0.2)",
+          "rgba(35, 48, 107, 0.12)",
+          "rgba(35, 48, 107, 0.06)"
+        ],
+        "canonical": "rgba(35, 48, 107, 0.16)"
+      },
+      "indigo-950": {
+        "role": "primary",
+        "displayName": "Night Indigo",
+        "cssVar": "--indigo-950",
+        "tonalRamp": [
+          "#0f1533",
+          "#161e45",
+          "#1d2858",
+          "#23306b",
+          "#3e4f9a",
+          "#8c97c9",
+          "#d6dbef",
+          "#e9ecf6"
+        ],
+        "canonical": "#0f1533",
+        "oklch": "oklch(20.9% 0.059 271.8)"
+      },
+      "indigo-900": {
+        "role": "primary",
+        "displayName": "Text Indigo",
+        "cssVar": "--indigo-900",
+        "tonalRamp": [
+          "#0f1533",
+          "#161e45",
+          "#1d2858",
+          "#23306b",
+          "#3e4f9a",
+          "#8c97c9",
+          "#d6dbef",
+          "#e9ecf6"
+        ],
+        "canonical": "#161e45",
+        "oklch": "oklch(25.2% 0.074 271.5)"
+      },
+      "indigo-800": {
+        "role": "primary",
+        "displayName": "Weaver's Indigo",
+        "cssVar": "--indigo-800",
+        "tonalRamp": [
+          "#0f1533",
+          "#161e45",
+          "#1d2858",
+          "#23306b",
+          "#3e4f9a",
+          "#8c97c9",
+          "#d6dbef",
+          "#e9ecf6"
+        ],
+        "canonical": "#1d2858",
+        "oklch": "oklch(29.6% 0.087 270.5)"
+      },
+      "indigo-700": {
+        "role": "primary",
+        "displayName": "Rule Indigo",
+        "cssVar": "--indigo-700",
+        "tonalRamp": [
+          "#0f1533",
+          "#161e45",
+          "#1d2858",
+          "#23306b",
+          "#3e4f9a",
+          "#8c97c9",
+          "#d6dbef",
+          "#e9ecf6"
+        ],
+        "canonical": "#23306b",
+        "oklch": "oklch(33.4% 0.104 270.5)"
+      },
+      "indigo-500": {
+        "role": "primary",
+        "displayName": "Thread Indigo",
+        "cssVar": "--indigo-500",
+        "tonalRamp": [
+          "#0f1533",
+          "#161e45",
+          "#1d2858",
+          "#23306b",
+          "#3e4f9a",
+          "#8c97c9",
+          "#d6dbef",
+          "#e9ecf6"
+        ],
+        "canonical": "#3e4f9a",
+        "oklch": "oklch(45.4% 0.123 271.1)"
+      },
+      "indigo-300": {
+        "role": "primary",
+        "displayName": "Faded Indigo",
+        "cssVar": "--indigo-300",
+        "tonalRamp": [
+          "#0f1533",
+          "#161e45",
+          "#1d2858",
+          "#23306b",
+          "#3e4f9a",
+          "#8c97c9",
+          "#d6dbef",
+          "#e9ecf6"
+        ],
+        "canonical": "#8c97c9",
+        "oklch": "oklch(68.6% 0.075 274.7)"
+      },
+      "indigo-150": {
+        "role": "primary",
+        "displayName": "Mist Indigo",
+        "cssVar": "--indigo-150",
+        "tonalRamp": [
+          "#0f1533",
+          "#161e45",
+          "#1d2858",
+          "#23306b",
+          "#3e4f9a",
+          "#8c97c9",
+          "#d6dbef",
+          "#e9ecf6"
+        ],
+        "canonical": "#d6dbef",
+        "oklch": "oklch(89.4% 0.028 274.6)"
+      },
+      "indigo-75": {
+        "role": "primary",
+        "displayName": "Wash Indigo",
+        "cssVar": "--indigo-75",
+        "tonalRamp": [
+          "#0f1533",
+          "#161e45",
+          "#1d2858",
+          "#23306b",
+          "#3e4f9a",
+          "#8c97c9",
+          "#d6dbef",
+          "#e9ecf6"
+        ],
+        "canonical": "#e9ecf6",
+        "oklch": "oklch(94.4% 0.014 272.7)"
+      },
+      "madder-800": {
+        "role": "secondary",
+        "displayName": "Deep Madder",
+        "cssVar": "--madder-800",
+        "tonalRamp": [
+          "#480d18",
+          "#7f1426",
+          "#9e1b32",
+          "#b4233b",
+          "#db6976",
+          "#e08c98",
+          "#f6dade",
+          "#fef4f4"
+        ],
+        "canonical": "#7f1426",
+        "oklch": "oklch(39.0% 0.140 18.5)"
+      },
+      "madder-700": {
+        "role": "secondary",
+        "displayName": "Madder Red",
+        "cssVar": "--madder-700",
+        "tonalRamp": [
+          "#480d18",
+          "#7f1426",
+          "#9e1b32",
+          "#b4233b",
+          "#db6976",
+          "#e08c98",
+          "#f6dade",
+          "#fef4f4"
+        ],
+        "canonical": "#9e1b32",
+        "oklch": "oklch(45.7% 0.164 18.1)"
+      },
+      "madder-600": {
+        "role": "secondary",
+        "displayName": "Bright Madder",
+        "cssVar": "--madder-600",
+        "tonalRamp": [
+          "#480d18",
+          "#7f1426",
+          "#9e1b32",
+          "#b4233b",
+          "#db6976",
+          "#e08c98",
+          "#f6dade",
+          "#fef4f4"
+        ],
+        "canonical": "#b4233b",
+        "oklch": "oklch(50.5% 0.179 18.3)"
+      },
+      "madder-300": {
+        "role": "secondary",
+        "displayName": "Rose Madder",
+        "cssVar": "--madder-300",
+        "tonalRamp": [
+          "#480d18",
+          "#7f1426",
+          "#9e1b32",
+          "#b4233b",
+          "#db6976",
+          "#e08c98",
+          "#f6dade",
+          "#fef4f4"
+        ],
+        "canonical": "#e08c98",
+        "oklch": "oklch(73.0% 0.103 10.7)"
+      },
+      "madder-100": {
+        "role": "secondary",
+        "displayName": "Madder Wash",
+        "cssVar": "--madder-100",
+        "tonalRamp": [
+          "#480d18",
+          "#7f1426",
+          "#9e1b32",
+          "#b4233b",
+          "#db6976",
+          "#e08c98",
+          "#f6dade",
+          "#fef4f4"
+        ],
+        "canonical": "#f6dade",
+        "oklch": "oklch(91.3% 0.031 7.9)"
+      },
+      "saffron-600": {
+        "role": "tertiary",
+        "displayName": "Burnt Saffron",
+        "cssVar": "--saffron-600",
+        "tonalRamp": [
+          "#4a2b00",
+          "#6e4704",
+          "#a46a00",
+          "#b97a06",
+          "#d99a1e",
+          "#e8cda3",
+          "#f7e6bd",
+          "#fef7ed"
+        ],
+        "canonical": "#b97a06",
+        "oklch": "oklch(63.0% 0.133 72.8)"
+      },
+      "saffron-500": {
+        "role": "tertiary",
+        "displayName": "Saffron",
+        "cssVar": "--saffron-500",
+        "tonalRamp": [
+          "#4a2b00",
+          "#6e4704",
+          "#a46a00",
+          "#b97a06",
+          "#d99a1e",
+          "#e8cda3",
+          "#f7e6bd",
+          "#fef7ed"
+        ],
+        "canonical": "#d99a1e",
+        "oklch": "oklch(72.9% 0.145 77.7)"
+      },
+      "saffron-150": {
+        "role": "tertiary",
+        "displayName": "Saffron Wash",
+        "cssVar": "--saffron-150",
+        "tonalRamp": [
+          "#4a2b00",
+          "#6e4704",
+          "#a46a00",
+          "#b97a06",
+          "#d99a1e",
+          "#e8cda3",
+          "#f7e6bd",
+          "#fef7ed"
+        ],
+        "canonical": "#f7e6bd",
+        "oklch": "oklch(92.8% 0.057 88.2)"
+      },
+      "text-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "cssVar": "--text-soft",
+        "tonalRamp": [
+          "#131520",
+          "#292d3f",
+          "#464d72",
+          "#5f6688",
+          "#8990b1",
+          "#b0b6cf",
+          "#d2d7e8",
+          "#ebeefa"
+        ],
+        "canonical": "#464d72",
+        "oklch": "oklch(43.0% 0.062 275.3)"
+      },
+      "text-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "cssVar": "--text-faint",
+        "tonalRamp": [
+          "#131520",
+          "#292d3f",
+          "#464d72",
+          "#5f6688",
+          "#8990b1",
+          "#b0b6cf",
+          "#d2d7e8",
+          "#ebeefa"
+        ],
+        "canonical": "#5f6688",
+        "oklch": "oklch(51.8% 0.055 275.3)"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "cssVar": "--rule",
+        "tonalRamp": [
+          "rgba(29, 40, 88, 0.9)",
+          "rgba(29, 40, 88, 0.7)",
+          "rgba(29, 40, 88, 0.55)",
+          "rgba(29, 40, 88, 0.42)",
+          "rgba(29, 40, 88, 0.3)",
+          "rgba(29, 40, 88, 0.2)",
+          "rgba(29, 40, 88, 0.12)",
+          "rgba(29, 40, 88, 0.06)"
+        ],
+        "canonical": "rgba(29, 40, 88, 0.2)"
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule",
+        "cssVar": "--rule-strong",
+        "tonalRamp": [
+          "rgba(29, 40, 88, 0.9)",
+          "rgba(29, 40, 88, 0.7)",
+          "rgba(29, 40, 88, 0.55)",
+          "rgba(29, 40, 88, 0.42)",
+          "rgba(29, 40, 88, 0.3)",
+          "rgba(29, 40, 88, 0.2)",
+          "rgba(29, 40, 88, 0.12)",
+          "rgba(29, 40, 88, 0.06)"
+        ],
+        "canonical": "rgba(29, 40, 88, 0.42)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Every h1; the home hero headline."
+      },
+      "display-page": {
+        "displayName": "Display Page",
+        "purpose": "Page heads of public lists (Proqramlar, Xəbərlər, Elanlar, Tədbirlər)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Every h2 and .title-2: section heads."
+      },
+      "headline-page": {
+        "displayName": "Headline Page",
+        "purpose": "Portal page titles (PortalTop); auth form titles use clamp(1.9rem, 3.4vw, 2.6rem)."
+      },
+      "title-lead": {
+        "displayName": "Title Lead",
+        "purpose": "Editorial lead item title; with .pub-fit it shrinks to fit its longest word (floor 1.2rem)."
+      },
+      "title-section": {
+        "displayName": "Title Section",
+        "purpose": "Portal section heads (.p-section-head h2)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "h3, ledger row titles (1.05rem), sheet heads (1.1rem). Renders at 700 while Onest is loaded as static instances."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The one sentence under a headline; Soft Ink, max 56ch."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text; paragraphs cap at 68ch."
+      },
+      "prose": {
+        "displayName": "Prose",
+        "purpose": "Article bodies on read pages; 68ch, 1em paragraph rhythm."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels; hints 0.84rem Faint Ink, errors 0.85rem/500 Madder."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "All .btn variants."
+      },
+      "tag": {
+        "displayName": "Tag",
+        "purpose": "Status tags."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Knot-track station labels and ledger column heads (600)."
+      },
+      "ref": {
+        "displayName": "Ref",
+        "purpose": "Reference numbers and ledger keys: tabular, lining, Rule Indigo. Columns only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "toast-lift",
+        "value": "0 12px 32px rgba(15, 21, 51, 0.24)",
+        "purpose": "The only true shadow: the transient indigo toast."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px var(--saffron-150)",
+        "purpose": "Focused fields, paired with an indigo-700 border."
+      },
+      {
+        "name": "paper-skirt",
+        "value": "0 16px 0 var(--paper)",
+        "purpose": "Not depth: extends the sticky action bar's paper so content never shows through the seam."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one easing curve (--ease-out)."
+      },
+      {
+        "name": "dur",
+        "value": "220ms",
+        "purpose": "State transitions: background, border, colour (--dur)."
+      },
+      {
+        "name": "press",
+        "value": "transform 120ms; translateY(1px)",
+        "purpose": "Button active press."
+      },
+      {
+        "name": "knot-track-fill",
+        "value": "420ms, delay calc(var(--i) * 90ms)",
+        "purpose": "Knot colour change along a knot track."
+      },
+      {
+        "name": "knot-in",
+        "value": "opacity 0 to 1, 520ms, delay index*160ms + ring*60ms (Goel: ring*70ms)",
+        "purpose": "Medallion and göl knots tied once on load, centre outwards."
+      },
+      {
+        "name": "weave",
+        "value": "background-size 0% to fill, 520ms, delay calc(var(--i) * 150ms + 120ms)",
+        "purpose": "Large knot track (.track-lg): reached knots woven in from the left once on arrival; the portal's one authored motion."
+      },
+      {
+        "name": "rise",
+        "value": "translateY(8px) + opacity, 360ms",
+        "purpose": "Toast entrance."
+      },
+      {
+        "name": "shimmer",
+        "value": "1.4s linear infinite",
+        "purpose": "Skeleton loading rows (paper-sunk to paper-raised)."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all animation/transition durations 1ms, delays 0ms",
+        "purpose": "prefers-reduced-motion: reduce; knots draw static."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xs",
+        "value": "480px",
+        "purpose": "Brand sub-line hides; tighter header."
+      },
+      {
+        "name": "sm",
+        "value": "620px",
+        "purpose": "Ledger rows, facts, footer grid to one column; sections 64px."
+      },
+      {
+        "name": "ledger-head",
+        "value": "760px",
+        "purpose": "Ledger column heads hide."
+      },
+      {
+        "name": "md",
+        "value": "860px",
+        "purpose": "Public nav becomes a menu; portal rail becomes the mobile tab bar (--tabbar-h)."
+      },
+      {
+        "name": "choice",
+        "value": "960px",
+        "purpose": "Choice lists to one column."
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "Hero and auth stack; footer grid two columns."
+      },
+      {
+        "name": "split",
+        "value": "1100px",
+        "purpose": "Portal p-split stacks."
+      }
+    ],
+    "layout": [
+      {
+        "name": "wrap",
+        "value": "min(100% - 48px, 1200px)",
+        "purpose": "Page column."
+      },
+      {
+        "name": "measure",
+        "value": "68ch",
+        "purpose": "Paragraph and prose max width (--measure)."
+      },
+      {
+        "name": "tabbar-h",
+        "value": "62px",
+        "purpose": "Mobile tab bar height; anything fixed/sticky at the bottom on <=860px sits above calc(var(--tabbar-h) + env(safe-area-inset-bottom))."
+      },
+      {
+        "name": "portal-rail",
+        "value": "264px",
+        "purpose": "Portal rail width; portal page max 1120px."
+      },
+      {
+        "name": "hero-grid",
+        "value": "minmax(24px,1fr) | 7/12 wrap | 5/12 wrap | minmax(24px,1fr)",
+        "purpose": "Home hero; cartoon field spans to the viewport's right edge."
+      },
+      {
+        "name": "section",
+        "value": "96px block padding (64px <=620px); tight 48px",
+        "purpose": "Vertical rhythm."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Madder action button for the main action of a region (Müraciətə başla, Qeydiyyat).",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Müraciətə başla <svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 24px; border-radius: var(--radius, 2px); font-family: var(--font-text, Onest, system-ui, sans-serif); font-weight: 600; font-size: 0.95rem; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); border: 1.5px solid var(--madder-700, #9e1b32); background: var(--madder-700, #9e1b32); color: #fff9f6; } .ds-btn-primary:hover { background: var(--madder-800, #7f1426); border-color: var(--madder-800, #7f1426); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 3px solid var(--saffron-500, #d99a1e); outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Default .btn: Strong Rule border, indigo text; secondary actions such as Açıq proqramlar.",
+      "html": "<button class=\"ds-btn-outline\" type=\"button\">Açıq proqramlar</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 24px; border-radius: var(--radius, 2px); font-family: var(--font-text, Onest, system-ui, sans-serif); font-weight: 600; font-size: 0.95rem; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); border: 1.5px solid var(--rule-strong, rgba(29, 40, 88, 0.42)); background: transparent; color: var(--indigo-800, #1d2858); } .ds-btn-outline:hover { border-color: var(--indigo-700, #23306b); background: var(--indigo-75, #e9ecf6); } .ds-btn-outline:active { transform: translateY(1px); } .ds-btn-outline:focus-visible { outline: 3px solid var(--saffron-500, #d99a1e); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ink Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "Solid indigo button for confirmations that are not the region's main madder action.",
+      "html": "<button class=\"ds-btn-ink\" type=\"button\">Saxla</button>",
+      "css": ".ds-btn-ink { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 24px; border-radius: var(--radius, 2px); font-family: var(--font-text, Onest, system-ui, sans-serif); font-weight: 600; font-size: 0.95rem; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); border: 1.5px solid var(--indigo-800, #1d2858); background: var(--indigo-800, #1d2858); color: var(--paper-raised, #fbf9f4); } .ds-btn-ink:hover { background: var(--indigo-950, #0f1533); border-color: var(--indigo-950, #0f1533); } .ds-btn-ink:active { transform: translateY(1px); } .ds-btn-ink:focus-visible { outline: 3px solid var(--saffron-500, #d99a1e); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label, raised-paper input with 1.5px Strong Rule border, saffron-wash focus halo, hint line.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Tələbə bileti nömrəsi</span><input class=\"ds-input\" type=\"text\" placeholder=\"Məsələn, 22A1234\"><span class=\"ds-field-hint\">Bilet üzərindəki nömrə.</span></label>",
+      "css": ".ds-field { display: grid; gap: 6px; font-family: var(--font-text, Onest, system-ui, sans-serif); } .ds-field-label { font-size: 0.9rem; font-weight: 600; color: var(--indigo-900, #161e45); } .ds-field-hint { font-size: 0.84rem; color: var(--text-faint, #5f6688); } .ds-input { width: 100%; min-height: 46px; padding: 10px 14px; border: 1.5px solid var(--rule-strong, rgba(29, 40, 88, 0.42)); border-radius: var(--radius, 2px); background: var(--paper-raised, #fbf9f4); color: var(--indigo-950, #0f1533); font: inherit; font-size: 1rem; transition: border-color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), box-shadow var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-input::placeholder { color: #6b7193; } .ds-input:hover { border-color: var(--indigo-500, #3e4f9a); } .ds-input:focus { outline: none; border-color: var(--indigo-700, #23306b); box-shadow: 0 0 0 3px var(--saffron-150, #f7e6bd); } .ds-input[aria-invalid=\"true\"] { border-color: var(--madder-700, #9e1b32); }"
+    },
+    {
+      "name": "Status Tags",
+      "kind": "chip",
+      "refersTo": "tag-live",
+      "description": "The five tones from status.tsx, each with a square marker: done, live (half), turn (saffron), stop, draft (hollow).",
+      "html": "<div class=\"ds-tags\"><span class=\"ds-tag\" data-tone=\"done\">Təsdiqləndi</span><span class=\"ds-tag\" data-tone=\"live\">Baxılır</span><span class=\"ds-tag\" data-tone=\"turn\">Əlavə məlumat tələb olunur</span><span class=\"ds-tag\" data-tone=\"stop\">Rədd edildi</span><span class=\"ds-tag\" data-tone=\"draft\">Qaralama</span></div>",
+      "css": ".ds-tags { display: flex; flex-wrap: wrap; gap: 8px; } .ds-tag { --ink: var(--indigo-700, #23306b); --bg: var(--indigo-75, #e9ecf6); display: inline-flex; align-items: center; gap: 7px; padding: 3px 9px 3px 7px; border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); border-radius: var(--radius, 2px); background: var(--bg); color: var(--ink); font-family: var(--font-text, Onest, system-ui, sans-serif); font-size: 0.8rem; font-weight: 600; line-height: 1.4; white-space: nowrap; } .ds-tag::before { content: \"\"; width: 8px; height: 8px; flex: none; background: var(--ink); } .ds-tag[data-tone=\"done\"] { --ink: var(--indigo-800, #1d2858); --bg: var(--indigo-150, #d6dbef); } .ds-tag[data-tone=\"live\"]::before { background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); outline: 1px solid var(--ink); outline-offset: -1px; } .ds-tag[data-tone=\"turn\"] { --ink: #6e4704; --bg: var(--saffron-150, #f7e6bd); } .ds-tag[data-tone=\"turn\"]::before { background: var(--saffron-500, #d99a1e); } .ds-tag[data-tone=\"stop\"] { --ink: var(--madder-700, #9e1b32); --bg: var(--madder-100, #f6dade); } .ds-tag[data-tone=\"draft\"] { --ink: var(--text-soft, #464d72); --bg: transparent; } .ds-tag[data-tone=\"draft\"]::before { background: transparent; outline: 1.5px solid var(--text-soft, #464d72); outline-offset: -1.5px; }"
+    },
+    {
+      "name": "Ledger",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "The system's container: a ruled list with a 1.5px indigo top rule, tabular keys in a column, row hover in Wash Indigo.",
+      "html": "<ul class=\"ds-ledger\"><li><a class=\"ds-ledger-row\" href=\"#\"><span class=\"ds-ledger-key\">16.12.2026</span><span><strong class=\"ds-row-title\">İnkubasiya proqramına qəbul açıldı</strong><span class=\"ds-row-sub\">Müraciətlər 15 yanvaradək qəbul olunur.</span></span></a></li><li><a class=\"ds-ledger-row\" href=\"#\"><span class=\"ds-ledger-key\">09.12.2026</span><span><strong class=\"ds-row-title\">Prototip laboratoriyasında yeni avadanlıq</strong><span class=\"ds-row-sub\">3D printer və lehimləmə stansiyası.</span></span></a></li></ul>",
+      "css": ".ds-ledger { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--indigo-800, #1d2858); font-family: var(--font-text, Onest, system-ui, sans-serif); color: var(--indigo-900, #161e45); } .ds-ledger-row { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 24px; align-items: start; padding: 16px 8px; border-bottom: 1px solid var(--rule, rgba(29, 40, 88, 0.2)); color: inherit; text-decoration: none; transition: background-color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-ledger-row:hover { background: var(--indigo-75, #e9ecf6); } .ds-ledger-row:focus-visible { outline: 3px solid var(--saffron-500, #d99a1e); outline-offset: 2px; } .ds-ledger-key { font-variant-numeric: tabular-nums; font-feature-settings: \"tnum\"; font-weight: 600; color: var(--indigo-700, #23306b); white-space: nowrap; } .ds-row-title { display: block; font-weight: 650; line-height: 1.35; } .ds-row-sub { display: block; margin-top: 2px; font-size: 0.88rem; line-height: 1.45; color: var(--text-soft, #464d72); }"
+    },
+    {
+      "name": "Knot Track",
+      "kind": "custom",
+      "refersTo": "knot-done",
+      "description": "Signature: a request's status as square knots on a warp thread (Qaralama, Göndərildi, Baxılır, Qərar); never a bar.",
+      "html": "<ol class=\"ds-knots\" aria-label=\"Müraciətin mərhələləri\"><li data-state=\"done\"><span class=\"ds-knot\"></span>Qaralama</li><li data-state=\"done\"><span class=\"ds-knot\"></span>Göndərildi</li><li data-state=\"turn\" aria-current=\"step\"><span class=\"ds-knot\"></span>Məlumat lazımdır</li><li data-state=\"todo\"><span class=\"ds-knot\"></span>Qərar</li></ol>",
+      "css": ".ds-knots { --k: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 10rem)); list-style: none; margin: 0; padding: 0; font-family: var(--font-text, Onest, system-ui, sans-serif); } .ds-knots li { position: relative; display: grid; align-content: start; gap: 8px; min-width: 0; padding-right: 12px; font-size: 0.78rem; line-height: 1.25; color: var(--text-faint, #5f6688); } .ds-knots li:not(:last-child)::after { content: \"\"; position: absolute; top: calc(var(--k) / 2 - 0.75px); left: calc(var(--k) + 4px); right: 4px; height: 1.5px; background: var(--indigo-150, #d6dbef); } .ds-knots li[data-state=\"done\"]:not(:last-child)::after { background: var(--indigo-800, #1d2858); } .ds-knot { width: var(--k); height: var(--k); border: 1.5px solid var(--indigo-300, #8c97c9); background: transparent; transition: background-color 420ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 420ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-knots li[data-state=\"done\"] .ds-knot { background: var(--indigo-800, #1d2858); border-color: var(--indigo-800, #1d2858); } .ds-knots li[data-state=\"current\"] .ds-knot { background: linear-gradient(135deg, var(--indigo-800, #1d2858) 50%, transparent 50%); border-color: var(--indigo-800, #1d2858); } .ds-knots li[data-state=\"turn\"] .ds-knot { background: var(--saffron-500, #d99a1e); border-color: var(--saffron-600, #b97a06); } .ds-knots li[data-state=\"stop\"] .ds-knot { background: var(--madder-700, #9e1b32); border-color: var(--madder-700, #9e1b32); } .ds-knots li:not([data-state=\"todo\"]) { color: var(--indigo-900, #161e45); font-weight: 600; }"
+    },
+    {
+      "name": "Haşiyə Band",
+      "kind": "custom",
+      "description": "Signature: the stepped carpet border (24px, 32x24 tile) that closes one region and opens the next.",
+      "html": "<svg class=\"ds-band\" aria-hidden=\"true\" preserveAspectRatio=\"none\" shape-rendering=\"crispEdges\"><defs><pattern id=\"ds-band-p\" width=\"32\" height=\"24\" patternUnits=\"userSpaceOnUse\"><rect x=\"0\" y=\"0\" width=\"32\" height=\"2\" fill=\"currentColor\"/><path d=\"M0 24 V20 H4 V16 H8 V12 H12 V8 H20 V12 H24 V16 H28 V20 H32 V24 Z\" fill=\"currentColor\"/><rect x=\"14\" y=\"2\" width=\"4\" height=\"4\" fill=\"#9e1b32\"/><rect x=\"0\" y=\"12\" width=\"2\" height=\"4\" fill=\"#9e1b32\"/><rect x=\"30\" y=\"12\" width=\"2\" height=\"4\" fill=\"#9e1b32\"/></pattern></defs><rect width=\"100%\" height=\"24\" fill=\"url(#ds-band-p)\"/></svg>",
+      "css": ".ds-band { display: block; width: 100%; height: 24px; color: var(--indigo-800, #1d2858); }"
+    },
+    {
+      "name": "Portal Rail",
+      "kind": "nav",
+      "refersTo": "rail-link",
+      "description": "Portal side navigation: 42px links, active row in solid indigo with a bright-madder square, square madder unread count.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"Kabinet menyusu\"><div class=\"ds-rail-group\">Əsas</div><a class=\"ds-rail-link\" href=\"#\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 14 4-4\"/><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/></svg>İcmal</a><a class=\"ds-rail-link\" href=\"#\" aria-current=\"page\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/></svg>Müraciətlər</a><a class=\"ds-rail-link\" href=\"#\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg>Bildirişlər<span class=\"ds-rail-count\">3</span></a></nav>",
+      "css": ".ds-rail { display: grid; gap: 2px; width: 232px; padding: 8px; background: var(--paper-raised, #fbf9f4); border-right: 1px solid var(--rule, rgba(29, 40, 88, 0.2)); font-family: var(--font-text, Onest, system-ui, sans-serif); } .ds-rail-group { margin: 16px 8px 4px; font-size: 0.76rem; font-weight: 600; color: var(--text-faint, #5f6688); } .ds-rail-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border-radius: var(--radius, 2px); color: var(--text-soft, #464d72); font-weight: 550; text-decoration: none; transition: background-color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color var(--dur, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-rail-link svg { flex: none; } .ds-rail-link:hover { background: var(--indigo-75, #e9ecf6); color: var(--indigo-900, #161e45); } .ds-rail-link:focus-visible { outline: 3px solid var(--saffron-500, #d99a1e); outline-offset: 2px; } .ds-rail-link[aria-current=\"page\"] { background: var(--indigo-800, #1d2858); color: var(--paper-raised, #fbf9f4); } .ds-rail-link[aria-current=\"page\"]::after { content: \"\"; position: absolute; right: 10px; width: 8px; height: 8px; background: var(--madder-600, #b4233b); } .ds-rail-count { margin-left: auto; min-width: 22px; padding: 0 6px; background: var(--madder-700, #9e1b32); color: #fff; font-size: 0.74rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Your-Turn Notice",
+      "kind": "card",
+      "refersTo": "notice-turn",
+      "description": "Notice in the turn tone: saffron wash, used only when the student must act.",
+      "html": "<div class=\"ds-notice\" data-tone=\"turn\"><span class=\"ds-notice-knot\"></span><div><strong>Əlavə məlumat tələb olunur</strong><p>Ofis biznes planın yenilənmiş variantını istəyir.</p></div></div>",
+      "css": ".ds-notice { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 16px; border: 1px solid var(--rule, rgba(29, 40, 88, 0.2)); border-radius: var(--radius, 2px); background: var(--paper-raised, #fbf9f4); color: var(--indigo-900, #161e45); font-family: var(--font-text, Onest, system-ui, sans-serif); } .ds-notice strong { display: block; font-weight: 650; } .ds-notice p { margin: 2px 0 0; color: var(--text-soft, #464d72); } .ds-notice[data-tone=\"turn\"] { background: var(--saffron-150, #f7e6bd); border-color: color-mix(in srgb, var(--saffron-600, #b97a06) 45%, transparent); } .ds-notice-knot { width: 10px; height: 10px; margin-top: 6px; background: var(--saffron-500, #d99a1e); outline: 1.5px solid var(--saffron-600, #b97a06); outline-offset: -1.5px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Xalça Eskizi, the Carpet Designer's Cartoon",
+    "overview": "Before a carpet is woven, its designer draws it on squared paper, one cell per knot. Innovation Hub is that sheet. The ground is warm ivory paper; two inks print everything on it, deep indigo for text, rules and structure, madder red for actions and live state. Saffron is held back for one signal: it is your turn. Every program, team and request has its own göl (a carpet medallion) generated knot by knot from its slug, and every request moves knot by knot along a warp thread towards its answer. Records sit in ruled ledgers with tabular keys, not in grids of equal cards.\n\nOne world serves three modes. The home page persuades: a large Unbounded headline sits on open ivory, and the cartoon field, squared paper with one göl per open program, runs out to the right edge of the viewport. News, events, announcements and program detail are for reading, set as an editorial lead followed by ledgers. Auth and the student portal are for operating, and there the world is restrained. It shows in rules, square knots, tabular columns and the stepped haşiyə band, and the squared paper appears only on the auth art panel. Indigo night panels (footer, the home process band, the auth art panel) invert the sheet without adding a hue.\n\nThe direction contract rejects the category default: no gradient hero, no rocket icon, no centred headline over a row of equal cards. It also rejects pills, soft blobs, stray greys and any hue beyond the two inks and saffron.",
+    "keyCharacteristics": [
+      "Two inks (indigo, madder) on ivory paper; saffron only for \"your turn\".",
+      "Edges quantised to the knot: 2px corners on controls, 0 on knots and marks, no pills, no circles.",
+      "A göl per record, generated deterministically from its seed and registered one knot per grid cell.",
+      "Status drawn as a knot track (square knots on a warp thread), never as a bar.",
+      "Haşiyə bands (stepped borders) mark where one region ends and the next begins.",
+      "Ledgers, not card grids: ruled rows, tabular keys, a heavy indigo top rule.",
+      "Unbounded for display, Onest for everything else; Azerbaijani copy throughout."
+    ],
+    "rules": [
+      {
+        "name": "The Two Inks Rule",
+        "body": "Rules, icons, borders and type print only in indigo or madder on ivory. Tints come from `color-mix()` of existing tokens or from the indigo and madder scales; nothing introduces a new hue and nothing uses a neutral grey.",
+        "section": "colors"
+      },
+      {
+        "name": "The Your Turn Rule",
+        "body": "Saffron appears only where the student must act: `needs_info`, `waitlisted`, urgent deadlines, the \"Sizdən gözlənilir\" list, and the keyboard focus ring (the same signal: act here). It is never decoration and never a brand accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Night Tone Rule",
+        "body": "On indigo-900 panels, knots print in Mist Indigo and Bright Madder, and text is Mist Indigo with Raised Paper headings. The night field's paper fill is transparent; only its grid strokes show (Mist Indigo at 8% and 20%). Night tone never uses pink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Column Numerals Rule",
+        "body": "Tabular numerals (`.num`, `.ledger-key`, `.ref`, `font-variant-numeric: tabular-nums`) belong in columns: ledger keys, reference numbers, row dates, counts in tabs and rails, deadlines in a ledger. A date or number inside a sentence or a fact line is set in proportional figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Spelled Month Rule",
+        "body": "Browsers ship incomplete az-AZ month data, so dates never go through `Intl`. Use `src/lib/format.ts`: `16 dekabr 2026` in heads and prose (`formatDate`), `16.12.2026` in columns (`formatShortDate`), `16.12.2026, 14:05` for timestamps (`formatDateTime`), and `N gün qalıb` / `Sabah son gündür` / `Qəbul bitib` for deadlines (`deadlineLabel`).",
+        "section": "typography"
+      },
+      {
+        "name": "The No Eyebrow Rule",
+        "body": "No kicker or eyebrow label sits above a heading, and no uppercase tracked labels appear anywhere. A section head is a display `h2` plus at most one supporting line.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tab Bar Rule",
+        "body": "Anything fixed or sticky at the bottom on ≤860px sits above `calc(var(--tabbar-h) + env(safe-area-inset-bottom))`. Never hard-code the bar's height.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Sheet Rule",
+        "body": "Surfaces never float. A region is separated by a rule, a paper tone or a haşiyə band, never by a drop shadow. Hover is a tone change (Wash Indigo), never a lift.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Knot Rule",
+        "body": "Corners are 2px or 0, never more. No pill, no circle, no soft blob, no `border-radius: 999px`.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Registration Rule",
+        "body": "Knots are square and register one per cell on the paper grid. `CartoonField` draws its paper (a 56 × 56 cell viewBox, a minor line every cell, a major line every 10) and its göls in one SVG coordinate system, places each göl at whole-knot offsets, and crops with `xMidYMid slice` rather than stretching. A knot is a 0.84-cell square (inset 0.08) in the field, and a 0.88-cell square (inset 0.06) in a standalone `Goel`. Squared paper drawn in CSS uses `--knot` 8px cells with a strong line every 8 knots.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** print every rule, border, icon and glyph in indigo or madder on ivory. Take tints from the existing scales or `color-mix()` of tokens.",
+      "**Do** reserve Saffron (#d99a1e) and Saffron Wash (#f7e6bd) for your-turn states (`needs_info`, `waitlisted`, urgent deadlines, the \"Sizdən gözlənilir\" list) and for focus.",
+      "**Do** use 2px corners on controls and 0 on knots, marks, avatars and badges.",
+      "**Do** draw progress as a knot track: square knots on a warp thread, four stations, with the current knot half-tied.",
+      "**Do** close and open regions with a haşiyə band (24px, `<Band>`).",
+      "**Do** keep knots square and registered one per cell. Put paper and knots in one SVG coordinate system and crop with `slice` rather than stretching.",
+      "**Do** set records as ledgers: a 1.5px indigo top rule, 1px rules between rows, tabular keys in the first or last column.",
+      "**Do** use tabular numerals only in columns (ledger keys, references, row dates, counts).",
+      "**Do** format dates with `src/lib/format.ts` (spelled Azerbaijani months).",
+      "**Do** show a real uploaded photo when one exists, and set an item without a photo as type.",
+      "**Do** lift anything fixed or sticky at the bottom on mobile by `var(--tabbar-h)` plus the safe-area inset.",
+      "**Do** use night tone on indigo panels with Mist Indigo (indigo-150) and Bright Madder (madder-600)."
+    ],
+    "donts": [
+      "**Don't** use a gradient hero, a rocket icon, or a centred headline over a row of equal cards.",
+      "**Don't** use pills, circles, soft blobs or any radius above 2px.",
+      "**Don't** draw status as a progress bar or a percentage.",
+      "**Don't** use saffron for decoration, branding, availability or general highlights.",
+      "**Don't** introduce a third ink, a neutral grey or a new hue. Night tone never uses pink.",
+      "**Don't** put eyebrow or kicker labels above headings, or uppercase tracked labels anywhere.",
+      "**Don't** put tabular numerals in prose facts or running sentences.",
+      "**Don't** fill a missing photo in a content lead with a placeholder motif box. A göl is a program's or team's identity mark, not a stand-in image.",
+      "**Don't** invent photos, statistics, partner logos or testimonials. Counts come from the API or are not shown.",
+      "**Don't** separate regions with drop shadows. The toast is the only lifted surface."
+    ]
+  }
+}

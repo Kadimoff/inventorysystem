@@ -134,55 +134,6 @@ export function Band({
   );
 }
 
-type FieldProgram = { slug: string; name: string };
-
-/**
- * The home medallion: a carpet field with one göl per open program.
- * With no open program it draws a single hollow göl.
- */
-export function MedallionField({
-  programs,
-  animate = true,
-}: {
-  programs: FieldProgram[];
-  animate?: boolean;
-}) {
-  const items = programs.slice(0, 4);
-  if (!items.length) {
-    return (
-      <Goel
-        seed="innovation-hub"
-        k={8}
-        hollow
-        title="Hazırda açıq proqram yoxdur"
-      />
-    );
-  }
-  if (items.length === 1) {
-    return (
-      <Goel
-        seed={items[0].slug}
-        k={9}
-        animate={animate}
-        title={items[0].name}
-      />
-    );
-  }
-  return (
-    <div className="medallion-grid" data-count={items.length}>
-      {items.map((program) => (
-        <Goel
-          key={program.slug}
-          seed={program.slug}
-          k={5}
-          animate={animate}
-          title={program.name}
-        />
-      ))}
-    </div>
-  );
-}
-
 type Placement = { seed: string; k: number; x: number; y: number; hollow?: boolean };
 
 /** Where each göl sits on the cartoon, in whole knots, so every knot fills one cell. */
