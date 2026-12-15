@@ -1286,8 +1286,14 @@ button.ledger-row:hover {
 
 .auth-art .auth-art-body {
   align-self: center;
-  justify-self: center;
-  width: min(100%, 26rem);
+}
+
+/* one left edge: logo, art and footer share the centred column */
+@media (min-width: 1025px) {
+  .auth-art > * {
+    justify-self: center;
+    width: min(100%, 26rem);
+  }
 }
 
 .auth-art p {
@@ -1673,6 +1679,7 @@ button.rail-link {
   }
   .auth {
     grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
   }
   .auth-art {
     display: flex;

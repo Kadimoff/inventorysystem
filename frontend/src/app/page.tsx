@@ -193,7 +193,7 @@ function StoryList({
           <Link
             className="ledger-row"
             href={`${base}/${item.slug}`}
-            style={{ "--cols": "5.5rem minmax(0,1fr)" } as React.CSSProperties}
+            style={{ "--cols": "max-content minmax(0,1fr)" } as React.CSSProperties}
           >
             <span className="ledger-key">{formatShortDate(dateOf(item))}</span>
             <span>

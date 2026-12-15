@@ -186,7 +186,8 @@
   margin-bottom: var(--s-4);
 }
 .story-ledger .ledger-row {
-  --cols: 5.5rem minmax(0, 1fr);
+  --cols: max-content minmax(0, 1fr);
+  column-gap: var(--s-5);
   align-items: start;
 }
 .story-ledger h3 {
@@ -320,6 +321,7 @@
     width: 100%;
   }
   .story-ledger .ledger-row {
-    grid-template-columns: 5.5rem minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--s-4);
   }
 }
