@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Onest, Unbounded } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { PageTrail } from "@/components/ui/loom";
 import "./globals.css";
 import "../styles/public.css";
 import "../styles/portal.css";
@@ -36,6 +37,7 @@ export default function RootLayout({
   return (
     <html lang="az" className={`${display.variable} ${text.variable}`}>
       <body>
+        <PageTrail />
         <Providers>{children}</Providers>
       </body>
     </html>

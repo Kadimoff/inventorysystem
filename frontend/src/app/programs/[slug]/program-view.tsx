@@ -109,8 +109,6 @@ export function ProgramView({ slug }: { slug: string }) {
               <Cover
                 src={program.cover_url}
                 seed={program.slug}
-                k={9}
-                animate
                 priority
               />
             </section>

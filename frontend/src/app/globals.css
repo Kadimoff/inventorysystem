@@ -11,6 +11,10 @@
   --paper-sunk: #ebe5d7;
   --grid-line: rgba(35, 48, 107, 0.075);
   --grid-line-strong: rgba(35, 48, 107, 0.16);
+  /* the page is ruled like the cartoon: one knot per cell */
+  --cell: 16px;
+  --page-rule: rgba(35, 48, 107, 0.05);
+  --page-rule-major: rgba(35, 48, 107, 0.1);
 
   /* ink one: indigo */
   --indigo-950: #0f1533;
@@ -67,6 +71,10 @@
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur: 220ms;
+  /* press feedback, focus settle */
+  --dur-fast: 120ms;
+  /* a knot being tied: rows and notices that arrive */
+  --dur-reveal: 240ms;
 
   color-scheme: light;
 }
@@ -83,12 +91,32 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: 96px;
+  /* squared paper across the whole page, from the document origin, so every
+     göl and every trail knot lands in a cell of the same grid */
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, var(--page-rule-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--page-rule-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--page-rule) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--page-rule) 1px, transparent 1px);
+  background-size:
+    calc(var(--cell) * 10) calc(var(--cell) * 10),
+    calc(var(--cell) * 10) calc(var(--cell) * 10),
+    var(--cell) var(--cell),
+    var(--cell) var(--cell);
+}
+
+/* in the cabinet the paper stays, quieter: work reads first */
+html:has(.portal),
+html:has(.portal-solo) {
+  --page-rule: rgba(35, 48, 107, 0.035);
+  --page-rule-major: rgba(35, 48, 107, 0.07);
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--paper);
+  background: transparent;
   color: var(--text);
   font-family: var(--font-text);
   font-size: 1rem;
@@ -344,11 +372,20 @@ p {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  outline: 3px solid transparent;
+  outline-offset: 5px;
   transition:
     background-color var(--dur) var(--ease-out),
     border-color var(--dur) var(--ease-out),
     color var(--dur) var(--ease-out),
-    transform 120ms var(--ease-out);
+    outline-color var(--dur-fast) var(--ease-out),
+    outline-offset var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.btn:focus-visible {
+  outline-color: var(--focus);
+  outline-offset: 2px;
 }
 
 .btn:hover {
@@ -431,8 +468,14 @@ p {
   color: var(--madder-700);
   text-decoration: none;
 }
+.link-arrow svg {
+  transition: transform var(--dur) var(--ease-out);
+}
 .link-arrow:hover {
   text-decoration: underline;
+}
+.link-arrow:hover svg {
+  transform: translateX(2px);
 }
 
 /* ---------- forms ---------- */
@@ -658,6 +701,7 @@ button.ledger-row:hover {
 .facts {
   display: grid;
   grid-template-columns: minmax(120px, max-content) 1fr;
+  align-items: baseline;
   gap: var(--s-2) var(--s-5);
   margin: 0;
 }
@@ -762,6 +806,8 @@ button.ledger-row:hover {
   right: 4px;
   height: 1.5px;
   background: var(--indigo-150);
+  transition: background-color 420ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 90ms + 60ms);
 }
 
 .knot-track li[data-state="done"]:not(:last-child)::after {
@@ -906,19 +952,44 @@ button.ledger-row:hover {
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
+  outline: 3px solid transparent;
+  outline-offset: 2px;
+  transition:
+    color var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out),
+    outline-color var(--dur-fast) var(--ease-out);
+}
+.tab:hover {
+  color: var(--indigo-900);
+}
+.tab:focus-visible {
+  outline-color: var(--focus);
+  outline-offset: -3px;
 }
 .tab[aria-selected="true"],
 .tab[aria-current="page"] {
   color: var(--indigo-900);
 }
-.tab[aria-selected="true"]::after,
-.tab[aria-current="page"]::after {
+/* the underbar is always there, folded; selecting a tab weaves it out from the left */
+.tab::after {
   content: "";
   position: absolute;
   left: var(--s-4);
   right: var(--s-4);
   bottom: -1.5px;
   height: 3px;
+  background: var(--madder-700);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur) var(--ease-out);
+}
+.tab:hover::after {
+  transform: scaleX(0.18);
+  background: var(--madder-300);
+}
+.tab[aria-selected="true"]::after,
+.tab[aria-current="page"]::after {
+  transform: scaleX(1);
   background: var(--madder-700);
 }
 
@@ -1207,12 +1278,12 @@ button.ledger-row:hover {
   animation-delay: calc(var(--d, 0) * 1ms);
 }
 
+/* the hero's göls sit straight on the page's ruled paper: no box, no edge */
 .medallion-field {
   position: relative;
   margin: 0;
   min-height: 100%;
   overflow: hidden;
-  border-left: 1px solid var(--rule);
 }
 
 .medallion-field .cartoon-svg {
@@ -1249,6 +1320,19 @@ button.ledger-row:hover {
 /* once the canvas has drawn, the static SVG under it steps aside */
 [data-loom="live"] > .cartoon-svg {
   visibility: hidden;
+}
+
+/* the pointer's trail over the whole page, under the content */
+.page-trail {
+  --loom-trail: var(--indigo-500);
+  --loom-trail-accent: var(--madder-700);
+  --loom-cursor: var(--madder-700);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
 }
 /* request travelling the knot track on the indigo panel */
 .knot-demo {
@@ -1501,6 +1585,10 @@ button.ledger-row:hover {
 
 .rail-link svg {
   flex: none;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.rail-link:active svg {
+  transform: translateY(1px);
 }
 
 button.rail-link {
@@ -1709,6 +1797,11 @@ button.rail-link {
     transition-duration: 1ms !important;
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
+  }
+  /* an infinite loop at 1ms would flicker: hold skeletons still */
+  .skeleton {
+    animation: none !important;
+    background: var(--paper-sunk);
   }
 }
 

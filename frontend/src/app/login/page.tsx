@@ -62,7 +62,7 @@ export default function LoginPage() {
   return (
     <div className="auth">
       <aside className="auth-art">
-        <Loom tone="night" cell={14} anchor=".auth-art-motif" anchorSeed="kabinet" idleTurn />
+        <Loom tone="night" cell={16} anchor=".auth-art-motif" anchorSeed="kabinet" idleTurn />
         <Brand />
         <div className="auth-art-body stack" style={{ "--gap": "24px" } as React.CSSProperties}>
           <div className="auth-art-motif" aria-hidden="true" />

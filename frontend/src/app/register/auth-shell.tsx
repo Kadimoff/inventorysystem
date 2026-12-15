@@ -23,7 +23,7 @@ export function AuthShell({
   return (
     <div className="auth pub-auth">
       <aside className="auth-art" aria-label="Innovation Hub">
-        <Loom tone="night" cell={14} anchor=".auth-art-motif" anchorSeed={seed} idleTurn />
+        <Loom tone="night" cell={16} anchor=".auth-art-motif" anchorSeed={seed} idleTurn />
         <Brand />
         <div className="auth-art-body pub-auth-body">
           <div className="auth-art-motif pub-auth-goel" aria-hidden="true" />

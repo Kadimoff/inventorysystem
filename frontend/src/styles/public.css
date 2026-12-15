@@ -117,35 +117,22 @@
   color: var(--madder-700);
 }
 
-/* ---------- cover: an uploaded image, or the item's göl on squared paper ---------- */
+/* ---------- cover: an uploaded image, or the item's göl on the page's paper ---------- */
 
 .pub-cover {
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 1px solid var(--rule);
 }
 
-.motif-frame.pub-cover {
-  background-color: var(--paper-raised);
-  background-image:
-    linear-gradient(var(--grid-line-strong) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px),
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size:
-    calc(var(--knot) * 8) calc(var(--knot) * 8),
-    calc(var(--knot) * 8) calc(var(--knot) * 8),
-    var(--knot) var(--knot),
-    var(--knot) var(--knot);
-  background-position: -1px -1px;
-}
-
-.motif-frame.pub-cover .motif {
-  width: min(62%, 300px);
+/* the göl has no frame: it is woven straight onto the page's ruled paper
+   (Loom, registered to --cell), so the cover is only a place on the sheet */
+.pub-cover[data-kind="motif"] {
+  min-height: calc(var(--cell) * 15);
 }
 
 .pub-cover[data-kind="image"] {
+  border: 1px solid var(--rule);
   background: var(--paper-sunk);
 }
 
@@ -539,9 +526,6 @@
   aspect-ratio: 1;
 }
 
-.pub-program-head .motif-frame.pub-cover .motif {
-  width: min(78%, 400px);
-}
 
 .pub-apply {
   display: grid;
@@ -938,13 +922,11 @@
   .pub-program-head .pub-cover {
     aspect-ratio: 16 / 9;
   }
-  .motif-frame.pub-cover {
-    padding: var(--s-3);
-  }
-  .motif-frame.pub-cover .motif,
-  .pub-program-head .motif-frame.pub-cover .motif {
-    width: auto;
-    height: 100%;
+  /* a göl needs whole cells: give it a fixed band of the grid, not a ratio */
+  .pub-cover[data-kind="motif"],
+  .pub-program-head .pub-cover[data-kind="motif"] {
+    aspect-ratio: auto;
+    height: calc(var(--cell) * 15);
   }
   .pub-detail-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -954,18 +936,10 @@
     position: static;
     order: -1;
   }
-  .pub-aside[data-cover="motif"] {
-    grid-template-columns: 112px minmax(0, 1fr);
-    align-items: start;
-    gap: var(--s-4);
-  }
+  /* on a phone the facts lead; the göl (which only spins under a mouse)
+     would push the article a screen down */
   .pub-aside[data-cover="motif"] .pub-cover {
-    aspect-ratio: 1;
-    padding: var(--s-2);
-  }
-  .pub-aside[data-cover="motif"] .pub-cover .motif {
-    width: 100%;
-    height: auto;
+    display: none;
   }
   .pub-aside[data-cover="motif"] .facts {
     padding-top: 0;

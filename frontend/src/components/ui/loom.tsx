@@ -60,8 +60,60 @@ const SETTLE_FRICTION = 0.009; // per ms, while settling on a quarter turn
 const SETTLE_STIFFNESS = 0.00003; // per ms², spring to the nearest quarter turn
 const SETTLE_BELOW = 0.0015; // rad/ms: slower than this, the spring takes over
 const MAX_SPIN = 0.02; // rad/ms
-const TRAIL_LIFE = 720; // ms for a lit cell to fade
-const WEAVE_MS = 420;
+const TRAIL_LIFE = 380; // ms for a lit cell to fade
+const WEAVE_MS = 260;
+const WEAVE_RING_MS = 24; // per ring, centre outwards
+const WEAVE_GOEL_MS = 90; // per göl
+
+/** The page's cell size in px (the `--cell` token the paper is ruled with). */
+function cssCell() {
+  const value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cell"));
+  return Number.isFinite(value) && value > 4 ? value : 16;
+}
+
+/**
+ * Lay göls out inside a `cols` × `rows` slot, one per seed (max four), sized to
+ * the slot. Positions are whole cells, so every knot fills one cell.
+ */
+export function arrangeGoels(seeds: string[], cols: number, rows: number): LoomGoel[] {
+  const m = Math.min(cols, rows);
+  const kFor = (frac: number, lo: number, hi: number) =>
+    Math.max(lo, Math.min(hi, Math.floor((m * frac - 1) / 2) - 2));
+  const cx = Math.floor(cols / 2);
+  const cy = Math.floor(rows / 2);
+  const at = (seed: string, k: number, x: number, y: number, hollow?: boolean): LoomGoel => {
+    const half = k + 2;
+    const n = 2 * half + 1;
+    return {
+      seed,
+      k,
+      x: Math.max(0, Math.min(cols - n, Math.round(x) - half)),
+      y: Math.max(0, Math.min(rows - n, Math.round(y) - half)),
+      hollow,
+    };
+  };
+  const items = seeds.slice(0, 4);
+  if (!items.length) return [at("innovation-hub", kFor(0.55, 4, 9), cx, cy, true)];
+  if (items.length === 1) return [at(items[0], kFor(0.72, 4, 12), cx, cy)];
+  const k = kFor(0.44, 3, 9);
+  const off = k + 3; // half a göl plus a cell of air
+  if (items.length === 2) {
+    return [at(items[0], k, cx - off, cy - off), at(items[1], k, cx + off, cy + off)];
+  }
+  if (items.length === 3) {
+    return [
+      at(items[0], k, cx, cy - off),
+      at(items[1], k, cx - off, cy + off),
+      at(items[2], k, cx + off, cy + off),
+    ];
+  }
+  return [
+    at(items[0], k, cx - off, cy - off),
+    at(items[1], k, cx + off, cy - off),
+    at(items[2], k, cx - off, cy + off),
+    at(items[3], k, cx + off, cy + off),
+  ];
+}
 
 function readPalette(el: Element): Palette {
   const css = getComputedStyle(el);
@@ -82,7 +134,12 @@ function readPalette(el: Element): Palette {
 function liveGoel(place: LoomGoel, index: number, previous?: LiveGoel): LiveGoel {
   const knots = goelKnots(place.seed, place.k)
     .filter((knot) => !place.hollow || knot.d === place.k || knot.d === 0)
-    .map((knot) => ({ x: knot.x, y: knot.y, ink: knot.ink, delay: index * 160 + knot.d * 60 }));
+    .map((knot) => ({
+      x: knot.x,
+      y: knot.y,
+      ink: knot.ink,
+      delay: index * WEAVE_GOEL_MS + knot.d * WEAVE_RING_MS,
+    }));
   return {
     ...place,
     half: place.k + 2,
@@ -120,27 +177,41 @@ function cellsBetween(a: [number, number], b: [number, number]) {
 
 export function Loom({
   goels = [],
+  seeds,
   span,
-  cell = 14,
+  cell = 16,
   anchor,
   anchorSeed = "innovation-hub",
   tone = "paper",
+  grid = true,
+  trail: ownTrail = true,
   weave = true,
   idleTurn = false,
   className,
 }: {
   goels?: LoomGoel[];
+  /**
+   * Göls laid out by `arrangeGoels` inside the host, registered to the page's
+   * own ruled paper (`--cell`, document origin). Pass `null` to draw nothing
+   * yet (data still loading).
+   */
+  seeds?: string[] | null;
   span?: number;
   cell?: number;
   anchor?: string;
   anchorSeed?: string;
   tone?: Tone;
+  /** rule the paper on the canvas (off when the page itself is ruled) */
+  grid?: boolean;
+  /** draw the pointer trail here (off when PageTrail draws it) */
+  trail?: boolean;
   weave?: boolean;
   idleTurn?: boolean;
   className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const goelsKey = JSON.stringify(goels);
+  const seedsKey = seeds === undefined ? "" : JSON.stringify(seeds);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -179,6 +250,23 @@ export function Loom({
       palette = readPalette(canvas);
       const previous = new Map(live.map((g) => [g.seed, g]));
 
+      if (seedsKey) {
+        // registered to the page's ruled paper: grid lines sit at multiples
+        // of --cell from the document origin
+        const list: string[] | null = JSON.parse(seedsKey);
+        c = cssCell();
+        const docLeft = rect.left + window.scrollX;
+        const docTop = rect.top + window.scrollY;
+        ox = -(((docLeft % c) + c) % c);
+        oy = -(((docTop % c) + c) % c);
+        const cols = Math.floor((W - ox) / c);
+        const rows = Math.floor((H - oy) / c);
+        live = list
+          ? arrangeGoels(list, cols, rows).map((p, i) => liveGoel(p, i, previous.get(p.seed)))
+          : [];
+        return;
+      }
+
       if (span) {
         c = Math.max(W, H) / span;
         ox = (W - span * c) / 2;
@@ -210,13 +298,14 @@ export function Loom({
 
     const draw = (now: number) => {
       ctx.clearRect(0, 0, W, H);
-      if (palette.paper && palette.paper !== "transparent" && palette.paper !== "rgba(0, 0, 0, 0)") {
+      // on the page's own ruled paper the canvas stays transparent
+      if (grid && palette.paper && palette.paper !== "transparent" && palette.paper !== "rgba(0, 0, 0, 0)") {
         ctx.fillStyle = palette.paper;
         ctx.fillRect(0, 0, W, H);
       }
 
       // squared paper: minor line every cell, major every ten
-      for (const major of [false, true]) {
+      for (const major of grid ? [false, true] : []) {
         ctx.beginPath();
         const i0 = Math.ceil(-ox / c);
         for (let i = i0; ox + i * c <= W; i++) {
@@ -240,7 +329,7 @@ export function Loom({
       // the cursor's trail, one knot per cell
       const inset = 0.08 * c;
       const size = 0.84 * c;
-      for (const [key, value] of trail) {
+      for (const [key, value] of ownTrail ? trail : []) {
         const [col, row] = key.split(",").map(Number);
         ctx.globalAlpha = Math.max(0, value) * 0.55;
         ctx.fillStyle = (col * 7 + row * 3) % 11 === 0 ? palette.trailAccent : palette.trail;
@@ -278,7 +367,7 @@ export function Loom({
         }
       }
 
-      if (cursor) {
+      if (cursor && ownTrail) {
         ctx.strokeStyle = palette.cursor;
         ctx.lineWidth = 1.5;
         ctx.strokeRect(ox + cursor[0] * c + inset, oy + cursor[1] * c + inset, size, size);
@@ -330,8 +419,9 @@ export function Loom({
       lastFrame = now;
       const moving = step(dt);
       draw(now);
-      const weaving = weave && !reduce && now - born < live.length * 160 + 20 * 60 + WEAVE_MS;
-      if (visible && (moving || weaving || trail.size > 0 || cursor)) {
+      const weaving =
+        weave && !reduce && now - born < live.length * WEAVE_GOEL_MS + 16 * WEAVE_RING_MS + WEAVE_MS;
+      if (visible && (moving || weaving || trail.size > 0 || (cursor && ownTrail))) {
         raf = requestAnimationFrame(frame);
       } else {
         lastFrame = 0;
@@ -354,11 +444,13 @@ export function Loom({
       const y = event.clientY - rect.top;
       const now = performance.now();
       const here = toCell(x, y);
-      const path = cursor ? cellsBetween(cursor, here) : [here];
-      for (const [col, row] of path) trail.set(`${col},${row}`, 1);
-      if (trail.size > 480) {
-        const oldest = trail.keys().next().value;
-        if (oldest) trail.delete(oldest);
+      if (ownTrail) {
+        const path = cursor ? cellsBetween(cursor, here) : [here];
+        for (const [col, row] of path) trail.set(`${col},${row}`, 1);
+        if (trail.size > 480) {
+          const oldest = trail.keys().next().value;
+          if (oldest) trail.delete(oldest);
+        }
       }
       cursor = here;
 
@@ -400,10 +492,30 @@ export function Loom({
       wake();
     });
     resize.observe(host);
+    // registered göls must follow the host when content above it moves
+    if (seedsKey) resize.observe(document.body);
+    // ...and when the host itself is sticky, its offset to the page grid
+    // changes as the page scrolls
+    let scrollQueued = 0;
+    const onScroll = () => {
+      if (scrollQueued) return;
+      scrollQueued = requestAnimationFrame(() => {
+        scrollQueued = 0;
+        const rect = host.getBoundingClientRect();
+        const nx = -((((rect.left + window.scrollX) % c) + c) % c);
+        const ny = -((((rect.top + window.scrollY) % c) + c) % c);
+        if (Math.abs(nx - ox) < 0.5 && Math.abs(ny - oy) < 0.5) return;
+        layout();
+        draw(performance.now());
+      });
+    };
+    if (seedsKey) window.addEventListener("scroll", onScroll, { passive: true });
 
     if (reduce) {
       return () => {
         resize.disconnect();
+        window.removeEventListener("scroll", onScroll);
+        cancelAnimationFrame(scrollQueued);
         delete host.dataset.loom;
       };
     }
@@ -419,14 +531,16 @@ export function Loom({
 
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(scrollQueued);
       window.clearTimeout(idleTimer);
+      window.removeEventListener("scroll", onScroll);
       resize.disconnect();
       seen.disconnect();
       host.removeEventListener("pointermove", onMove);
       host.removeEventListener("pointerleave", onLeave);
       delete host.dataset.loom;
     };
-  }, [goelsKey, span, cell, anchor, anchorSeed, weave, idleTurn]);
+  }, [goelsKey, seedsKey, span, cell, anchor, anchorSeed, grid, ownTrail, weave, idleTurn]);
 
   return (
     <canvas
@@ -436,6 +550,132 @@ export function Loom({
       aria-hidden="true"
     />
   );
+}
+
+/**
+ * The pointer's trail over the whole page. The page itself is ruled with
+ * squared paper (html background, `--cell`); this fixed canvas sits under the
+ * content and lights the cells the pointer crosses, knot by knot, in document
+ * coordinates so the trail stays on the paper while the page scrolls.
+ * Fine pointers only; nothing at all under reduced motion.
+ */
+export function PageTrail() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+
+    let palette = readPalette(canvas);
+    let c = cssCell();
+    let W = 0;
+    let H = 0;
+    const trail = new Map<string, number>();
+    let cursor: [number, number] | null = null;
+    let client: { x: number; y: number } | null = null;
+    let raf = 0;
+    let lastFrame = 0;
+
+    const size = () => {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      palette = readPalette(canvas);
+      c = cssCell();
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, W, H);
+      const sx = window.scrollX;
+      const sy = window.scrollY;
+      const inset = 0.08 * c;
+      const side = 0.84 * c;
+      for (const [key, value] of trail) {
+        const [col, row] = key.split(",").map(Number);
+        const x = col * c - sx;
+        const y = row * c - sy;
+        if (x < -c || y < -c || x > W || y > H) continue;
+        ctx.globalAlpha = value * 0.5;
+        ctx.fillStyle = (col * 7 + row * 3) % 11 === 0 ? palette.trailAccent : palette.trail;
+        ctx.fillRect(x + inset, y + inset, side, side);
+      }
+      ctx.globalAlpha = 1;
+      if (cursor) {
+        ctx.strokeStyle = palette.cursor;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(cursor[0] * c - sx + inset, cursor[1] * c - sy + inset, side, side);
+      }
+    };
+
+    const frame = (now: number) => {
+      raf = 0;
+      const dt = Math.min(50, lastFrame ? now - lastFrame : 16);
+      lastFrame = now;
+      for (const [key, value] of trail) {
+        const next = value - dt / TRAIL_LIFE;
+        if (next <= 0) trail.delete(key);
+        else trail.set(key, next);
+      }
+      draw();
+      if (trail.size > 0) raf = requestAnimationFrame(frame);
+      else lastFrame = 0;
+    };
+    const wake = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    const cellAt = (x: number, y: number): [number, number] => [
+      Math.floor((x + window.scrollX) / c),
+      Math.floor((y + window.scrollY) / c),
+    ];
+
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+      client = { x: event.clientX, y: event.clientY };
+      const here = cellAt(event.clientX, event.clientY);
+      if (cursor && here[0] === cursor[0] && here[1] === cursor[1]) return;
+      const path = cursor ? cellsBetween(cursor, here) : [here];
+      for (const [col, row] of path) trail.set(`${col},${row}`, 1);
+      if (trail.size > 360) {
+        const oldest = trail.keys().next().value;
+        if (oldest) trail.delete(oldest);
+      }
+      cursor = here;
+      wake();
+    };
+    const onScroll = () => {
+      if (client) cursor = cellAt(client.x, client.y);
+      if (trail.size || cursor) {
+        draw();
+        wake();
+      }
+    };
+    const onLeave = (event: MouseEvent) => {
+      if (event.relatedTarget) return;
+      cursor = null;
+      client = null;
+      draw();
+    };
+
+    size();
+    window.addEventListener("resize", size);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("mouseout", onLeave);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", size);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("mouseout", onLeave);
+    };
+  }, []);
+  return <canvas ref={canvasRef} className="page-trail" aria-hidden="true" />;
 }
 
 const DEMO_FLOW = ["draft", "submitted", "in_review", "approved"];

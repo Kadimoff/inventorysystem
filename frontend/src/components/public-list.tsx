@@ -10,7 +10,8 @@ import type { Paginated, PublicItem } from "@/lib/types";
 import { PublicFooter, PublicHeader } from "./public-header";
 import { Empty, LoadingRows, PageError, Status } from "./status";
 import { RemoteImage } from "./remote-image";
-import { Band, Goel } from "./ui/motif";
+import { Band } from "./ui/motif";
+import { Loom } from "./ui/loom";
 
 export type PublicKind = "news" | "events" | "announcements";
 
@@ -114,15 +115,11 @@ export function fitTitle(title: string): React.CSSProperties {
 export function Cover({
   src,
   seed,
-  k = 7,
-  animate = false,
   priority = false,
   sizes,
 }: {
   src?: string;
   seed: string;
-  k?: number;
-  animate?: boolean;
   priority?: boolean;
   sizes?: string;
 }) {
@@ -133,9 +130,11 @@ export function Cover({
       </div>
     );
   }
+  // no picture: the item's göl, woven on the page's own ruled paper; a sweep
+  // of the pointer spins it and it settles back into its cells
   return (
-    <div className="motif-frame pub-cover" data-kind="motif">
-      <Goel seed={seed} k={k} animate={animate} />
+    <div className="pub-cover" data-kind="motif">
+      <Loom grid={false} trail={false} seeds={[seed]} />
     </div>
   );
 }
@@ -297,7 +296,7 @@ function LeadItem({ kind, item }: { kind: PublicKind; item: PublicItem }) {
         </span>
       </div>
       {item.cover_url ? (
-        <Cover src={item.cover_url} seed={item.slug} k={8} priority />
+        <Cover src={item.cover_url} seed={item.slug} priority />
       ) : null}
     </article>
   );

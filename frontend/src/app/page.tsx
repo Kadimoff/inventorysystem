@@ -8,7 +8,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/components/providers";
 import { PublicFooter, PublicHeader } from "@/components/public-header";
-import { Band, CartoonField, Goel, placeGoels } from "@/components/ui/motif";
+import { Band, Goel } from "@/components/ui/motif";
 import { Loom } from "@/components/ui/loom";
 import { KnotTrack } from "@/components/ui/knot-track";
 import { Empty, LoadingRows, PageError } from "@/components/status";
@@ -245,21 +245,18 @@ export default function Home() {
             </p>
             <StartApplication categories={cats} />
           </div>
-          <figure className="medallion-field">
-            <CartoonField
-              seeds={programs.map((program) => program.slug)}
-              title={
-                programs.length
-                  ? `Açıq proqramlar: ${programs.map((program) => program.name).join(", ")}`
-                  : "Hazırda açıq proqram yoxdur"
-              }
-            />
+          <figure
+            className="medallion-field"
+            aria-label={
+              programs.length
+                ? `Açıq proqramlar: ${programs.map((program) => program.name).join(", ")}`
+                : "Hazırda açıq proqram yoxdur"
+            }
+          >
             <Loom
-              span={56}
-              goels={placeGoels(
-                programs.map((program) => program.slug),
-                56,
-              )}
+              grid={false}
+              trail={false}
+              seeds={boot.isLoading ? null : programs.map((program) => program.slug)}
             />
             <figcaption className="medallion-legend">
               {boot.isLoading ? (

@@ -64,7 +64,7 @@ function LeadProgram({ program }: { program: PublicProgram }) {
           </Link>
         </div>
       </div>
-      <Cover src={program.cover_url} seed={program.slug} k={8} animate priority />
+      <Cover src={program.cover_url} seed={program.slug} priority />
     </article>
   );
 }

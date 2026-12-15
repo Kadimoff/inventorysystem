@@ -115,6 +115,7 @@ rounded:
 spacing:
   s-1: "4px"
   knot: "8px"
+  cell: "16px"
   s-2: "8px"
   s-3: "12px"
   s-4: "16px"
@@ -265,11 +266,17 @@ components:
 
 Before a carpet is woven, its designer draws it on squared paper, one cell per knot. Innovation Hub is that sheet. The ground is warm ivory paper; two inks print everything on it, deep indigo for text, rules and structure, madder red for actions and live state. Saffron is held back for one signal: it is your turn. Every program, team and request has its own göl (a carpet medallion) generated knot by knot from its slug, and every request moves knot by knot along a warp thread towards its answer. Records sit in ruled ledgers with tabular keys, not in grids of equal cards.
 
-One world serves three modes. The home page persuades: a large Unbounded headline sits on open ivory, and the cartoon field, squared paper with one göl per open program, runs out to the right edge of the viewport. News, events, announcements and program detail are for reading, set as an editorial lead followed by ledgers. Auth and the student portal are for operating, and there the world is restrained. It shows in rules, square knots, tabular columns and the stepped haşiyə band, and the squared paper appears only on the auth art panel. Indigo night panels (footer, the home process band, the auth art panel) invert the sheet without adding a hue.
+One world serves three modes. The home page persuades: a large Unbounded headline sits on open ivory, and the cartoon field, squared paper with one göl per open program, runs out to the right edge of the viewport. News, events, announcements and program detail are for reading, set as an editorial lead followed by ledgers. Auth and the student portal are for operating, and there the world is restrained. It shows in rules, square knots, tabular columns and the stepped haşiyə band, and the paper quietens (page rules at half strength) so work reads first. The whole page is ruled squared paper, one cell per knot, from the document origin. Every göl and every knot of the pointer's trail lands in a cell of that one grid, so the cartoon is not a picture on the page: it is the page. Indigo night panels (footer, the home process band, the auth art panel) invert the sheet without adding a hue.
 
 The direction contract rejects the category default: no gradient hero, no rocket icon, no centred headline over a row of equal cards. It also rejects pills, soft blobs, stray greys and any hue beyond the two inks and saffron.
 
-**Motion.** The system has one ease, `cubic-bezier(0.16, 1, 0.3, 1)`, and one state duration, 220ms. Presses move 1px down over 120ms. Knots appear by being tied: medallion knots fade in over 520ms with a delay of `index × 160ms + ring × 60ms`, from the centre outwards and one göl after another. The large knot track weaves its fill in from the left over 520ms, staggered `i × 150ms + 120ms`. Toasts rise 8px over 360ms. Under `prefers-reduced-motion: reduce`, every animation and transition collapses to 1ms and the knots draw static.
+**Motion.** The system has one ease, `cubic-bezier(0.16, 1, 0.3, 1)`, and one state duration, 220ms. Presses move 1px down over 120ms. Knots appear by being tied: medallion knots fade in over 520ms with a delay of `index × 160ms + ring × 60ms`, from the centre outwards and one göl after another. The large knot track weaves its fill in from the left over 520ms, staggered `i × 150ms + 120ms`. Toasts rise 8px over 360ms. The loom adds the visitor's hand to the cartoon:
+- **Trail.** The pointer lights the cells it crosses, knot by knot along a Bresenham line, and each lit knot fades over 380ms. On the page this is drawn by `PageTrail` under the content; on night panels the panel's own loom draws it.
+- **Spin.** Sweeping the pointer around a göl spins it like a wheel. Velocity comes from the swept angle, with friction of 1/650 per ms. Below 0.0015 rad/ms a damped spring settles it on the nearest quarter turn. The göl is four-fold symmetric, so at rest every knot is back in its own cell. While travelling, knots stay axis-aligned squares, the way a pixel would.
+- **Idle.** On auth panels an idle göl takes a quarter turn by itself every 6.5s.
+- **Weave.** Göls weave in from the centre in 260ms knots, delayed `göl × 90ms + ring × 24ms`.
+
+Under `prefers-reduced-motion: reduce`, every animation and transition collapses to 1ms, the knots draw static, and there is no trail and no spin.
 
 **Key Characteristics:**
 - Two inks (indigo, madder) on ivory paper; saffron only for "your turn".
@@ -301,7 +308,8 @@ The palette is two inks and a ground: indigo and madder printed on warm ivory, w
 - **Sunk Paper** (#ebe5d7, `paper-sunk`): göl mark wells, disabled fields, skeletons, the scrollbar track.
 - **Soft Ink** (#464d72, `text-soft`) and **Faint Ink** (#5f6688, `text-faint`): secondary and tertiary text. Both are indigo-derived greys, not neutral greys.
 - **Rule** (rgba(29, 40, 88, 0.2)) and **Strong Rule** (rgba(29, 40, 88, 0.42)): 1px dividers, and the 1.5px borders of controls.
-- **Grid Line** (rgba(35, 48, 107, 0.075)) and **Strong Grid Line** (rgba(35, 48, 107, 0.16)): the squared paper. Fine lines sit every knot (8px) and strong lines every 8 knots (64px).
+- **Page Rule** (rgba(35, 48, 107, 0.05), `page-rule`) and **Major Page Rule** (rgba(35, 48, 107, 0.1), `page-rule-major`): the ruling of the whole page. The `html` background draws a line every `--cell` (16px) and a major line every 10 cells, from the document origin. In the portal both rules drop to 0.035 and 0.07.
+- **Grid Line** (rgba(35, 48, 107, 0.075)) and **Strong Grid Line** (rgba(35, 48, 107, 0.16)): older squared-paper fills inside components (8px knots, strong line every 8 knots).
 
 ### Named Rules
 **The Two Inks Rule.** Rules, icons, borders and type print only in indigo or madder on ivory. Tints come from `color-mix()` of existing tokens or from the indigo and madder scales; nothing introduces a new hue and nothing uses a neutral grey.
@@ -348,7 +356,7 @@ Onest is loaded as static 400/500/600/700 instances. The declared weights 550 (n
 
 The page column is `.wrap`: `min(100% - 48px, 1200px)`, centred. Sections are padded 96px top and bottom (64px at ≤620px), and tight sections 48px. Section heads put the title and its one line on the left and a `link-arrow` on the right, 32px above the content. Spacing steps on the 8px knot: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128px.
 
-- **Home hero:** a four-track, full-bleed grid: `minmax(24px, 1fr) | 7/12 of wrap | 5/12 of wrap | minmax(24px, 1fr)`. The copy sits in the 7/12 track (padding 64px 48px 48px 0). The cartoon field spans the 5/12 track and the right gutter, so the paper runs to the viewport edge, with a 1px rule on its left. A haşiyə band closes the hero. At ≤1024px the hero stacks to copy, then the field at full width (square, max 560px, rule on top).
+- **Home hero:** a four-track, full-bleed grid: `minmax(24px, 1fr) | 7/12 of wrap | 5/12 of wrap | minmax(24px, 1fr)`. The copy sits in the 7/12 track (padding 64px 48px 48px 0). The cartoon field spans the 5/12 track and the right gutter, with no box and no edge. Its göls sit straight on the page's ruled paper, registered to the document grid. A haşiyə band closes the hero. At ≤1024px the hero stacks to copy, then the field at full width (square, max 560px, rule on top).
 - **Read pages:** a page head (display title, lead, optional 22rem aside), a band, then an editorial lead (7fr copy / 5fr image) and ledgers. Detail pages use a main column with a fact aside.
 - **Auth:** split 5fr indigo art panel and 6fr form panel. The form is at most 440px (540px for the wide register form). At ≤1024px the art panel collapses to a brand strip above the form.
 - **Portal:** a 264px sticky rail plus the main column (`padding: 32px clamp(16px, 4vw, 48px) 96px`, page max 1120px). Pages use `p-split` 7fr/4fr, which stacks at ≤1100px. At ≤860px the rail becomes the fixed bottom tab bar (`--tabbar-h` 62px plus the safe-area inset) with five items, and a mobile top row holds the brand and avatar.
@@ -374,7 +382,7 @@ Every edge is quantised to the knot. Controls, sheets, tags, notices and inputs 
 
 **The Knot Rule.** Corners are 2px or 0, never more. No pill, no circle, no soft blob, no `border-radius: 999px`.
 
-**The Registration Rule.** Knots are square and register one per cell on the paper grid. `CartoonField` draws its paper (a 56 × 56 cell viewBox, a minor line every cell, a major line every 10) and its göls in one SVG coordinate system, places each göl at whole-knot offsets, and crops with `xMidYMid slice` rather than stretching. A knot is a 0.84-cell square (inset 0.08) in the field, and a 0.88-cell square (inset 0.06) in a standalone `Goel`. Squared paper drawn in CSS uses `--knot` 8px cells with a strong line every 8 knots.
+**The Registration Rule.** Knots are square and register one per cell on the paper grid. The page itself is ruled with `--cell` (16px) from the document origin. `Loom` with `seeds` lays its göls out with `arrangeGoels` in whole cells of that grid. It measures its host's document offset, re-measures when the body resizes, and keeps the canvas transparent so the page's own ruling shows through. A göl may leave its cells only while it spins, and it always comes to rest on a quarter turn. `CartoonField` draws its paper (a 56 × 56 cell viewBox, a minor line every cell, a major line every 10) and its göls in one SVG coordinate system, places each göl at whole-knot offsets, and crops with `xMidYMid slice` rather than stretching. A knot is a 0.84-cell square (inset 0.08) in the field, and a 0.88-cell square (inset 0.06) in a standalone `Goel`. Squared paper drawn in CSS uses `--knot` 8px cells with a strong line every 8 knots.
 
 ## Components
 
@@ -433,6 +441,14 @@ A request's progress is a row of square knots on a warp thread (`src/components/
 
 ### Göl, Cartoon Field and Brand Mark (signature)
 - **Göl** (`Goel`, `src/lib/motif.ts`): a four-fold symmetric diamond medallion of radius `k` knots, generated deterministically from a seed (FNV hash plus mulberry PRNG). It has an indigo outer ring and a madder centre, with random inner rings, an optional cross, hooks and corner knots. Only the two inks are used. A hollow göl (outline knots only) stands for "nothing open yet". Göls are identity marks for programs and teams: a 72px or 56px mark in a Sunk Paper well, or the medallion on a team page.
+- **Loom** (`Loom`, `src/components/ui/loom.tsx`): the cartoon made live on a canvas. It has three geometries:
+  - `seeds`: göls registered to the page's ruled paper, used on the home hero.
+  - `cell` + `anchor`: one göl centred on an element, drawing its own night paper, used on the auth art panel.
+  - `span`: the 56-cell slice that matches `CartoonField`.
+
+  It handles the trail, spin and idle turn described under Motion. It stops its animation loop whenever nothing moves, and pauses off-screen.
+- **Page Trail** (`PageTrail`, mounted once in the root layout): a fixed canvas under the content. It lights the page cells the mouse or pen crosses, kept in document coordinates so the trail stays on the paper while the page scrolls. It does nothing for coarse pointers or under reduced motion.
+- **Knot Track Demo** (`KnotTrackDemo`): a request looping Qaralama → Göndərildi → Baxılır → Təsdiqləndi every 1.5s on the night panel. It sits next to the göl so a first-time visitor reads what "a knot" means. It is decorative (`aria-hidden`), and the copy beside it says the same in words.
 - **Cartoon Field** (`CartoonField`): squared paper and up to four göls on one 56-cell grid (one göl at k=10, two to four at k=5–6, none means a single hollow göl at k=8). It has **paper** tone on the home hero and **night** tone (transparent paper, faint Mist grid, Mist Indigo and Bright Madder knots) on the auth art panel. Knots fill once on load. The field is decorative when untitled and an `img` with the program names when titled.
 - **Brand Mark:** a fixed 7 × 7 göl (indigo ring and cross, madder centre). It is currentColor indigo on paper and Raised Paper on night panels.
 
@@ -462,6 +478,8 @@ A request's history is a warp thread: a 1.5px Strong Rule vertical line with a 1
 - **Don't** use a gradient hero, a rocket icon, or a centred headline over a row of equal cards.
 - **Don't** use pills, circles, soft blobs or any radius above 2px.
 - **Don't** draw status as a progress bar or a percentage.
+- **Don't** box a göl as a static picture in a framed square of grid. A motif must either explain itself (a knot track beside it, a legend) or answer the hand (the loom). Owners read an unexplained still medallion as noise.
+- **Don't** let a canvas paint its own paper over the page's ruling. A second grid that is out of step with the page breaks the registration.
 - **Don't** use saffron for decoration, branding, availability or general highlights.
 - **Don't** introduce a third ink, a neutral grey or a new hue. Night tone never uses pink.
 - **Don't** put eyebrow or kicker labels above headings, or uppercase tracked labels anywhere.

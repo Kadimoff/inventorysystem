@@ -254,7 +254,7 @@ export function PublicDetail({
                   aria-label="Qısa məlumat"
                 >
                   {hasCover ? null : (
-                    <Cover seed={item.slug} k={7} animate />
+                    <Cover seed={item.slug} />
                   )}
                   <Facts kind={kind} item={item} />
                 </aside>
