@@ -37,7 +37,14 @@ from .models import (
     IncubationProgram,
     ProgramEnrollment,
     ProgramApplication,
+    Survey,
+    SurveyQuestion,
+    SurveyResponse,
+    SurveyAnswer,
+    RegistrationOtpChallenge,
+    InventoryNumberSequence,
     PasswordResetChallenge,
+    StudentApplicationSequence,
     StudentApplication,
     StudentApplicationEvent,
 )
@@ -138,12 +145,24 @@ class StudentSkillInline(admin.TabularInline):
 class TeamMembershipInline(admin.TabularInline):
     model = TeamMembership
     extra = 0
+    raw_id_fields = ('student',)
 
 
 @admin.register(Team)
 class TeamAdmin(admin.ModelAdmin):
     list_display = ('name', 'startup_names', 'category', 'score_percent', 'is_active', 'color_hex', 'created_at')
     search_fields = ('name',)
+    inlines = [TeamMembershipInline]
+
+
+@admin.register(TeamMembership)
+class TeamMembershipAdmin(admin.ModelAdmin):
+    list_display = ('student', 'team', 'role', 'is_primary', 'is_active', 'joined_at', 'left_at')
+    list_filter = ('role', 'is_primary', 'is_active')
+    search_fields = ('student__full_name', 'team__name', 'role__name')
+    list_select_related = ('student', 'team', 'role')
+    raw_id_fields = ('student', 'team')
+    ordering = ('-is_primary', 'student__full_name')
 
 
 @admin.register(TeamCategory)
@@ -172,11 +191,24 @@ class SkillAdmin(admin.ModelAdmin):
     search_fields = ('name',)
 
 
+class IdeaStageHistoryInline(admin.TabularInline):
+    model = IdeaStageHistory
+    extra = 0
+    can_delete = False
+    fields = ('changed_at', 'from_status', 'to_status', 'changed_by')
+    readonly_fields = ('changed_at', 'from_status', 'to_status', 'changed_by')
+    ordering = ('-changed_at',)
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Idea)
 class IdeaAdmin(admin.ModelAdmin):
     list_display = ('title', 'team', 'status', 'tags', 'created_at')
     list_filter = ('status', 'team')
     search_fields = ('title', 'tags')
+    inlines = [IdeaStageHistoryInline]
 
 
 @admin.register(DeviceAssignment)
@@ -276,6 +308,7 @@ class LoginOtpChallengeAdmin(admin.ModelAdmin):
 class ProductRequestItemInline(admin.TabularInline):
     model = ProductRequestItem
     extra = 0
+    raw_id_fields = ('product',)
 
 
 @admin.register(ProductRequest)
@@ -364,3 +397,165 @@ class StudentApplicationAdmin(admin.ModelAdmin):
             application_service.record_admin_status_change(
                 obj, previous_status=previous_status, actor=request.user, request=request,
             )
+
+
+@admin.register(StudentApplicationEvent)
+class StudentApplicationEventAdmin(admin.ModelAdmin):
+    list_display = ('application', 'status_from', 'status_to', 'actor', 'created_at')
+    list_filter = ('status_to',)
+    search_fields = ('application__reference', 'application__title', 'note', 'actor__username')
+    list_select_related = ('application', 'actor')
+    readonly_fields = ('application', 'status_from', 'status_to', 'note', 'actor', 'visible_to_student', 'created_at')
+    date_hierarchy = 'created_at'
+    ordering = ('-created_at', '-id')
+
+    def has_add_permission(self, request):
+        return False
+
+
+class ProgramApplicationInline(admin.TabularInline):
+    model = ProgramApplication
+    extra = 0
+    show_change_link = True
+    fields = ('student', 'team', 'status', 'submitted_at', 'reviewed_at')
+    readonly_fields = ('student', 'team', 'status', 'submitted_at', 'reviewed_at')
+
+
+class ProgramEnrollmentInline(admin.TabularInline):
+    model = ProgramEnrollment
+    extra = 0
+    raw_id_fields = ('team',)
+    readonly_fields = ('enrolled_at',)
+
+
+@admin.register(IncubationProgram)
+class IncubationProgramAdmin(admin.ModelAdmin):
+    list_display = ('name', 'status', 'application_deadline', 'start_date', 'end_date')
+    list_filter = ('status',)
+    search_fields = ('name', 'slug')
+    prepopulated_fields = {'slug': ('name',)}
+    date_hierarchy = 'application_deadline'
+    raw_id_fields = ('created_by',)
+    readonly_fields = ('created_at', 'updated_at')
+    ordering = ('-created_at',)
+    inlines = [ProgramApplicationInline, ProgramEnrollmentInline]
+
+
+@admin.register(ProgramApplication)
+class ProgramApplicationAdmin(admin.ModelAdmin):
+    list_display = ('program', 'student', 'team', 'status', 'submitted_at', 'reviewed_at')
+    list_filter = ('status', 'program')
+    search_fields = ('student__full_name', 'student__email', 'student__student_card_number', 'program__name')
+    list_select_related = ('program', 'student', 'team')
+    raw_id_fields = ('program', 'student', 'team', 'reviewed_by')
+    date_hierarchy = 'submitted_at'
+    readonly_fields = ('applied_at', 'submitted_at', 'draft_updated_at', 'reviewed_at')
+    ordering = ('-applied_at',)
+
+
+@admin.register(ProgramEnrollment)
+class ProgramEnrollmentAdmin(admin.ModelAdmin):
+    list_display = ('program', 'team', 'status', 'enrolled_at')
+    list_filter = ('status', 'program')
+    search_fields = ('team__name', 'program__name', 'team__students__full_name', 'team__memberships__student__full_name')
+    list_select_related = ('program', 'team')
+    raw_id_fields = ('program', 'team')
+    readonly_fields = ('enrolled_at',)
+    ordering = ('-enrolled_at',)
+
+
+class SurveyQuestionInline(admin.TabularInline):
+    model = SurveyQuestion
+    extra = 0
+    ordering = ('order', 'id')
+
+
+@admin.register(Survey)
+class SurveyAdmin(admin.ModelAdmin):
+    list_display = ('title', 'program', 'status', 'deadline', 'created_at')
+    list_filter = ('status',)
+    search_fields = ('title', 'description', 'program__name')
+    list_select_related = ('program',)
+    raw_id_fields = ('program', 'created_by')
+    readonly_fields = ('created_at',)
+    ordering = ('-created_at',)
+    inlines = [SurveyQuestionInline]
+
+
+class SurveyAnswerInline(admin.TabularInline):
+    model = SurveyAnswer
+    extra = 0
+    can_delete = False
+    readonly_fields = ('question', 'answer_text', 'answer_json')
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(SurveyResponse)
+class SurveyResponseAdmin(admin.ModelAdmin):
+    list_display = ('survey', 'respondent', 'respondent_student', 'submitted_at')
+    list_filter = ('survey',)
+    search_fields = ('survey__title', 'respondent__username', 'respondent_student__full_name')
+    list_select_related = ('survey', 'respondent', 'respondent_student')
+    raw_id_fields = ('survey', 'respondent', 'respondent_student')
+    readonly_fields = ('survey', 'respondent', 'respondent_student', 'submitted_at')
+    date_hierarchy = 'submitted_at'
+    ordering = ('-submitted_at',)
+    inlines = [SurveyAnswerInline]
+
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(RegistrationOtpChallenge)
+class RegistrationOtpChallengeAdmin(admin.ModelAdmin):
+    list_display = ('email', 'student_card_number', 'attempts', 'is_used', 'expires_at', 'verified_at', 'created_at')
+    list_filter = ('is_used',)
+    search_fields = ('email', 'student_card_number', 'first_name', 'last_name')
+    exclude = ('otp_hash',)
+    readonly_fields = (
+        'first_name', 'last_name', 'father_name', 'email', 'student_card_number',
+        'phone', 'faculty', 'specialty', 'group_number', 'attempts', 'is_used',
+        'expires_at', 'verified_at', 'ip_address', 'created_at',
+    )
+    date_hierarchy = 'created_at'
+    ordering = ('-created_at',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(InventoryNumberSequence)
+class InventoryNumberSequenceAdmin(admin.ModelAdmin):
+    list_display = ('id', 'next_value')
+    readonly_fields = ('next_value',)
+    ordering = ('id',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(StudentApplicationSequence)
+class StudentApplicationSequenceAdmin(admin.ModelAdmin):
+    list_display = ('year', 'last_value')
+    readonly_fields = ('year', 'last_value')
+    ordering = ('-year',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
