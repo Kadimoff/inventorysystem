@@ -78,6 +78,9 @@ Cron: sessiya daxili, hər 20 dəqiqədən bir (`7,27,47 1-8 * * *`), 08:40-dan 
 | 18 | Admin-də qeydiyyat təsdiqi işləmir → service + inbox/tələbə səhifəsi düymələri + Django admin action-ları + bulk baqı | Backend agent 3 | ✅ `a5b4cbf` 181 test OK; RR #3 təsdiqləndi (root, 03:05). Gmail SMTP login-də kəsilir → .env.local app password yoxlanmalı (səhər hesabatı) |
 | 19 | Yaddaş: earlyoom `next dev`-i öldürür → Turbopack yaddaş limiti (env), agentlərin brauzer işləri ardıcıl; səhər üçün production server (`next build` + `next start`) | Claude | ✅ standalone build, 124MB RSS (dev ~1.2GB), supervisor `keep_frontend_prod.sh` |
 | 20 | QA tapıntıları: X-Forwarded-For saxtalaşdırılaraq rate limit-dən qaçmaq (TRUSTED_PROXY_COUNT) + runserver-də PostgreSQL bağlantı sızması (CONN_MAX_AGE=0 debug-da) | Claude | ✅ `b649ce6` 187 test OK + settings commit |
+| 21 | TTO dashboard KPI kartları müvafiq inbox tabına keçid | Claude | ✅ `8df05a7` |
+| 22 | Təzə gözlə dizayn tənqidi (home/login/register/portal/proqram, 1440+390) → tapıntıları düzəlt | Critique agent → Claude | 🔄 |
+| 23 | Gecənin backend kodunun correctness review-u (qeydiyyat servisi, e-müraciət email, handover, XFF) → düzəlt | Review agent → Claude | 🔄 |
 | 9 | Yekun: testlər, commit, push, CODEX_HANDOFF, Obsidian, səhər hesabatı | Claude | ⏳ |
 
 ## Dizayn istiqaməti (qərar)
