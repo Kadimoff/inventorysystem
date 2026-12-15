@@ -1,11 +1,49 @@
 {% extends 'base.html' %}
 {% block title %}{{ student.full_name }}{% endblock %}
+{% block extra_head %}
+<style>
+  .sd-account { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:4px 12px; border-radius:999px; background:#f3f4f6; color:#4b5563; }
+  .sd-account.pending { background:#fef3c7; color:#92400e; }
+  .sd-account.approved { background:#e8f6ee; color:#15803d; }
+  .sd-account.rejected { background:#fee2e2; color:#b42318; }
+  .sd-flash { padding:12px 14px; border-radius:12px; margin-top:16px; border:1px solid var(--line); background:var(--card); }
+  .sd-flash.success { border-color:#b7e4c7; background:#e8f6ee; color:#15603a; }
+  .sd-flash.error { border-color:#f3c0c0; background:#ffe8e8; color:#942626; }
+  .sd-review { margin-top:16px; border-left:4px solid #f59e0b; }
+  .sd-review form { display:grid; gap:10px; max-width:560px; margin-top:10px; }
+  .sd-review label { font-weight:600; font-size:13px; }
+  .sd-review input[type="text"] { width:100%; }
+  .sd-review-actions { display:flex; gap:10px; flex-wrap:wrap; }
+  html[data-ui-theme="dark"] .sd-account { background:rgba(255,255,255,.06); color:#c6d2cd; }
+  html[data-ui-theme="dark"] .sd-account.pending { background:rgba(146,64,14,.22); color:#fbbf24; }
+  html[data-ui-theme="dark"] .sd-account.approved { background:rgba(22,100,70,.22); color:#5ee8a8; }
+  html[data-ui-theme="dark"] .sd-account.rejected { background:rgba(180,35,24,.22); color:#fca5a5; }
+  html[data-ui-theme="dark"] .sd-flash.success { background:rgba(22,100,70,.22); color:#5ee8a8; border-color:transparent; }
+  html[data-ui-theme="dark"] .sd-flash.error { background:rgba(180,35,24,.22); color:#fca5a5; border-color:transparent; }
+</style>
+{% endblock %}
 {% block content %}
 <div class="profile-hero">
   {% if student.photo %}<img class="profile-avatar" src="{{ student.photo.url }}" alt="{{ student.full_name }}" />{% else %}<div class="profile-avatar" style="display:grid;place-items:center;font-size:30px;">{{ student.full_name|slice:":1" }}</div>{% endif %}
-  <div><div class="muted">TƏLƏBƏ PROFİLİ</div><h1 style="margin:4px 0;">{{ student.full_name }}</h1><div class="chip-row"><span class="soft-chip">{{ student.faculty|default:"Fakültə qeyd edilməyib" }}</span><span class="soft-chip">{{ student.specialty|default:"İxtisas qeyd edilməyib" }}</span><span class="soft-chip">Qrup {{ student.group_number|default:"—" }}</span></div></div>
+  <div><div class="muted">TƏLƏBƏ PROFİLİ</div><h1 style="margin:4px 0;">{{ student.full_name }}</h1><div class="chip-row"><span class="soft-chip">{{ student.faculty|default:"Fakültə qeyd edilməyib" }}</span><span class="soft-chip">{{ student.specialty|default:"İxtisas qeyd edilməyib" }}</span><span class="soft-chip">Qrup {{ student.group_number|default:"—" }}</span><span class="sd-account {{ student.account_status }}" data-testid="account-status">Portal hesabı: {{ student.get_account_status_display }}</span></div></div>
   <div class="command-actions">{% if access_level == 'full' %}<a class="btn-outline" href="/students/{{ student.pk }}/export/pdf/">PDF ixrac</a>{% endif %}{% if roles.is_admin %}<a class="btn" href="/students/{{ student.pk }}/edit/">Redaktə et</a>{% endif %}</div>
 </div>
+{% if account_flash %}<div class="sd-flash {{ account_flash.0 }}" role="status">{{ account_flash.1 }}</div>{% endif %}
+{% if can_review_account and student.account_status == 'pending' %}
+<section class="modern-card sd-review" aria-labelledby="sd-review-title">
+  <h2 id="sd-review-title">Portal hesabı təsdiq gözləyir</h2>
+  <p class="muted">Tələbə portalda qeydiyyatdan keçib. Təsdiqdən sonra portalın bütün bölmələri açılır; hər iki halda tələbə bildiriş və email alır.</p>
+  <form method="post" action="/students/{{ student.pk }}/account-status/">
+    {% csrf_token %}
+    <label for="sd-review-note">Qeyd / rədd səbəbi (istəyə bağlı)</label>
+    <input type="text" id="sd-review-note" name="review_note" maxlength="500" />
+    <div class="sd-review-actions">
+      <button class="btn" type="submit" name="decision" value="approve">Təsdiqlə</button>
+      <button class="btn-outline danger" type="submit" name="decision" value="reject">Rədd et</button>
+    </div>
+  </form>
+</section>
+{% endif %}
 <div class="split-layout" style="margin-top:16px;">
   <section class="modern-card"><h2>Akademik və layihə məlumatları</h2><dl class="data-list">
     {% if access_level == 'full' %}<div class="data-row"><dt>Ata adı</dt><dd>{{ student.father_name|default:"—" }}</dd></div><div class="data-row"><dt>Tələbə bileti</dt><dd>{{ student.student_card_number|default:"—" }}</dd></div>{% endif %}

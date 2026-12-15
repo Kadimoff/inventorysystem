@@ -13,11 +13,12 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.http import FileResponse, Http404, HttpResponseForbidden
+from django.http import FileResponse, Http404, HttpResponseForbidden, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from . import registrations as registration_service
 from . import student_applications as application_service
 from .csv_utils import csv_response
 from .models import (
@@ -28,7 +29,7 @@ from .models import (
     StudentApplication,
     TeamRequest,
 )
-from .permissions import ROLE_ADMIN, ROLE_OPERATOR, can_access_section
+from .permissions import ROLE_ADMIN, ROLE_OPERATOR, can_access_section, user_in_group
 
 
 SECTION = 'applications'
@@ -50,9 +51,27 @@ REVIEW_STATUS_MESSAGES = {
     'invalid_assignee': ('error', 'Məsul şəxs tapılmadı.'),
 }
 
+# Flash for the inline registration review buttons (``?reviewed=<code>``; ``status`` is the list filter).
+REGISTRATION_REVIEW_MESSAGES = {
+    'approved': ('success', 'Qeydiyyat təsdiqləndi. Tələbə portala tam giriş əldə etdi və bildiriş aldı.'),
+    'rejected': ('success', 'Qeydiyyat rədd edildi. Tələbəyə bildiriş göndərildi.'),
+    'nochange': ('info', 'Dəyişiklik edilmədi: sorğu artıq bu statusdadır.'),
+    'invalid': ('error', 'Əməliyyat yanlışdır.'),
+}
+REGISTRATION_DECISIONS = {
+    'approve': RegistrationRequest.Status.APPROVED,
+    'reject': RegistrationRequest.Status.REJECTED,
+}
+INBOX_RETURN_KEYS = ('status', 'category', 'priority', 'q', 'page')
+
 
 def _is_portal_student(user):
     return hasattr(user, 'student_profile') and not (user.is_superuser or user.is_staff)
+
+
+def can_review_registrations(user):
+    """Same rule as the ``/ideas/`` registration actions: Admin group or superuser."""
+    return user_in_group(user, [ROLE_ADMIN])
 
 
 def section_required(section):
@@ -220,6 +239,10 @@ def _registration_row(row):
         'status_label': row.get_status_display(),
         'created_at': row.created_at,
         'links': links,
+        'review_url': (
+            f'/applications/registration/{row.id}/review/'
+            if row.status == RegistrationRequest.Status.PENDING else ''
+        ),
     }
 
 
@@ -404,8 +427,44 @@ def applications_inbox(request):
         'status_query': _query_string(filter_params, status='', page=''),
         'page_query': _query_string(filter_params),
         'export_query': _query_string({k: v for k, v in filter_params.items() if k != 'tab'}),
+        'can_review': params['tab'] == 'registration' and can_review_registrations(request.user),
+        'return_query': _query_string(filter_params, page=page.number if page.number > 1 else ''),
+        'flash': REGISTRATION_REVIEW_MESSAGES.get(request.GET.get('reviewed') or '') if params['tab'] == 'registration' else None,
     }
     return render(request, 'warehouse/applications_inbox.html', context)
+
+
+def _registration_return_url(raw_query, code):
+    """Back to the registration tab, keeping only known list filters (no open redirect)."""
+    posted = QueryDict(raw_query or '')
+    params = {'tab': 'registration'}
+    for key in INBOX_RETURN_KEYS:
+        value = (posted.get(key) or '').strip()[:120]
+        if value:
+            params[key] = value
+    params['reviewed'] = code
+    return f'/applications/?{urlencode(params)}'
+
+
+@section_required(SECTION)
+@require_POST
+def registration_review(request, pk):
+    """Inline approve / reject of a portal registration from the inbox."""
+    if not can_review_registrations(request.user):
+        return HttpResponseForbidden('Qeydiyyatı təsdiqləmək üçün icazə yoxdur.')
+    registration = get_object_or_404(RegistrationRequest, pk=pk)
+    raw_query = request.POST.get('return_query') or ''
+    new_status = REGISTRATION_DECISIONS.get((request.POST.get('decision') or '').strip())
+    if not new_status:
+        return redirect(_registration_return_url(raw_query, 'invalid'))
+    changed = registration_service.review_registration(
+        registration,
+        status=new_status,
+        actor=request.user,
+        note=(request.POST.get('review_note') or '').strip()[:500],
+        request=request,
+    )
+    return redirect(_registration_return_url(raw_query, new_status if changed else 'nochange'))
 
 
 def _get_reviewable(pk):

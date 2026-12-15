@@ -1,4 +1,4 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from .models import (
     Category,
     NewsCategory,
@@ -48,7 +48,20 @@ from .models import (
     StudentApplication,
     StudentApplicationEvent,
 )
+from . import registrations as registration_service
 from . import student_applications as application_service
+
+
+def _review_selected(modeladmin, request, queryset, *, status, apply):
+    changed = 0
+    for obj in queryset.order_by('pk'):
+        if apply(obj, status=status, actor=request.user, request=request):
+            changed += 1
+    skipped = queryset.count() - changed
+    text = f'{changed} qeyd yeniləndi.'
+    if skipped:
+        text += f' {skipped} qeyd artıq bu statusda idi.'
+    modeladmin.message_user(request, text, messages.SUCCESS if changed else messages.INFO)
 
 
 @admin.register(Category)
@@ -173,10 +186,38 @@ class TeamCategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Student)
 class StudentAdmin(admin.ModelAdmin):
-    list_display = ('full_name', 'team', 'email', 'phone', 'is_active')
+    list_display = ('full_name', 'team', 'email', 'phone', 'account_status', 'is_active')
     search_fields = ('full_name', 'email', 'phone')
-    list_filter = ('team', 'is_active')
+    list_filter = ('account_status', 'team', 'is_active')
     inlines = [StudentSkillInline, TeamMembershipInline]
+    actions = ['approve_selected', 'reject_selected']
+
+    @admin.action(description='Seçilənləri təsdiqlə')
+    def approve_selected(self, request, queryset):
+        _review_selected(
+            self, request, queryset, status=Student.AccountStatus.APPROVED,
+            apply=registration_service.set_student_account_status,
+        )
+
+    @admin.action(description='Seçilənləri rədd et')
+    def reject_selected(self, request, queryset):
+        _review_selected(
+            self, request, queryset, status=Student.AccountStatus.REJECTED,
+            apply=registration_service.set_student_account_status,
+        )
+
+    def save_model(self, request, obj, form, change):
+        # An account status edit goes through the registration service (RR sync,
+        # notification, audit); everything else is saved as usual.
+        new_status = obj.account_status
+        if change and 'account_status' in form.changed_data:
+            obj.account_status = Student.objects.filter(pk=obj.pk).values_list('account_status', flat=True).first()
+            super().save_model(request, obj, form, change)
+            registration_service.set_student_account_status(
+                obj, status=new_status, actor=request.user, request=request,
+            )
+            return
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(StudentRole)
@@ -284,6 +325,37 @@ class RegistrationRequestAdmin(admin.ModelAdmin):
     )
     list_filter = ('status',)
     search_fields = ('first_name', 'last_name', 'father_name', 'email', 'student_card_number', 'phone')
+    readonly_fields = ('reviewed_by', 'reviewed_at', 'created_at')
+    actions = ['approve_selected', 'reject_selected']
+
+    @admin.action(description='Seçilənləri təsdiqlə')
+    def approve_selected(self, request, queryset):
+        _review_selected(
+            self, request, queryset, status=RegistrationRequest.Status.APPROVED,
+            apply=registration_service.review_registration,
+        )
+
+    @admin.action(description='Seçilənləri rədd et')
+    def reject_selected(self, request, queryset):
+        _review_selected(
+            self, request, queryset, status=RegistrationRequest.Status.REJECTED,
+            apply=registration_service.review_registration,
+        )
+
+    def save_model(self, request, obj, form, change):
+        # A status / review note edit goes through the registration service so the
+        # linked Student.account_status, the notification and the audit follow.
+        if change and {'status', 'review_note'} & set(form.changed_data):
+            new_status, note = obj.status, obj.review_note
+            previous = RegistrationRequest.objects.filter(pk=obj.pk).values('status', 'review_note').first() or {}
+            obj.status = previous.get('status', new_status)
+            obj.review_note = previous.get('review_note', '')
+            super().save_model(request, obj, form, change)
+            registration_service.review_registration(
+                obj, status=new_status, actor=request.user, note=note, request=request,
+            )
+            return
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(LoginOtpChallenge)

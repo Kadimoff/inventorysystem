@@ -84,6 +84,13 @@
       {{ form.is_active.label_tag }}
       {{ form.is_active }}
     </div>
+    {% if form.account_status %}
+    <div style="margin-top:12px;">
+      {{ form.account_status.label_tag }}<br/>
+      {{ form.account_status }}
+      <div class="muted" style="font-size:12px; margin-top:4px;">Dəyişiklik qeydiyyat sorğusunu da yeniləyir və tələbəyə bildiriş göndərir.</div>
+    </div>
+    {% endif %}
     <div class="card" style="margin-top:16px; background:var(--surface-elevated);">
       <h3>Bacarıqlar</h3>
       <div style="margin-bottom:12px;">

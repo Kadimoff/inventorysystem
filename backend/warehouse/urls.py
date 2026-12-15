@@ -47,6 +47,7 @@ urlpatterns = [
     path('students/<int:pk>/', views.student_detail, name='student_detail'),
     path('students/<int:pk>/export/pdf/', views.student_export_pdf, name='student_export_pdf'),
     path('students/<int:pk>/edit/', views.student_edit, name='student_edit'),
+    path('students/<int:pk>/account-status/', views.student_account_status, name='student_account_status'),
     path('students/<int:pk>/delete/', views.student_delete, name='student_delete'),
     path('ideas/', views.ideas_list, name='ideas_list'),
     path('ideas/new/', views.idea_create, name='idea_create'),
@@ -100,6 +101,11 @@ urlpatterns = [
     path('applications/export/csv/', views_applications.applications_export_csv, name='applications_export_csv'),
     path('applications/<int:pk>/', views_applications.application_detail, name='application_detail'),
     path('applications/<int:pk>/review/', views_applications.application_review, name='application_review'),
+    path(
+        'applications/registration/<int:pk>/review/',
+        views_applications.registration_review,
+        name='application_registration_review',
+    ),
     path('applications/<int:pk>/attachment/', views_applications.application_attachment, name='application_attachment'),
 
     # Surveys

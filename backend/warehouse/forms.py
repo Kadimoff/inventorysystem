@@ -148,8 +148,17 @@ class StudentForm(forms.ModelForm):
             'specialty', 'email', 'phone', 'roles', 'photo', 'notes', 'is_active',
         ]
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, allow_account_status=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if allow_account_status and self.instance.pk:
+            # Not a model field of this form: the view applies a change through
+            # registrations.set_student_account_status (RR sync, notice, audit).
+            self.fields['account_status'] = forms.ChoiceField(
+                choices=Student.AccountStatus.choices,
+                initial=self.instance.account_status,
+                label='Portal hesabının statusu',
+                show_hidden_initial=True,
+            )
         current_ids = list(self.instance.team_memberships.values_list('team_id', flat=True)) if self.instance.pk else []
         qs = Team.objects.filter(Q(is_active=True) | Q(id__in=current_ids)).distinct()
         self.fields['teams'].queryset = qs

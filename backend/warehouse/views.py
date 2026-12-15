@@ -101,6 +101,7 @@ from .services import (
     check_inventory_consistency,
 )
 from .audit import log_action, create_notification
+from . import registrations as registration_service
 from .permissions import (
     MANAGEABLE_ROLES,
     ROLE_CODE_MAP,
@@ -2892,16 +2893,29 @@ def student_edit(request, pk):
     student = get_object_or_404(Student, pk=pk)
     if request.method == 'POST':
         old_name = student.full_name
-        form = StudentForm(request.POST, request.FILES, instance=student)
+        old_account_status = student.account_status
+        form = StudentForm(request.POST, request.FILES, instance=student, allow_account_status=True)
         if form.is_valid():
             student = form.save()
             _sync_student_skills(student, form.cleaned_data)
             if old_name != student.full_name:
                 log_action(request.user, 'student.edit', student, changes={'name': {'from': old_name, 'to': student.full_name}})
+            new_account_status = form.cleaned_data.get('account_status')
+            # changed_data compares with the value the operator saw (hidden initial),
+            # so a stale form cannot undo an approval made elsewhere meanwhile.
+            if (
+                new_account_status
+                and 'account_status' in form.changed_data
+                and new_account_status != old_account_status
+            ):
+                # Approval goes through the registration service (RR sync, notice, audit).
+                registration_service.set_student_account_status(
+                    student, status=new_account_status, actor=request.user, request=request,
+                )
             return redirect('/students/?status=updated')
     else:
         existing_skills = ', '.join(student.skills.select_related('skill').values_list('skill__name', flat=True))
-        form = StudentForm(instance=student, initial={'skills_text': existing_skills})
+        form = StudentForm(instance=student, initial={'skills_text': existing_skills}, allow_account_status=True)
     return render(request, 'warehouse/student_form.html', {'active_page': 'students', 'form': form, 'mode': 'edit', 'student': student})
 
 
@@ -2950,7 +2964,41 @@ def student_detail(request, pk):
         'student': student,
         'access_level': access_level,
         'memberships': student.team_memberships.select_related('team', 'role').all(),
+        'account_flash': STUDENT_ACCOUNT_FLASH.get(request.GET.get('account') or ''),
+        'can_review_account': _can_admin(request.user),
     })
+
+
+STUDENT_ACCOUNT_FLASH = {
+    'approved': ('success', 'Hesab təsdiqləndi. Tələbə portala tam giriş əldə etdi və bildiriş aldı.'),
+    'rejected': ('success', 'Hesab rədd edildi. Tələbəyə bildiriş göndərildi.'),
+    'nochange': ('info', 'Dəyişiklik edilmədi: hesab artıq bu statusdadır.'),
+    'invalid': ('error', 'Əməliyyat yanlışdır.'),
+}
+
+ACCOUNT_DECISIONS = {
+    'approve': Student.AccountStatus.APPROVED,
+    'reject': Student.AccountStatus.REJECTED,
+}
+
+
+@login_required
+@require_POST
+@role_required([ROLE_ADMIN])
+def student_account_status(request, pk):
+    """Approve / reject a student's portal account from the student profile."""
+    student = get_object_or_404(Student, pk=pk)
+    new_status = ACCOUNT_DECISIONS.get((request.POST.get('decision') or '').strip())
+    if not new_status:
+        return redirect(f'/students/{student.pk}/?account=invalid')
+    changed = registration_service.set_student_account_status(
+        student,
+        status=new_status,
+        actor=request.user,
+        note=(request.POST.get('review_note') or '').strip()[:500],
+        request=request,
+    )
+    return redirect(f'/students/{student.pk}/?account={new_status if changed else "nochange"}')
 
 
 def _student_pdf_response(*, student=None, students=None):
@@ -3259,28 +3307,13 @@ def ideas_list(request):
             if status_value not in valid_statuses:
                 return redirect('/ideas/?status=registration_request_status_invalid')
 
-            if status_value == RegistrationRequest.Status.PENDING:
-                registration_request.status = RegistrationRequest.Status.PENDING
-                registration_request.reviewed_by = None
-                registration_request.reviewed_at = None
-                registration_request.review_note = ''
-            else:
-                registration_request.status = status_value
-                registration_request.reviewed_by = request.user
-                registration_request.reviewed_at = timezone.now()
-                registration_request.review_note = review_note
-            registration_request.save(update_fields=['status', 'reviewed_by', 'reviewed_at', 'review_note'])
-            if registration_request.student_id:
-                registration_request.student.account_status = status_value
-                registration_request.student.save(update_fields=['account_status'])
-            if registration_request.created_user_id:
-                create_notification(
-                    'Qeydiyyat sorğunuzun statusu yeniləndi.',
-                    recipient=registration_request.created_user,
-                    title='Hesab statusu',
-                    notification_type='registration_status',
-                    action_url='/portal/pending',
-                )
+            registration_service.review_registration(
+                registration_request,
+                status=status_value,
+                actor=request.user,
+                note=review_note,
+                request=request,
+            )
             return redirect('/ideas/?status=registration_request_updated')
 
         if action == 'delete_registration_request':
@@ -3314,20 +3347,18 @@ def ideas_list(request):
                 if status_value not in valid_statuses:
                     return redirect('/ideas/?status=registration_request_status_invalid')
 
-                if status_value == RegistrationRequest.Status.PENDING:
-                    updated_count = queryset.update(
-                        status=RegistrationRequest.Status.PENDING,
-                        reviewed_by=None,
-                        reviewed_at=None,
-                        review_note='',
-                    )
-                else:
-                    updated_count = queryset.update(
+                # One service call per row: each request gets its row lock, its
+                # student's account status, its own notification/email and audit.
+                updated_count = 0
+                for registration in queryset.order_by('id'):
+                    if registration_service.review_registration(
+                        registration,
                         status=status_value,
-                        reviewed_by=request.user,
-                        reviewed_at=timezone.now(),
-                        review_note=review_note,
-                    )
+                        actor=request.user,
+                        note=review_note,
+                        request=request,
+                    ):
+                        updated_count += 1
                 log_action(
                     request.user,
                     'registration.request.bulk_status_update',
@@ -3337,17 +3368,6 @@ def ideas_list(request):
                         'status': status_value,
                     },
                 )
-                student_status = status_value
-                Student.objects.filter(registration_requests__in=queryset).update(account_status=student_status)
-                for registration in queryset.select_related('created_user'):
-                    if registration.created_user_id:
-                        create_notification(
-                            'Qeydiyyat sorğunuzun statusu yeniləndi.',
-                            recipient=registration.created_user,
-                            title='Hesab statusu',
-                            notification_type='registration_status',
-                            action_url='/portal/pending',
-                        )
                 return redirect('/ideas/?status=registration_request_bulk_updated')
 
             return redirect('/ideas/?status=request_error')
