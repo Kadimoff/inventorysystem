@@ -28,6 +28,9 @@ QA_DATABASE_NAME="$QA_DATABASE_NAME" .venv/bin/python manage.py shell -c \
   "import os, psycopg2; from psycopg2 import sql; from django.conf import settings; d=settings.DATABASES['default']; name=os.environ['QA_DATABASE_NAME']; c=psycopg2.connect(dbname='postgres', user=d['USER'], password=d['PASSWORD'], host=d['HOST'], port=d['PORT']); c.autocommit=True; q=c.cursor(); q.execute('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname=%s AND pid<>pg_backend_pid()', (name,)); q.execute(sql.SQL('DROP DATABASE IF EXISTS {}').format(sql.Identifier(name))); q.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(name))); q.close(); c.close()"
 
 export DB_NAME="$QA_DATABASE_NAME"
+# settings prefer DATABASE_URL over DB_NAME (also from .env files, via setdefault);
+# an empty exported value blocks both, so migrate/seed can only reach the QA database
+export DATABASE_URL=""
 export DJANGO_SECRET_KEY="${DJANGO_SECRET_KEY:-qa-audit-secret-key-2026-at-least-32-bytes}"
 export DJANGO_ALLOWED_HOSTS="127.0.0.1,localhost"
 export API_CORS_ALLOWED_ORIGINS="$QA_PORTAL_URL"
@@ -36,6 +39,12 @@ export FRONTEND_PUBLIC_URL="$QA_PORTAL_URL"
 # loopback address. Keep product throttling enabled, but give this isolated QA
 # client enough headroom; the 429 boundary is covered by backend unit tests.
 export API_RATE_LIMIT_PER_MINUTE="${QA_API_RATE_LIMIT_PER_MINUTE:-10000}"
+
+effective_db="$(.venv/bin/python manage.py shell -c "from django.conf import settings; print(settings.DATABASES['default']['NAME'])" | tail -n 1)"
+if [[ "$effective_db" != "$QA_DATABASE_NAME" ]]; then
+  echo "Refusing to continue: Django resolves to database '$effective_db', expected '$QA_DATABASE_NAME'." >&2
+  exit 1
+fi
 
 .venv/bin/python manage.py migrate --noinput
 .venv/bin/python manage.py seed_qa_audit
