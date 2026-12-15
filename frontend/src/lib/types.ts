@@ -136,3 +136,99 @@ export type Survey = {
   deadline: string | null;
   completed: boolean;
 };
+
+/* ---- electronic applications (müraciətlər) ---- */
+export type ApplicationStatus =
+  | "draft"
+  | "submitted"
+  | "in_review"
+  | "needs_info"
+  | "approved"
+  | "rejected"
+  | "completed"
+  | "withdrawn";
+export type ApplicationCategory = {
+  value: string;
+  label: string;
+  description: string;
+};
+export type ApplicationEvent = {
+  status: string;
+  status_label: string;
+  note: string;
+  created_at: string;
+};
+export type StudentApplication = {
+  id: number;
+  reference: string;
+  category: string;
+  category_label: string;
+  title: string;
+  description: string;
+  expected_outcome: string;
+  team: { id: number; name: string } | null;
+  contact_email: string;
+  contact_phone: string;
+  attachment_name: string;
+  status: ApplicationStatus;
+  status_label: string;
+  response_note: string;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  timeline: ApplicationEvent[];
+  can_edit: boolean;
+  can_submit: boolean;
+  can_withdraw: boolean;
+};
+
+/* ---- public content ---- */
+export type PublicItem = {
+  id: number;
+  slug: string;
+  title: string;
+  summary: string;
+  content?: string;
+  category?: string;
+  cover_url?: string;
+  published_at?: string | null;
+  event_date?: string | null;
+  event_location?: string;
+  event_status?: string;
+  content_type?: string;
+};
+
+/* ---- portal additions (canonical lowercase enums from the API) ---- */
+export type RequestedDuration = "short" | "semester";
+export type TrackingMode = "device" | "stock";
+export type ProgramApplicationStatus =
+  | "draft"
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "waitlisted"
+  | "withdrawn";
+export type TeamRequest = {
+  id: number;
+  name: string;
+  description: string;
+  status: string;
+  review_note: string;
+  created_at: string;
+};
+export type SurveyQuestion = {
+  id: number;
+  text: string;
+  type: string;
+  choices: string[];
+  required: boolean;
+};
+export type SurveyDetail = {
+  id: number;
+  title: string;
+  description: string;
+  completed: boolean;
+  questions: SurveyQuestion[];
+};

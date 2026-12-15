@@ -2,77 +2,199 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
   Boxes,
   ClipboardList,
+  FileText,
   Gauge,
-  GraduationCap,
   Lightbulb,
+  ListChecks,
   LogOut,
-  Settings,
+  UserRound,
   Users,
+  type LucideIcon,
 } from "lucide-react";
 import { useEffect } from "react";
+import { api } from "@/lib/api";
+import type { Paginated, Notification } from "@/lib/types";
 import { useAuth } from "./providers";
 import { RemoteImage } from "./remote-image";
+import { Brand } from "./public-header";
+import { statusInfo } from "./status";
 
-const links = [
-  ["/portal/dashboard", "İcmal", Gauge],
-  ["/portal/teams", "Komandalar", Users],
-  ["/portal/ideas", "İdeyalar", Lightbulb],
-  ["/portal/resources", "Məhsul sorğuları", Boxes],
-  ["/portal/programs", "Proqramlar", ClipboardList],
-  ["/portal/surveys", "Sorğular", GraduationCap],
-  ["/portal/notifications", "Bildirişlər", Bell],
-  ["/portal/profile", "Profil", Settings],
-] as const;
+type NavItem = { href: string; label: string; icon: LucideIcon; short?: string };
+
+const GROUPS: Array<{ label: string; items: NavItem[] }> = [
+  {
+    label: "Əsas",
+    items: [
+      { href: "/portal/dashboard", label: "İcmal", icon: Gauge },
+      { href: "/portal/applications", label: "Müraciətlər", icon: FileText },
+      { href: "/portal/programs", label: "Proqramlar", icon: ClipboardList },
+    ],
+  },
+  {
+    label: "Komanda və ideya",
+    items: [
+      { href: "/portal/teams", label: "Komandalar", icon: Users },
+      { href: "/portal/ideas", label: "İdeyalar", icon: Lightbulb },
+      {
+        href: "/portal/resources",
+        label: "Avadanlıq sorğuları",
+        short: "Avadanlıq",
+        icon: Boxes,
+      },
+    ],
+  },
+  {
+    label: "Hesab",
+    items: [
+      { href: "/portal/surveys", label: "Sorğular", icon: ListChecks },
+      { href: "/portal/notifications", label: "Bildirişlər", icon: Bell },
+      { href: "/portal/profile", label: "Profil", icon: UserRound },
+    ],
+  },
+];
+
+const MOBILE: NavItem[] = [
+  { href: "/portal/dashboard", label: "İcmal", icon: Gauge },
+  { href: "/portal/applications", label: "Müraciət", icon: FileText },
+  { href: "/portal/programs", label: "Proqram", icon: ClipboardList },
+  { href: "/portal/notifications", label: "Bildiriş", icon: Bell },
+  { href: "/portal/profile", label: "Profil", icon: UserRound },
+];
+
+function useUnread(enabled: boolean) {
+  return useQuery({
+    queryKey: ["notifications", "unread"],
+    queryFn: () => api<Paginated<Notification>>("/notifications/?limit=1"),
+    enabled,
+    refetchInterval: 60_000,
+    select: (result) => result.meta.unread || 0,
+  });
+}
+
+export function Avatar({ size = 36 }: { size?: number }) {
+  const { user } = useAuth();
+  return (
+    <span className="avatar" style={{ width: size, height: size }}>
+      {user?.avatar_url ? (
+        <RemoteImage src={user.avatar_url} alt="" />
+      ) : (
+        (user?.full_name || user?.username || "T").charAt(0).toUpperCase()
+      )}
+    </span>
+  );
+}
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const { user, ready, logout } = useAuth();
+  const approved = user?.account_status === "approved";
+  const unread = useUnread(Boolean(user && approved));
+
   useEffect(() => {
     if (!ready) return;
-    if (!user) router.replace("/login");
-    else if (user.account_status !== "approved" && path !== "/portal/pending")
+    if (!user) router.replace(`/login?next=${encodeURIComponent(path)}`);
+    else if (!approved && path !== "/portal/pending")
       router.replace("/portal/pending");
-  }, [ready, user, router, path]);
-  if (!ready || !user) return <div className="empty">Portal hazırlanır…</div>;
+  }, [ready, user, approved, router, path]);
+
+  if (!ready || !user)
+    return (
+      <div className="portal-loading" aria-busy="true">
+        Kabinet açılır…
+      </div>
+    );
+
+  if (!approved) {
+    return (
+      <div className="portal-solo">
+        <header className="wrap site-header-row">
+          <Brand sub="Tələbə kabineti" />
+          <button
+            type="button"
+            className="btn btn-quiet"
+            onClick={() => void logout()}
+          >
+            <LogOut size={18} /> Çıxış
+          </button>
+        </header>
+        <main id="main" className="wrap">
+          {children}
+        </main>
+      </div>
+    );
+  }
+
+  const isActive = (href: string) =>
+    path === href || path.startsWith(`${href}/`);
+
   return (
     <div className="portal">
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          Innovation Hub<small>Tələbə portalı</small>
-        </div>
-        <nav className="nav">
-          {links.map(([href, label, Icon]) => (
-            <Link
-              key={href}
-              className={`nav-link ${path.startsWith(href) ? "active" : ""}`}
-              href={href}
-            >
-              <Icon size={20} />
-              {label}
-            </Link>
+      <aside className="portal-rail" aria-label="Kabinet menyusu">
+        <Brand sub="Tələbə kabineti" />
+        <nav className="rail-nav">
+          {GROUPS.map((group) => (
+            <div key={group.label} className="rail-section">
+              <div className="rail-group">{group.label}</div>
+              {group.items.map(({ href, label, icon: Icon }) => (
+                <Link
+                  key={href}
+                  className="rail-link"
+                  href={href}
+                  aria-current={isActive(href) ? "page" : undefined}
+                >
+                  <Icon size={19} strokeWidth={1.8} />
+                  {label}
+                  {href === "/portal/notifications" && unread.data ? (
+                    <span className="rail-count" aria-label={`${unread.data} oxunmamış`}>
+                      {unread.data}
+                    </span>
+                  ) : null}
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
-        <div className="sidebar-foot">
+        <div className="rail-foot">
+          <Link className="rail-user" href="/portal/profile">
+            <Avatar />
+            <span style={{ minWidth: 0 }}>
+              <strong>{user.full_name || user.username}</strong>
+              <span className="faint">{user.email}</span>
+            </span>
+          </Link>
           <button
-            className="nav-link"
+            type="button"
+            className="rail-link"
             onClick={() => void logout()}
-            style={{ border: 0, background: "transparent" }}
           >
-            <LogOut size={20} />
+            <LogOut size={19} strokeWidth={1.8} />
             Çıxış
           </button>
         </div>
       </aside>
-      <main className="portal-main">{children}</main>
-      <nav className="mobile-nav" aria-label="Mobil naviqasiya">
-        {links.slice(0, 5).map(([href, label, Icon]) => (
-          <Link key={href} className="nav-link" href={href}>
-            <Icon size={21} />
+      <main id="main" className="portal-main">
+        <div className="mobile-top">
+          <Brand sub="Tələbə kabineti" />
+          <Link href="/portal/profile" aria-label="Profil">
+            <Avatar size={34} />
+          </Link>
+        </div>
+        {children}
+      </main>
+      <nav className="mobile-bar" aria-label="Mobil naviqasiya">
+        {MOBILE.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={isActive(href) ? "page" : undefined}
+          >
+            <Icon size={21} strokeWidth={1.8} />
             {label}
           </Link>
         ))}
@@ -81,34 +203,35 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Page header inside the portal. */
 export function PortalTop({
   title,
   children,
+  actions,
 }: {
   title: string;
+  /** one supporting line under the title */
   children?: React.ReactNode;
+  actions?: React.ReactNode;
 }) {
-  const { user } = useAuth();
   return (
-    <div className="portal-top">
+    <header className="portal-head">
       <div>
         <h1>{title}</h1>
-        {children}
+        {children ? <p>{children}</p> : null}
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <span
-          className={`badge ${user?.account_status === "approved" ? "badge-green" : "badge-orange"}`}
-        >
-          {user?.account_status}
-        </span>
-        <div className="avatar">
-          {user?.avatar_url ? (
-            <RemoteImage src={user.avatar_url} alt="Profil" />
-          ) : (
-            user?.full_name?.[0] || "T"
-          )}
-        </div>
-      </div>
-    </div>
+      {actions ? <div className="cluster">{actions}</div> : null}
+    </header>
+  );
+}
+
+/** Account status shown in words, never as a raw enum. */
+export function AccountBadge() {
+  const { user } = useAuth();
+  const info = statusInfo(user?.account_status);
+  return (
+    <span className="tag" data-tone={info.tone}>
+      {info.label}
+    </span>
   );
 }

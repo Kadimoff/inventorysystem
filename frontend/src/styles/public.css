@@ -1,0 +1,1061 @@
+/* ==========================================================================
+   Public + auth pages (news, events, announcements, programs; register,
+   forgot / reset password). Owned by the public pages stream.
+   Tokens and shared components live in app/globals.css; nothing here
+   introduces a new hue — tints only via color-mix of existing tokens.
+   ========================================================================== */
+
+/* ---------- page head ---------- */
+
+.pub-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: var(--s-5) var(--s-8);
+  padding-block: var(--s-8) var(--s-6);
+}
+
+.pub-head[data-aside="true"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+}
+
+.pub-head h1 {
+  font-size: clamp(2.5rem, 6.4vw, 5rem);
+  overflow-wrap: anywhere;
+}
+
+.pub-head .lead {
+  margin-top: var(--s-4);
+}
+
+.pub-band {
+  margin-bottom: var(--s-7);
+}
+
+.pub-band-inline {
+  margin-bottom: var(--s-6);
+}
+
+.pub-body {
+  min-height: 12rem;
+}
+
+.pub-gap {
+  margin-bottom: var(--s-7);
+}
+
+/* ---------- search ---------- */
+
+.pub-search {
+  display: grid;
+  gap: 6px;
+}
+
+.pub-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pub-search-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--indigo-700);
+  pointer-events: none;
+}
+
+.pub-search .input {
+  padding-left: 42px;
+  padding-right: 46px;
+}
+
+.pub-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.pub-search-clear {
+  position: absolute;
+  right: 4px;
+  min-height: 38px;
+}
+
+/* ---------- meta line: separated by small madder knots ---------- */
+
+.pub-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  max-width: none;
+  font-size: 0.92rem;
+  color: var(--text-soft);
+}
+
+.pub-meta > * + *::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: var(--s-3);
+  vertical-align: middle;
+  background: var(--madder-700);
+}
+
+.pub-meta-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pub-meta-icon svg {
+  flex: none;
+  color: var(--indigo-700);
+}
+
+.pub-meta-strong {
+  font-weight: 650;
+  color: var(--madder-700);
+}
+
+/* ---------- cover: an uploaded image, or the item's göl on squared paper ---------- */
+
+.pub-cover {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+}
+
+.motif-frame.pub-cover {
+  background-color: var(--paper-raised);
+  background-image:
+    linear-gradient(var(--grid-line-strong) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size:
+    calc(var(--knot) * 8) calc(var(--knot) * 8),
+    calc(var(--knot) * 8) calc(var(--knot) * 8),
+    var(--knot) var(--knot),
+    var(--knot) var(--knot);
+  background-position: -1px -1px;
+}
+
+.motif-frame.pub-cover .motif {
+  width: min(62%, 300px);
+}
+
+.pub-cover[data-kind="image"] {
+  background: var(--paper-sunk);
+}
+
+.pub-cover[data-kind="image"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- lead item (editorial top of a list) ---------- */
+
+.pub-lead {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: var(--s-8);
+  padding-bottom: var(--s-8);
+}
+
+.pub-lead-copy {
+  container-type: inline-size;
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+.pub-lead-title {
+  --fit-max: clamp(1.75rem, 3.6vw, 3rem);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fit-max);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.pub-lead-title a {
+  text-decoration: none;
+}
+
+.pub-lead-title a:hover,
+.pub-lead:has(.pub-stretch):hover .pub-lead-title a {
+  text-decoration: underline;
+  text-decoration-color: var(--madder-700);
+  text-decoration-thickness: 2px;
+}
+
+/* the title link covers the whole lead; other controls sit above it */
+.pub-stretch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.pub-lead .lead {
+  max-width: 52ch;
+}
+
+
+.pub-lead .link-arrow {
+  margin-top: var(--s-2);
+}
+
+.pub-lead-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s-4);
+}
+
+.pub-lead-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+  margin-top: var(--s-2);
+}
+
+.pub-state-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+}
+
+.pub-facts-compact {
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--s-1) var(--s-5);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--rule);
+  width: 100%;
+  max-width: 40rem;
+}
+
+/* ---------- ledger sections and rows ---------- */
+
+.pub-section + .pub-section,
+.pub-lead + .pub-section,
+.notice + .pub-section {
+  margin-top: var(--s-7);
+}
+
+.pub-ledger-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  margin-bottom: var(--s-4);
+}
+
+.pub-ledger-head h2 {
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+}
+
+.pub-count {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
+.pub-row {
+  --cols: 8.5rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s-5);
+  padding: var(--s-5) var(--s-2);
+  color: inherit;
+}
+
+.pub-row[data-kind="events"] {
+  --cols: 5.5rem minmax(0, 1fr) auto;
+}
+
+.pub-row[data-kind="program"] {
+  --cols: 10rem minmax(0, 1fr) auto;
+}
+
+.pub-row-key {
+  padding-top: 3px;
+  font-size: 0.95rem;
+  white-space: normal;
+}
+
+.pub-row-body {
+  display: grid;
+  gap: var(--s-1);
+  min-width: 0;
+}
+
+.pub-row h3 {
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.pub-row:hover h3 {
+  text-decoration: underline;
+  text-decoration-color: var(--madder-700);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+
+.pub-row .pub-meta {
+  margin-top: var(--s-1);
+  font-size: 0.88rem;
+}
+
+.pub-row-note {
+  margin-top: 2px;
+  font-size: 0.86rem;
+  font-weight: 550;
+  color: var(--text-faint);
+}
+
+.pub-row-end {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding-top: 2px;
+}
+
+.pub-row-arrow {
+  flex: none;
+  color: var(--madder-700);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.pub-row:hover .pub-row-arrow {
+  transform: translateX(3px);
+}
+
+.pub-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4);
+  margin-top: var(--s-6);
+}
+
+/* ---------- calendar block ---------- */
+
+.pub-date {
+  display: inline-grid;
+  justify-items: center;
+  align-content: center;
+  width: 4.75rem;
+  padding: 10px 0 9px;
+  border: 1.5px solid var(--indigo-800);
+  background: var(--paper-raised);
+  color: var(--indigo-900);
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.pub-date-day {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.65rem;
+  letter-spacing: -0.02em;
+}
+
+.pub-date-month {
+  margin-top: 5px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--madder-700);
+}
+
+.pub-date-year {
+  margin-top: 3px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.pub-date[data-size="lg"] {
+  width: 7rem;
+  padding: var(--s-3) 0 var(--s-3);
+  border-width: 2px;
+}
+
+.pub-date[data-size="lg"] .pub-date-day {
+  font-size: 2.9rem;
+}
+
+.pub-date[data-size="lg"] .pub-date-month {
+  font-size: 0.95rem;
+}
+
+.pub-date[data-past="true"] {
+  border-color: var(--rule-strong);
+  background: transparent;
+}
+
+.pub-date[data-past="true"] .pub-date-day {
+  color: var(--text-soft);
+}
+
+.pub-date[data-empty="true"] {
+  border-style: dashed;
+  border-color: var(--rule-strong);
+}
+
+/* ---------- detail (read mode) ---------- */
+
+.pub-crumb {
+  padding-top: var(--s-6);
+}
+
+.pub-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--text-soft);
+  text-decoration: none;
+}
+
+.pub-back:hover {
+  color: var(--madder-700);
+}
+
+.pub-detail-head {
+  container-type: inline-size;
+  display: grid;
+  justify-items: start;
+  gap: var(--s-4);
+  max-width: 64rem;
+  padding-block: var(--s-4) var(--s-7);
+}
+
+.pub-title {
+  --fit-max: clamp(2.1rem, 5vw, 4rem);
+  font-size: var(--fit-max);
+  overflow-wrap: anywhere;
+}
+
+.pub-detail-head .lead {
+  max-width: 60ch;
+}
+
+.pub-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: var(--s-7) var(--s-8);
+  align-items: start;
+}
+
+.pub-detail-main {
+  min-width: 0;
+}
+
+.pub-detail-main .prose {
+  overflow-wrap: break-word;
+}
+
+.pub-figure {
+  margin: 0 0 var(--s-6);
+  border: 1px solid var(--rule);
+  background: var(--paper-sunk);
+}
+
+.pub-figure img {
+  width: 100%;
+  height: auto;
+}
+
+.pub-aside {
+  position: sticky;
+  top: 104px;
+  display: grid;
+  gap: var(--s-5);
+  min-width: 0;
+}
+
+.pub-aside .facts {
+  grid-template-columns: minmax(96px, max-content) minmax(0, 1fr);
+  gap: var(--s-3) var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1.5px solid var(--indigo-800);
+}
+
+.pub-aside .facts dd {
+  overflow-wrap: anywhere;
+}
+
+.pub-dd-note {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 450;
+  color: var(--text-soft);
+}
+
+.pub-related {
+  margin-top: var(--s-9);
+}
+
+/* ---------- programme detail ---------- */
+
+.pub-program-head {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: var(--s-8);
+  padding-block: var(--s-4) var(--s-8);
+}
+
+.pub-program-head .pub-title {
+  --fit-max: clamp(2.2rem, 5.2vw, 4.4rem);
+}
+
+.pub-program-head .pub-cover {
+  aspect-ratio: 1;
+}
+
+.pub-program-head .motif-frame.pub-cover .motif {
+  width: min(78%, 400px);
+}
+
+.pub-apply {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+}
+
+.pub-lead-actions .pub-apply {
+  margin-top: 0;
+}
+
+.pub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.pub-note {
+  font-size: 0.92rem;
+  color: var(--text-soft);
+  max-width: 52ch;
+}
+
+.pub-deadline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--s-3);
+  font-weight: 650;
+  color: var(--indigo-800);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.pub-deadline-left {
+  font-weight: 550;
+  color: var(--text-soft);
+}
+
+.pub-deadline > time + .pub-deadline-left::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: var(--s-3);
+  vertical-align: middle;
+  background: var(--madder-700);
+}
+
+.pub-row-key .pub-deadline > time + .pub-deadline-left::before {
+  display: none;
+}
+
+.pub-deadline[data-urgent="true"],
+.pub-deadline[data-urgent="true"] .pub-deadline-left {
+  color: var(--madder-700);
+}
+
+.pub-row-key .pub-deadline {
+  display: grid;
+  gap: 2px;
+}
+
+.pub-row-key .pub-deadline-left {
+  font-size: 0.84rem;
+}
+
+.pub-chapters {
+  display: grid;
+  gap: var(--s-8);
+}
+
+.pub-chapters > section {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.pub-chapter-title {
+  font-size: clamp(1.25rem, 1.9vw, 1.5rem);
+}
+
+/* stations: how a request moves, knot by knot */
+.pub-stations {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-5);
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pub-stations li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--s-2);
+  padding-top: calc(var(--s-5) + 4px);
+  min-width: 0;
+}
+
+.pub-stations li::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 0;
+  right: calc(-1 * var(--s-5));
+  height: 1.5px;
+  background: var(--indigo-300);
+}
+
+.pub-stations li:last-child::before {
+  display: none;
+}
+
+.pub-station-knot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--indigo-800);
+  background: var(--paper);
+}
+
+.pub-stations li:last-child .pub-station-knot {
+  background: var(--indigo-800);
+}
+
+.pub-stations li[data-irreversible] .pub-station-knot {
+  border-color: var(--madder-700);
+  background: linear-gradient(90deg, var(--madder-700) 50%, var(--paper) 50%);
+}
+
+.pub-stations strong {
+  font-weight: 650;
+  color: var(--indigo-900);
+}
+
+.pub-stations p {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.pub-irrev {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--madder-700);
+}
+
+/* ---------- auth ---------- */
+
+.pub-auth .auth-art {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+
+.pub-auth-body {
+  display: grid;
+  gap: var(--s-5);
+  align-content: center;
+}
+
+.pub-auth-goel {
+  width: min(100%, 320px);
+  margin-bottom: var(--s-3);
+}
+
+/* inks invert on the indigo panel: indigo knots print light, madder stays madder */
+.pub-auth-goel .motif rect[fill="var(--indigo-800)"] {
+  fill: var(--indigo-150);
+}
+
+.pub-auth-goel .motif rect[fill="var(--madder-700)"] {
+  fill: var(--madder-300);
+}
+
+.pub-auth-body h2 {
+  font-size: clamp(1.6rem, 2.6vw, 2.3rem);
+  max-width: 15ch;
+}
+
+.pub-auth-body p {
+  max-width: 44ch;
+  line-height: 1.6;
+}
+
+.pub-auth-foot {
+  font-size: 0.85rem;
+  color: var(--indigo-300);
+}
+
+.pub-auth-wide {
+  width: min(100%, 540px);
+}
+
+.pub-auth-head {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.pub-step-title {
+  font-family: var(--font-text);
+  font-size: 1.2rem;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.pub-step-title:focus {
+  outline: none;
+}
+
+.pub-step-title:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.pub-track {
+  padding-block: var(--s-1) var(--s-2);
+}
+
+.pub-track li {
+  align-content: start;
+}
+
+.pub-track li[data-irreversible] .knot {
+  border-color: var(--madder-700);
+}
+
+.pub-track li[data-irreversible][data-state="done"] .knot {
+  background: var(--madder-700);
+}
+
+.pub-track li[data-irreversible][data-state="current"] .knot {
+  background: linear-gradient(90deg, var(--madder-700) 50%, transparent 50%);
+}
+
+.pub-track-mark {
+  margin-top: -4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--madder-700);
+}
+
+.pub-fieldset {
+  display: grid;
+  gap: var(--s-4);
+  min-width: 0;
+  margin: 0;
+  padding: var(--s-5) 0 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.pub-fieldset legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-weight: 650;
+  color: var(--indigo-900);
+}
+
+.pub-fieldset legend + * {
+  clear: both;
+}
+
+.pub-optional {
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.pub-otp {
+  min-height: 60px;
+  padding-left: calc(14px + 0.45em);
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: 0.45em;
+  text-align: center;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.pub-email {
+  font-weight: 600;
+  color: var(--indigo-900);
+  overflow-wrap: anywhere;
+}
+
+.pub-form-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-3);
+}
+
+.pub-resend {
+  justify-self: start;
+}
+
+.pub-preview {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+}
+
+.pub-preview .facts {
+  width: 100%;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--s-1) var(--s-4);
+}
+
+.pub-preview .facts dd {
+  overflow-wrap: anywhere;
+}
+
+.pub-preview-title {
+  font-weight: 650;
+  color: var(--indigo-900);
+}
+
+.pub-irrev-notice > svg {
+  color: var(--madder-700);
+}
+
+.pub-auth-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  max-width: none;
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--rule);
+  color: var(--text-soft);
+}
+
+.pub-auth-switch a {
+  font-weight: 600;
+  color: var(--madder-700);
+}
+
+.pub-auth-switch .pub-back {
+  min-height: 0;
+  color: var(--madder-700);
+  text-decoration: none;
+}
+
+/* ---------- display titles fit their longest word ----------
+   --longest is set inline from the title; 0.74em is about the widest
+   average Unbounded glyph, so long Azerbaijani compounds wrap between
+   words. Declared after every title rule so it wins at equal specificity. */
+
+.pub-lead-title.pub-fit,
+.pub-title.pub-fit {
+  font-size: max(
+    1.2rem,
+    min(var(--fit-max), calc(100cqi / (var(--longest, 8) * 0.74)))
+  );
+  line-height: 1.1;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 1024px) {
+  .pub-detail-grid {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: var(--s-6);
+  }
+  .pub-lead,
+  .pub-program-head {
+    gap: var(--s-6);
+  }
+  .pub-auth {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .pub-auth .auth-art {
+    position: static;
+    height: auto;
+  }
+  .pub-auth-foot {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .pub-head,
+  .pub-head[data-aside="true"] {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--s-7) var(--s-5);
+  }
+  .pub-band {
+    margin-bottom: var(--s-6);
+  }
+  .pub-lead,
+  .pub-program-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+    padding-bottom: var(--s-7);
+  }
+  .pub-lead > .pub-cover,
+  .pub-program-head > .pub-cover {
+    order: -1;
+  }
+  .pub-cover,
+  .pub-program-head .pub-cover {
+    aspect-ratio: 16 / 9;
+  }
+  .motif-frame.pub-cover {
+    padding: var(--s-3);
+  }
+  .motif-frame.pub-cover .motif,
+  .pub-program-head .motif-frame.pub-cover .motif {
+    width: auto;
+    height: 100%;
+  }
+  .pub-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-6);
+  }
+  .pub-aside {
+    position: static;
+    order: -1;
+  }
+  .pub-aside[data-cover="motif"] {
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--s-4);
+  }
+  .pub-aside[data-cover="motif"] .pub-cover {
+    aspect-ratio: 1;
+    padding: var(--s-2);
+  }
+  .pub-aside[data-cover="motif"] .pub-cover .motif {
+    width: 100%;
+    height: auto;
+  }
+  .pub-aside[data-cover="motif"] .facts {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .pub-aside[data-cover="none"] {
+    order: 0;
+  }
+  .pub-stations {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+  }
+  .pub-stations li {
+    padding-top: 0;
+    padding-left: calc(var(--s-6) + 4px);
+  }
+  .pub-stations li::before {
+    top: 0;
+    bottom: calc(-1 * var(--s-5));
+    left: 7px;
+    right: auto;
+    width: 1.5px;
+    height: auto;
+  }
+  .pub-stations li:last-child::before {
+    display: none;
+  }
+  .pub-station-knot {
+    top: 3px;
+  }
+  .pub-detail-head {
+    padding-bottom: var(--s-6);
+  }
+}
+
+@media (max-width: 620px) {
+  .pub-row,
+  .pub-row[data-kind="program"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-2);
+    padding-inline: 0;
+  }
+  .pub-row[data-kind="events"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--s-4);
+  }
+  .pub-row[data-kind="events"] .pub-row-end {
+    grid-column: 2;
+  }
+  .pub-row-arrow {
+    display: none;
+  }
+  .pub-row .pub-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .pub-row .pub-meta > * + *::before {
+    display: none;
+  }
+  .pub-row-end:not(:has(.tag)) {
+    display: none;
+  }
+  .pub-row-key .pub-deadline {
+    display: inline-flex;
+    gap: var(--s-3);
+  }
+  .pub-date[data-size="lg"] {
+    width: 6rem;
+  }
+  .pub-date[data-size="lg"] .pub-date-day {
+    font-size: 2.4rem;
+  }
+  .pub-aside .facts,
+  .pub-facts-compact,
+  .pub-preview .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .pub-lead-actions {
+    width: 100%;
+  }
+  .pub-lead-actions .pub-apply,
+  .pub-lead-actions .pub-actions {
+    width: 100%;
+  }
+  .pub-program-head .pub-actions .btn,
+  .pub-lead-actions .pub-actions .btn {
+    flex: 1 1 auto;
+  }
+  .pub-auth-head h1 {
+    font-size: 2rem;
+  }
+}

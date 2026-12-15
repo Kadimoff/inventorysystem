@@ -1,0 +1,312 @@
+/* Home (Persuade surface). Owned by the lead. */
+
+/* ---- the working entry: pick a category, start an application ---- */
+.start-form {
+  display: grid;
+  gap: var(--s-4);
+  margin-top: var(--s-2);
+}
+.start-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.start-form legend {
+  padding: 0;
+  margin-bottom: var(--s-3);
+  font-weight: 650;
+  color: var(--indigo-900);
+}
+.start-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.start-option {
+  position: relative;
+  cursor: pointer;
+}
+.start-option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+.start-option span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px 0 12px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  color: var(--indigo-800);
+  font-weight: 550;
+  font-size: 0.93rem;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+.start-option span::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  flex: none;
+  transition: background-color var(--dur) var(--ease-out);
+}
+.start-option:hover span {
+  border-color: var(--indigo-700);
+  background: var(--indigo-75);
+}
+.start-option input:checked + span {
+  background: var(--indigo-800);
+  border-color: var(--indigo-800);
+  color: var(--paper-raised);
+}
+.start-option input:checked + span::before {
+  background: var(--madder-300);
+  border-color: var(--madder-300);
+}
+.start-option input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---- medallion field ---- */
+.medallion-field {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--s-7) var(--s-6) var(--s-9);
+}
+.medallion-field > .motif {
+  width: min(100%, 420px);
+}
+.medallion-legend a {
+  text-decoration: none;
+}
+.medallion-legend a:hover strong {
+  text-decoration: underline;
+  text-decoration-color: var(--madder-300);
+}
+
+/* ---- programs ledger ---- */
+.program-ledger .ledger-row {
+  --cols: 72px minmax(0, 1fr) auto;
+  gap: var(--s-5);
+  padding-block: var(--s-5);
+}
+.program-mark {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  background: var(--paper-sunk);
+}
+.program-mark .motif {
+  width: 56px;
+}
+.program-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.program-main h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+}
+.program-deadline {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.deadline-date {
+  font-weight: 650;
+  font-size: 1.05rem;
+  color: var(--indigo-900);
+}
+
+/* ---- process: four stations ---- */
+.process {
+  background: var(--indigo-900);
+  color: var(--indigo-150);
+}
+.process h2,
+.process h3 {
+  color: var(--paper-raised);
+}
+.process .section-head p {
+  color: var(--indigo-150);
+}
+.stations {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-6);
+}
+.stations li {
+  display: grid;
+  align-content: start;
+  gap: var(--s-3);
+}
+.stations .knot-track-compact {
+  width: 100%;
+  max-width: 180px;
+}
+.stations .knot-track .knot {
+  border-color: var(--indigo-300);
+}
+.stations .knot-track li[data-state="done"] .knot,
+.stations .knot-track li[data-state="current"] .knot {
+  border-color: var(--paper-raised);
+}
+.stations .knot-track li[data-state="done"] .knot {
+  background: var(--paper-raised);
+}
+.stations .knot-track li[data-state="current"] .knot {
+  background: linear-gradient(90deg, var(--paper-raised) 50%, transparent 50%);
+}
+.stations p {
+  color: var(--indigo-150);
+  font-size: 0.95rem;
+}
+
+/* ---- boards: announcements + events ---- */
+.boards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-8);
+}
+.board .section-head {
+  margin-bottom: var(--s-4);
+}
+.story-ledger .ledger-row {
+  --cols: 5.5rem minmax(0, 1fr);
+  align-items: start;
+}
+.story-ledger h3 {
+  font-size: 1.02rem;
+  overflow-wrap: anywhere;
+}
+.story-ledger p {
+  margin-top: 2px;
+}
+.event-row {
+  --cols: 4rem minmax(0, 1fr) !important;
+}
+.event-date {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 56px;
+  height: 56px;
+  border: 1.5px solid var(--indigo-800);
+  color: var(--indigo-900);
+  line-height: 1;
+}
+.event-date strong {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.event-date span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  margin-top: 3px;
+}
+
+/* ---- news lead ---- */
+.news-band {
+  border-top: 1px solid var(--rule);
+}
+.news-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--s-7);
+  align-items: start;
+}
+.news-lead-media {
+  display: block;
+}
+.news-lead-media img,
+.news-lead-media .motif-frame {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.news-lead h3 a {
+  text-decoration: none;
+}
+.news-lead h3 a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--madder-300);
+}
+
+/* ---- spotlight ---- */
+.spotlight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-6);
+  padding: var(--s-7);
+}
+.spotlight-media img {
+  width: 280px;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+@media (max-width: 1024px) {
+  .stations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .boards,
+  .news-lead {
+    grid-template-columns: 1fr;
+    gap: var(--s-7);
+  }
+}
+
+@media (max-width: 620px) {
+  .program-ledger .ledger-row {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .program-mark {
+    width: 56px;
+    height: 56px;
+  }
+  .program-mark .motif {
+    width: 44px;
+  }
+  .program-deadline {
+    grid-column: 1 / -1;
+    justify-items: start;
+    grid-auto-flow: column;
+    justify-content: start;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .stations {
+    grid-template-columns: 1fr;
+  }
+  .spotlight {
+    grid-template-columns: 1fr;
+    padding: var(--s-5);
+  }
+  .spotlight-media img {
+    width: 100%;
+  }
+  .medallion-field {
+    padding: var(--s-5) var(--s-4) var(--s-8);
+  }
+  .story-ledger .ledger-row {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+}

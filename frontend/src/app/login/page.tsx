@@ -1,59 +1,92 @@
 "use client";
 
 import Link from "next/link";
-import { Eye, EyeOff, LogIn } from "lucide-react";
-import { FormEvent, useState } from "react";
+import { ArrowLeft, Eye, EyeOff, LogIn } from "lucide-react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers";
+import { Brand } from "@/components/public-header";
+import { Goel } from "@/components/ui/motif";
+
+/** Only same-site portal paths are honoured as a return target. */
+function nextTarget() {
+  if (typeof window === "undefined") return null;
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/portal/") && !next.startsWith("//")
+    ? next
+    : null;
+}
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user, ready } = useAuth();
   const router = useRouter();
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+
+  useEffect(() => {
+    if (ready && user)
+      router.replace(
+        user.account_status === "approved"
+          ? nextTarget() || "/portal/dashboard"
+          : "/portal/pending",
+      );
+  }, [ready, user, router]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setBusy(true);
     setError("");
-    const f = new FormData(e.currentTarget);
+    const form = new FormData(event.currentTarget);
     try {
       const auth = await login(
-        String(f.get("identifier")),
-        String(f.get("password")),
+        String(form.get("identifier")).trim(),
+        String(form.get("password")),
       );
       router.push(
         auth.user.account_status === "approved"
-          ? "/portal/dashboard"
+          ? nextTarget() || "/portal/dashboard"
           : "/portal/pending",
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Giriş alınmadı");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Giriş alınmadı. Məlumatları yoxlayıb yenidən cəhd edin.",
+      );
     } finally {
       setBusy(false);
     }
   }
+
   return (
-    <main className="auth-page">
-      <section className="auth-art">
-        <div>
-          <div className="eyebrow">Innovation Hub</div>
-          <h1>Yenidən xoş gəldiniz</h1>
+    <div className="auth">
+      <aside className="auth-art">
+        <Brand />
+        <div className="auth-art-body stack" style={{ "--gap": "24px" } as React.CSSProperties}>
+          <div className="auth-art-motif">
+            <Goel seed="kabinet" k={9} animate />
+          </div>
+          <h2>Müraciətlərin, komandan və qərarlar bir yerdə.</h2>
           <p>
-            Tələbə komandalarına, universitet resurslarına və inkubasiya
-            proqramlarına vahid hesabla qoşulun.
+            Göndərdiyin hər müraciətin hansı düyündə olduğunu, ofisin cavabını
+            və proqram qərarlarını kabinetində görürsən.
           </p>
         </div>
-      </section>
-      <section className="auth-form">
-        <form className="form-shell form-grid" onSubmit={submit}>
-          <div>
-            <div className="eyebrow">Tələbə portalı</div>
-            <h2>Daxil ol</h2>
-            <p className="muted">
-              Email, tələbə bileti və ya istifadəçi adından istifadə edin.
+        <Link className="auth-back" href="/">
+          <ArrowLeft size={16} /> Ana səhifə
+        </Link>
+      </aside>
+
+      <main id="main" className="auth-panel">
+        <form className="auth-form" onSubmit={submit} noValidate={false}>
+          <div className="stack" style={{ "--gap": "8px" } as React.CSSProperties}>
+            <h1>Daxil ol</h1>
+            <p className="soft">
+              Email, tələbə bileti nömrəsi və ya istifadəçi adı ilə.
             </p>
           </div>
+
           <div className="field">
             <label htmlFor="identifier">Email və ya tələbə bileti</label>
             <input
@@ -62,19 +95,20 @@ export default function LoginPage() {
               name="identifier"
               required
               autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-invalid={error ? true : undefined}
             />
           </div>
+
           <div className="field">
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <div className="spread" style={{ alignItems: "baseline" }}>
               <label htmlFor="password">Şifrə</label>
-              <Link
-                href="/forgot-password"
-                style={{ color: "var(--blue)", fontSize: 14 }}
-              >
-                Şifrəni unutmusunuz?
+              <Link className="faint" href="/forgot-password">
+                Şifrəni unutmusan?
               </Link>
             </div>
-            <div style={{ position: "relative" }}>
+            <div className="password-field">
               <input
                 className="input"
                 id="password"
@@ -82,51 +116,43 @@ export default function LoginPage() {
                 required
                 type={show ? "text" : "password"}
                 autoComplete="current-password"
+                aria-invalid={error ? true : undefined}
               />
               <button
                 type="button"
-                aria-label="Şifrəni göstər"
-                onClick={() => setShow(!show)}
-                style={{
-                  position: "absolute",
-                  right: 10,
-                  top: 11,
-                  border: 0,
-                  background: "transparent",
-                }}
+                className="password-toggle"
+                aria-label={show ? "Şifrəni gizlət" : "Şifrəni göstər"}
+                aria-pressed={show}
+                onClick={() => setShow((value) => !value)}
               >
-                {show ? <EyeOff size={20} /> : <Eye size={20} />}
+                {show ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
             </div>
           </div>
-          {error && (
-            <div className="error" role="alert">
-              {error}
+
+          {error ? (
+            <div className="notice" data-tone="stop" role="alert">
+              <LogIn size={18} aria-hidden="true" />
+              <div>
+                <strong>Giriş alınmadı</strong>
+                <p>{error}</p>
+              </div>
             </div>
-          )}
-          <button className="btn btn-primary" disabled={busy}>
-            {busy ? (
-              "Yoxlanılır…"
-            ) : (
-              <>
-                Daxil ol <LogIn size={18} />
-              </>
-            )}
+          ) : null}
+
+          <button className="btn btn-primary btn-lg btn-block" disabled={busy}>
+            {busy ? "Yoxlanılır…" : "Daxil ol"}
           </button>
-          <p className="muted" style={{ textAlign: "center" }}>
-            Hesabınız yoxdur?{" "}
-            <Link
-              href="/register"
-              style={{ color: "var(--blue)", fontWeight: 700 }}
-            >
-              Qeydiyyatdan keçin
-            </Link>
+
+          <p className="auth-alt">
+            Hesabın yoxdur? <Link href="/register">Qeydiyyatdan keç</Link>
+            <span className="faint">
+              Tələbə bileti və universitet emaili kifayətdir; hesabı ofis
+              təsdiqləyir.
+            </span>
           </p>
-          <Link href="/" style={{ textAlign: "center", fontSize: 14 }}>
-            ← Ana səhifə
-          </Link>
         </form>
-      </section>
-    </main>
+      </main>
+    </div>
   );
 }

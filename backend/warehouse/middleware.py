@@ -1,6 +1,7 @@
 import logging
 
-from django.http import HttpResponseForbidden
+from django.core.exceptions import PermissionDenied
+from django.http import Http404, HttpResponseForbidden
 from django.utils.deprecation import MiddlewareMixin
 
 from .permissions import can_access_section
@@ -65,6 +66,9 @@ class ExceptionLoggingMiddleware(MiddlewareMixin):
         return HttpResponseForbidden('Bu bölmə üçün icazə yoxdur.')
 
     def process_exception(self, request, exception):
+        # 404 and 403 are expected control flow, not crashes; Django answers them itself.
+        if isinstance(exception, (Http404, PermissionDenied)):
+            return None
         user_id = None
         if hasattr(request, 'user') and request.user.is_authenticated:
             user_id = request.user.id

@@ -75,5 +75,7 @@ htmlcov/
 
 # Uploads and temporary import files
 backend/media/
+# Private uploads (student application attachments, business plans); never commit.
+private_media/
 backend/tmp_imports/
 yeni-hub./yeni-hub/uploads/
