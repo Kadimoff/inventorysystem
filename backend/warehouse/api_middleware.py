@@ -7,6 +7,7 @@ from django.db import OperationalError, ProgrammingError
 from django.http import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
 
+from .client_ip import client_ip
 from .models import ApiRequestLog
 
 
@@ -15,10 +16,7 @@ def _api_framework(path):
 
 
 def _client_ip(request):
-    forwarded_for = (request.META.get('HTTP_X_FORWARDED_FOR') or '').strip()
-    if forwarded_for:
-        return forwarded_for.split(',')[0].strip()
-    return (request.META.get('REMOTE_ADDR') or '').strip() or None
+    return client_ip(request)
 
 
 class ApiRequestMiddleware(MiddlewareMixin):

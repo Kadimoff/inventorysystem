@@ -1,12 +1,13 @@
 from datetime import timedelta
 from django.utils import timezone
+from .client_ip import client_ip
 from .models import AuditLog, Notification
 
 
 def _build_meta(request=None, meta=None):
     payload = dict(meta or {})
     if request is not None:
-        payload.setdefault('ip', request.META.get('REMOTE_ADDR', ''))
+        payload.setdefault('ip', client_ip(request) or '')
         payload.setdefault('user_agent', request.META.get('HTTP_USER_AGENT', '')[:255])
     return payload
 

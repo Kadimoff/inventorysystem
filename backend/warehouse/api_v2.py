@@ -33,6 +33,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from PIL import Image, UnidentifiedImageError
 
 from .audit import log_action
+from .client_ip import client_ip
 from .models import (
     Category,
     DeviceAssignment,
@@ -87,8 +88,7 @@ def _error(code, message, *, status=400, fields=None):
 
 
 def _client_ip(request):
-    forwarded = (request.META.get('HTTP_X_FORWARDED_FOR') or '').split(',')[0].strip()
-    return forwarded or request.META.get('REMOTE_ADDR') or None
+    return client_ip(request)
 
 
 def _absolute_url(request, file_field):
