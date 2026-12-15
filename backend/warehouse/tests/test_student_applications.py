@@ -608,3 +608,67 @@ class ApplicationsInboxTests(PrivateStorageMixin, TestCase):
         self.assertNotIn(self.approved.reference, text)
         self.assertNotIn('Gizli qaralama', text)
         self.assertRegex(response['Content-Disposition'], r'attachment; filename="muracietler-\d{8}\.csv"')
+
+
+@override_settings(
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    FRONTEND_PUBLIC_URL='https://hub.example.test',
+    DEFAULT_FROM_EMAIL='hub@example.test',
+)
+class StudentApplicationEmailTests(TestCase):
+    def setUp(self):
+        self.student = make_student('poct')
+        self.student.user.email = 'poct.student@example.test'
+        self.student.user.save(update_fields=['email'])
+        self.operator = User.objects.create_user('op-mail', password='x')
+        self.row = StudentApplication.objects.create(
+            student=self.student, title='T', description='D', category='mentorship',
+            status=StudentApplication.Status.SUBMITTED, submitted_at=timezone.now(),
+        )
+
+    def test_status_change_emails_student_after_commit(self):
+        from django.core import mail
+
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            service.staff_review(self.row, actor=self.operator, status='in_review')
+            service.staff_review(self.row, actor=self.operator, status='needs_info', response_note='Büdcə planı lazımdır.')
+            self.assertEqual(len(mail.outbox), 0)  # nothing leaves before commit
+        self.assertEqual(len(callbacks), 2)
+        self.assertEqual(len(mail.outbox), 2)
+        message = mail.outbox[1]
+        self.assertEqual(message.to, ['poct.student@example.test'])
+        self.assertEqual(message.from_email, 'hub@example.test')
+        self.assertIn(self.row.reference, message.subject)
+        self.assertIn('Büdcə planı lazımdır.', message.body)
+        self.assertIn(f'https://hub.example.test/portal/applications/{self.row.pk}', message.body)
+
+    def test_internal_only_change_sends_no_email(self):
+        from django.core import mail
+
+        with self.captureOnCommitCallbacks(execute=True):
+            service.staff_review(self.row, actor=self.operator, priority='high', internal_note='Daxili')
+        self.assertEqual(mail.outbox, [])
+
+    def test_missing_address_or_switch_off_sends_nothing(self):
+        from django.core import mail
+
+        self.student.user.email = ''
+        self.student.user.save(update_fields=['email'])
+        with self.captureOnCommitCallbacks(execute=True):
+            service.staff_review(self.row, actor=self.operator, status='in_review')
+        self.assertEqual(mail.outbox, [])
+        self.assertEqual(Notification.objects.filter(recipient=self.student.user).count(), 1)
+
+        self.student.user.email = 'poct.student@example.test'
+        self.student.user.save(update_fields=['email'])
+        with override_settings(STUDENT_APPLICATION_EMAILS=False), self.captureOnCommitCallbacks(execute=True):
+            service.staff_review(self.row, actor=self.operator, status='approved')
+        self.assertEqual(mail.outbox, [])
+
+    def test_mail_failure_does_not_break_review(self):
+        with mock.patch('warehouse.student_applications.send_mail', side_effect=OSError('smtp down')):
+            # callbacks run when the capture block exits, so the log assertion wraps it
+            with self.assertLogs('warehouse.student_applications', 'WARNING'), self.captureOnCommitCallbacks(execute=True):
+                service.staff_review(self.row, actor=self.operator, status='in_review')
+        self.row.refresh_from_db()
+        self.assertEqual(self.row.status, StudentApplication.Status.IN_REVIEW)

@@ -300,6 +300,8 @@ EMAIL_USE_TLS = _env_bool('EMAIL_USE_TLS', True)
 EMAIL_USE_SSL = _env_bool('EMAIL_USE_SSL', False)
 EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '20'))
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@inventory.local')
+# Mirror student application status changes to the student's email (in-app notice is always sent).
+STUDENT_APPLICATION_EMAILS = _env_bool('STUDENT_APPLICATION_EMAILS', True)
 
 SESSION_COOKIE_SECURE = _env_bool('SESSION_COOKIE_SECURE', not DEBUG)
 CSRF_COOKIE_SECURE = _env_bool('CSRF_COOKIE_SECURE', not DEBUG)

@@ -5,8 +5,11 @@ go through these helpers so status transitions, the timeline, student
 notifications and audit records stay consistent.
 """
 
+import logging
 from pathlib import Path
 
+from django.conf import settings
+from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 from django.utils.text import get_valid_filename
@@ -14,6 +17,8 @@ from django.utils.text import get_valid_filename
 from .audit import create_notification, log_action
 from .models import StudentApplication, StudentApplicationEvent
 
+
+logger = logging.getLogger(__name__)
 
 Status = StudentApplication.Status
 
@@ -165,16 +170,53 @@ def _record_event(application, *, status_from, status_to, actor, note='', visibl
     )
 
 
+def _email_student(user, *, subject, message, action_url, application_id):
+    """Mirror an in-app notification to the student's email once the transaction commits."""
+    if not getattr(settings, 'STUDENT_APPLICATION_EMAILS', True):
+        return
+    address = (getattr(user, 'email', '') or '').strip()
+    if not address:
+        return
+    base = getattr(settings, 'FRONTEND_PUBLIC_URL', '').rstrip('/')
+    link = f'{base}{action_url}' if base else action_url
+    body = (
+        f'{message}\n\n'
+        f'Müraciətə baxmaq üçün: {link}\n\n'
+        'ASOIU Startap və Texnologiya Transferi Ofisi · Innovation Hub\n'
+        'Bu məktub avtomatik göndərilib; cavab yazmağa ehtiyac yoxdur.'
+    )
+
+    def send():
+        try:
+            send_mail(f'Innovation Hub · {subject}', body, settings.DEFAULT_FROM_EMAIL, [address])
+        except Exception:  # mail outage must never break the status change
+            logger.warning(
+                'student application email failed',
+                exc_info=True,
+                extra={'application_id': application_id, 'user_id': user.pk},
+            )
+
+    transaction.on_commit(send)
+
+
 def _notify_student(application, message, *, title='Müraciət statusu'):
     user = application.student.user if application.student_id else None
     if not user:
         return
+    action_url = f'/portal/applications/{application.pk}'
     create_notification(
         message[:255],
         recipient=user,
         title=title,
         notification_type='student_application',
-        action_url=f'/portal/applications/{application.pk}',
+        action_url=action_url,
+    )
+    _email_student(
+        user,
+        subject=f'{title}: {application.reference}',
+        message=message,
+        action_url=action_url,
+        application_id=application.pk,
     )
 
 
