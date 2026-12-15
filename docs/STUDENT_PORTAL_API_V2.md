@@ -41,6 +41,38 @@ API_V2_CSRF_COOKIE_DOMAIN=.example.com
 - Proqramlar: `/programs/`, `/me/program-applications/*`
 - Sorğular: `/surveys/`, `/surveys/{id}/`
 - Bildirişlər: `/notifications/`, `/notifications/{id}/read/`, `/notifications/read-all/`
+- E-müraciətlər: `/application-categories/`, `/me/applications/*` (aşağıda)
+- Elanlar: `/public/announcements/`, `/public/announcements/{slug}/` (xəbər formatı; `public/bootstrap/` da `announcements` qaytarır)
+
+## E-müraciətlər (`/me/applications/`)
+
+Tələbənin Startap və TTO ofisinə göndərdiyi elektron müraciət. Hər müraciət `MRC-<il>-<5 rəqəm>` nömrəsi alır. Bütün endpoint-lər təsdiqlənmiş tələbə JWT-si tələb edir. `application-categories/` isə açıqdır (AllowAny).
+
+| Metod | Yol | Qeyd |
+|---|---|---|
+| GET | `/application-categories/` | `[{value, label, description}]`: `startup_support`, `incubation`, `ip_patent`, `tech_transfer`, `prototype_lab`, `mentorship`, `funding`, `event_participation`, `document_request`, `other` |
+| GET | `/me/applications/?status=a,b` | Tələbənin öz müraciətləri, pagination ilə; `status` vergüllə ayrılmış filtrdir |
+| POST | `/me/applications/` | JSON və ya multipart. Sahələr: `category`, `title`, `description`, `expected_outcome`, `contact_email`, `contact_phone`, `team_id`, `attachment`. `submit: true` olarsa müraciət dərhal göndərilir. Cavab: `201` |
+| GET / PATCH | `/me/applications/{id}/` | PATCH yalnız `draft` və `needs_info` statusunda işləyir, əks halda `409 not_editable`. Faylı silmək üçün `remove_attachment: true` |
+| POST | `/me/applications/{id}/submit/` | `draft`/`needs_info` → `submitted`. Başlıq və ya təsvir boşdursa `application_incomplete` |
+| POST | `/me/applications/{id}/withdraw/` | İxtiyari `note` (≤2000 simvol). Bağlı statusda `409 invalid_transition` |
+| GET | `/me/applications/{id}/attachment/` | Faylı yalnız sahibi endirə bilir (`private_media/`-dan, public URL yoxdur) |
+
+Statuslar: `draft`, `submitted`, `in_review`, `needs_info`, `approved`, `rejected`, `completed`, `withdrawn`. Cavab obyektinin açarları:
+
+- əsas: `id`, `reference`, `category`, `category_label`, `title`, `description`, `expected_outcome`, `team`;
+- əlaqə və fayl: `contact_email`, `contact_phone`, `attachment_name`;
+- status: `status`, `status_label`, `response_note`;
+- tarixlər: `submitted_at`, `reviewed_at`, `closed_at`, `created_at`, `updated_at`;
+- `timeline`: yalnız tələbəyə görünən hadisələr;
+- icazə bayraqları: `can_edit`, `can_submit`, `can_withdraw`.
+
+Operator tərəfi Django-dadır:
+- `/applications/`: inbox, CSV ixracı və `/applications/{id}/` baxış forması;
+- `/announcements-admin/`;
+- `/tto/` (Startap və TTO paneli).
+
+Tələbəyə görünən hər status dəyişikliyi in-app bildiriş yaradır. Başlığı status və nömrədən ibarətdir, məsələn `Baxılır · MRC-2026-00003`. Eyni mətn commit-dən sonra emailə də göndərilir; bunu `STUDENT_APPLICATION_EMAILS=0` söndürür.
 
 Uğurlu cavab `{"data": ...}`; siyahılar əlavə `meta` pagination bloku qaytarır. Xəta cavabı `{"error":{"code":"...","message":"...","fields":{}}}` formasındadır.
 
