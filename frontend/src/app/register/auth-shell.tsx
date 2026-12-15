@@ -32,7 +32,7 @@ export function AuthShell({
           {note}
         </div>
         <p className="pub-auth-foot">
-          Azərbaycan Dövlət Neft və Sənaye Universiteti · Startap və TTO
+          ASOIU · Startap və TTO
         </p>
       </aside>
       <main id="main" className="auth-panel">

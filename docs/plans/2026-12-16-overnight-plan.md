@@ -65,8 +65,11 @@ Cron: sessiya daxili, hər 20 dəqiqədən bir (`7,27,47 1-8 * * *`), 08:40-dan 
 | 5 | Frontend public + auth səhifələri redesign | FE-public agent | ✅ |
 | 6 | Frontend portal səhifələri redesign + müraciət səhifələri + enum düzəlişləri (QA-002/003/004) | FE-portal agent | ✅ |
 | 7 | TTO dashboard (operator paneli) `/tto/` — agy yazdı, Claude qoşdu + test | agy → Claude review | ✅ |
-| 8 | Vizual yoxlama (desktop/mobile), detector, finish review, DESIGN.md | Claude + reviewer | 🔄 |
+| 8 | Vizual yoxlama (desktop/mobile), detector, finish review, DESIGN.md | Claude + reviewer | 🔄 (review: ship ✅; DESIGN.md yazılır) |
 | 8b | Django admin boşluqları: 15 qeydiyyatsız model (proqramlar, proqram müraciətləri, sorğular, üzvlüklər, inline-lar) | agy → Claude review | ✅ |
+| 10 | Stok bütövlüyü: handover_return race, handover_delete stoku qaytarmır, seed_qa_audit qoruması (T-28) | Backend agent 2 | 🔄 |
+| 11 | E-müraciət statusu dəyişəndə tələbəyə email bildirişi (in-app artıq var) | növbəti | ⏳ |
+| 12 | Frontend E2E (`frontend/e2e`): e-müraciət axını spec-i | növbəti | ⏳ |
 | 9 | Yekun: testlər, commit, push, CODEX_HANDOFF, Obsidian, səhər hesabatı | Claude | ⏳ |
 
 ## Dizayn istiqaməti (qərar)
@@ -81,3 +84,4 @@ Xalça eskizi — kvadrat dəftər üzərində xalçaçının eskizi. İki mür�
 - 01:55 — portal redesign + e-müraciət UI yoxlandı (tsc/lint təmiz; operator needs_info → tələbə kabinetində görünür, E2E keçdi); commit `eca77f5` push edildi.
 - 02:00 — review skrinşotları `.impeccable/review/`-a çəkildi; detector: 1 advisory (grid fon, dünyanın materialı kimi əsaslandırılıb). Finish reviewer (təzə agent) işə salındı. agy: Django admin boşluqları.
 - 02:10 — Django admin boşluqları bağlandı (agy; OTP hash gizlədilib, sayğaclar read-only); testlər 140/140, 13 admin səhifəsi 200.
+- 02:25 — finish review: 1-ci raund `fix` (8 maddə) → batch `770c9fe` → 2-ci raund `fix` (login mobil + regressiya) → `54cb3cc` → son verdikt `ship`. Documenter DESIGN.md yazır. Backend agent 2: stok bütövlüyü baqları.
