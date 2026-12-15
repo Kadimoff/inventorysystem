@@ -25,6 +25,7 @@
 
 {% block content %}
 <div class="pd-header">
+  {% if program.cover %}<div class="media-frame" style="width:92px;aspect-ratio:1;"><img class="contain-media" src="{{ program.cover.url }}" alt="{{ program.name }}" /></div>{% endif %}
   <div class="pd-header-icon">
     <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
   </div>
@@ -35,8 +36,9 @@
   {% endif %}
 </div>
 
-{% if program.description %}
+{% if program.summary or program.description %}
 <div class="card" style="margin-bottom:16px;">
+  {% if program.summary %}<h3 style="margin-top:0;">{{ program.summary }}</h3>{% endif %}
   <p style="margin:0; color:var(--muted-strong);">{{ program.description }}</p>
 </div>
 {% endif %}
@@ -46,7 +48,28 @@
   {% if program.start_date %}<span class="pd-meta-pill">Başlanğıc: <strong>{{ program.start_date }}</strong></span>{% endif %}
   {% if program.end_date %}<span class="pd-meta-pill">Bitmə: <strong>{{ program.end_date }}</strong></span>{% endif %}
   {% if program.max_teams %}<span class="pd-meta-pill">Maks komanda: <strong>{{ program.max_teams }}</strong></span>{% endif %}
+  {% if program.max_students %}<span class="pd-meta-pill">Maks tələbə: <strong>{{ program.max_students }}</strong></span>{% endif %}
+  {% if program.application_deadline %}<span class="pd-meta-pill">Son müraciət: <strong>{{ program.application_deadline|date:"d.m.Y H:i" }}</strong></span>{% endif %}
+  {% if program.format %}<span class="pd-meta-pill">Format: <strong>{{ program.format }}</strong></span>{% endif %}
+  {% if program.location %}<span class="pd-meta-pill">Məkan: <strong>{{ program.location }}</strong></span>{% endif %}
 </div>
+
+{% if own_application %}
+<div class="modern-card" style="margin-bottom:16px;"><strong>Müraciətiniz:</strong> {{ own_application.get_status_display }}{% if own_application.admin_note %}<p>{{ own_application.admin_note }}</p>{% endif %}</div>
+{% elif application_open and request.user.student_profile %}
+<form method="post" action="/programs/{{ program.pk }}/apply/" class="modern-card form-modern" style="margin-bottom:16px;">
+  {% csrf_token %}<h3>Proqrama qoşul</h3>
+  <label>Startup (opsional)</label><select name="team"><option value="">Fərdi müraciət</option>{% for membership in request.user.student_profile.team_memberships.all %}<option value="{{ membership.team_id }}">{{ membership.team.name }}</option>{% endfor %}</select>
+  <label>Motivasiya</label><textarea name="motivation" rows="4" required placeholder="Bu proqram sizə və layihənizə necə kömək edəcək?"></textarea>
+  <button class="btn" type="submit">Müraciət et</button>
+</form>
+{% endif %}
+
+{% if roles.is_admin and applications %}
+<div class="pd-section modern-card"><h3>Tələbə müraciətləri ({{ applications|length }})</h3>
+{% for app in applications %}<div class="pd-team-card"><div><strong>{{ app.student.full_name }}</strong><div class="pd-team-students">{{ app.team.name|default:"Fərdi" }} · {{ app.motivation|truncatechars:90 }}</div></div><form method="post" action="/programs/{{ program.pk }}/applications/{{ app.pk }}/review/" class="command-actions">{% csrf_token %}<select name="status">{% for value,label in application_statuses %}<option value="{{ value }}" {% if app.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><input name="admin_note" value="{{ app.admin_note }}" placeholder="Admin qeydi"/><button class="btn-outline" type="submit">Yenilə</button></form></div>{% endfor %}
+</div>
+{% endif %}
 
 <div class="pd-section">
   <h3>Qeydiyyatlı komandalar ({{ enrollments|length }})</h3>

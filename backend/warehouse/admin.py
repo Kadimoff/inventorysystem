@@ -28,13 +28,16 @@ from .models import (
     TeamRequest,
     ProductRequest,
     ProductRequestItem,
-    CommunityPost,
-    CommunityChannel,
-    CommunityDirectMessage,
     RolePermissionRule,
     ImportMapping,
     Supplier,
     Purchase,
+    TeamMembership,
+    IdeaStageHistory,
+    IncubationProgram,
+    ProgramEnrollment,
+    ProgramApplication,
+    PasswordResetChallenge,
 )
 
 
@@ -96,9 +99,10 @@ class InventoryBalanceInline(admin.TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('sku', 'name', 'category', 'unit', 'price', 'min_stock', 'is_active', 'image')
-    search_fields = ('sku', 'name')
-    list_filter = ('category', 'is_active')
+    list_display = ('inventory_number', 'sku', 'name', 'tracking_mode', 'category', 'unit', 'price', 'min_stock', 'is_active', 'image')
+    search_fields = ('=inventory_number', 'sku', 'name')
+    list_filter = ('tracking_mode', 'category', 'is_active')
+    readonly_fields = ('inventory_number',)
     inlines = [InventoryBalanceInline]
 
 
@@ -128,6 +132,11 @@ class StudentSkillInline(admin.TabularInline):
     extra = 0
 
 
+class TeamMembershipInline(admin.TabularInline):
+    model = TeamMembership
+    extra = 0
+
+
 @admin.register(Team)
 class TeamAdmin(admin.ModelAdmin):
     list_display = ('name', 'startup_names', 'category', 'score_percent', 'is_active', 'color_hex', 'created_at')
@@ -145,7 +154,7 @@ class StudentAdmin(admin.ModelAdmin):
     list_display = ('full_name', 'team', 'email', 'phone', 'is_active')
     search_fields = ('full_name', 'email', 'phone')
     list_filter = ('team', 'is_active')
-    inlines = [StudentSkillInline]
+    inlines = [StudentSkillInline, TeamMembershipInline]
 
 
 @admin.register(StudentRole)
@@ -195,9 +204,9 @@ class AuditLogAdmin(admin.ModelAdmin):
 
 @admin.register(Notification)
 class NotificationAdmin(admin.ModelAdmin):
-    list_display = ('created_at', 'level', 'message', 'product', 'is_read')
-    list_filter = ('level', 'is_read')
-    search_fields = ('message',)
+    list_display = ('created_at', 'recipient', 'notification_type', 'title', 'level', 'is_read')
+    list_filter = ('notification_type', 'level', 'is_read')
+    search_fields = ('title', 'message', 'recipient__username')
 
 
 @admin.register(ApiIdempotencyKey)
@@ -268,8 +277,8 @@ class ProductRequestItemInline(admin.TabularInline):
 
 @admin.register(ProductRequest)
 class ProductRequestAdmin(admin.ModelAdmin):
-    list_display = ('id', 'created_at', 'requested_by', 'status', 'reviewed_by')
-    list_filter = ('status',)
+    list_display = ('id', 'created_at', 'requested_by', 'team', 'requested_duration', 'status', 'reviewed_by')
+    list_filter = ('status', 'requested_duration')
     search_fields = ('requested_by__username', 'review_note', 'note')
     inlines = [ProductRequestItemInline]
 
@@ -281,25 +290,12 @@ class TeamRequestAdmin(admin.ModelAdmin):
     search_fields = ('name', 'startup_names', 'requested_by__username')
 
 
-@admin.register(CommunityPost)
-class CommunityPostAdmin(admin.ModelAdmin):
-    list_display = ('id', 'created_at', 'topic_key', 'channel', 'author', 'author_student', 'parent')
-    search_fields = ('author__username', 'content', 'author_student__full_name')
-    list_filter = ('topic_key', 'created_at')
-
-
-@admin.register(CommunityChannel)
-class CommunityChannelAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'slug', 'created_by', 'is_active', 'created_at')
-    search_fields = ('name', 'slug')
-    list_filter = ('is_active',)
-
-
-@admin.register(CommunityDirectMessage)
-class CommunityDirectMessageAdmin(admin.ModelAdmin):
-    list_display = ('id', 'created_at', 'sender', 'recipient')
-    search_fields = ('sender__username', 'recipient__username', 'content')
-    list_filter = ('created_at',)
+@admin.register(PasswordResetChallenge)
+class PasswordResetChallengeAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'user', 'expires_at', 'used_at', 'requested_ip')
+    list_filter = ('created_at', 'expires_at', 'used_at')
+    search_fields = ('user__username', 'user__email')
+    readonly_fields = ('user', 'token_hash', 'expires_at', 'used_at', 'requested_ip', 'created_at')
 
 
 @admin.register(RolePermissionRule)
@@ -325,4 +321,3 @@ class SupplierAdmin(admin.ModelAdmin):
 class PurchaseAdmin(admin.ModelAdmin):
     list_display = ('supplier', 'product', 'quantity', 'unit_price', 'status', 'created_at')
     list_filter = ('status',)
-

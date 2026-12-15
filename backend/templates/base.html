@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{% block title %}Anbar Paneli{% endblock %}</title>
   <link rel="icon" type="image/x-icon" href="{% static 'favicon.ico' %}" />
+  <link rel="stylesheet" href="{% static 'warehouse/redesign.css' %}" />
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
     :root {
@@ -387,9 +388,6 @@
       visibility: hidden;
       transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
       pointer-events: none;
-    }
-    #messages-panel {
-      top: 62px;
     }
     .notify-panel.open {
       opacity: 1;
@@ -911,10 +909,6 @@
         <span class="notify-dot">{{ notifications_unread_count }}</span>
       {% endif %}
     </button>
-    <button id="messages-toggle" class="notify-toggle" type="button" aria-expanded="false" aria-controls="messages-panel" title="Mesajlar">
-      💬
-      <span class="notify-dot">0</span>
-    </button>
     <div id="notify-panel" class="notify-panel">
       <div class="notify-head">
         <strong>Bildirişlər</strong>
@@ -931,29 +925,14 @@
         </a>
       </div>
     </div>
-    <div id="messages-panel" class="notify-panel">
-      <div class="notify-head">
-        <strong>Mesajlar</strong>
-        <span class="notify-count">Yeni: 0</span>
-      </div>
-      <div class="notify-actions">
-        <a class="notify-link" href="/messages/">
-          <span>Mesajlar panelinə keç</span>
-          <span>→</span>
-        </a>
-        <a class="notify-link" href="/messages/">
-          <span>Matrix session yoxla</span>
-          <span>→</span>
-        </a>
-      </div>
-    </div>
   </aside>
   <div class="layout">
     <aside class="sidebar">
       <div class="sidebar-brand">
         <img src="{% static 'teamcalibralogo.png' %}" alt="Teamcalibre logo" />
+        <button id="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="main-side-menu">Menyu</button>
       </div>
-      <nav class="side-menu" aria-label="Main sidebar menu">
+      <nav class="side-menu" id="main-side-menu" aria-label="Main sidebar menu">
         {% if section_access.dashboard %}
           <a class="side-parent-link single {% if active_page == 'dashboard' %}active{% endif %}" href="/">
             <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
@@ -1067,9 +1046,9 @@
           </div>
         {% endif %}
 
-        {% if section_access.notifications or section_access.matrix_messages or section_access.community_profiles or roles.is_admin and section_access.news_admin or roles.is_admin and section_access.events_admin %}
+        {% if section_access.notifications or roles.is_admin and section_access.news_admin or roles.is_admin and section_access.events_admin %}
           <div class="side-group">
-            <button class="side-parent-link {% if active_page == 'notifications' or active_page == 'matrix_messages' or active_page == 'community_profiles' or active_page == 'news_admin' or active_page == 'events_admin' %}active{% endif %}" type="button">
+            <button class="side-parent-link {% if active_page == 'notifications' or active_page == 'news_admin' or active_page == 'events_admin' %}active{% endif %}" type="button">
               <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
               <span class="side-label">Məzmun və kommunikasiya</span>
               <svg class="side-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -1084,28 +1063,10 @@
                   {% endif %}
                 </a>
               {% endif %}
-              {% if section_access.matrix_messages %}
-                <a class="side-link sub {% if active_page == 'matrix_messages' %}active{% endif %}" href="/messages/">
-                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                  Mesajlar (Matrix)
-                </a>
-              {% endif %}
-              {% if section_access.community_profiles %}
-                <a class="side-link sub {% if active_page == 'community_profiles' %}active{% endif %}" href="/community/profiles/">
-                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M17 11V7"/><path d="M15 9h4"/><path d="M5 21v-2a4 4 0 0 1 4-4h1a4 4 0 0 1 4 4v2"/><path d="M16 21v-2a4 4 0 0 1 3-3.87"/></svg>
-                  İcma Profilləri
-                </a>
-              {% endif %}
-              {% if roles.is_admin and section_access.news_admin %}
-                <a class="side-link sub {% if active_page == 'news_admin' %}active{% endif %}" href="/news-admin/">
+              {% if request.user.is_superuser %}
+                <a class="side-link sub {% if active_page == 'content_admin' %}active{% endif %}" href="/content-admin/">
                   <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
-                  Xəbərlər
-                </a>
-              {% endif %}
-              {% if roles.is_admin and section_access.events_admin %}
-                <a class="side-link sub {% if active_page == 'events_admin' %}active{% endif %}" href="/events-admin/">
-                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                  Tədbirlər
+                  Kontent mərkəzi
                 </a>
               {% endif %}
             </div>
@@ -1300,17 +1261,15 @@
           const next = current === 'dark' ? 'light' : 'dark';
           applyUiTheme(next);
           try {
-            localStorage.setItem('matrix.theme.mode.v1', JSON.stringify(next === 'dark' ? 'dark' : 'light'));
+            localStorage.setItem('inventory.theme.mode.v1', JSON.stringify(next === 'dark' ? 'dark' : 'light'));
           } catch (e) {}
         });
       }
 
       const notifyToggle = document.getElementById('notify-toggle');
       const notifyPanel = document.getElementById('notify-panel');
-      const messagesToggle = document.getElementById('messages-toggle');
-      const messagesPanel = document.getElementById('messages-panel');
       const notifyRail = document.querySelector('.notify-rail');
-      if (notifyToggle && notifyPanel && messagesToggle && messagesPanel) {
+      if (notifyToggle && notifyPanel) {
         const notifyMargin = 14;
         const notifyPosKey = 'notify:rail:pos:v1';
         let pointerDown = false;
@@ -1412,22 +1371,11 @@
           notifyToggle.setAttribute('aria-expanded', 'false');
         };
         const openNotify = () => {
-          closeMessages();
           notifyPanel.classList.add('open');
           notifyToggle.setAttribute('aria-expanded', 'true');
         };
-        const closeMessages = () => {
-          messagesPanel.classList.remove('open');
-          messagesToggle.setAttribute('aria-expanded', 'false');
-        };
-        const openMessages = () => {
-          closeNotify();
-          messagesPanel.classList.add('open');
-          messagesToggle.setAttribute('aria-expanded', 'true');
-        };
         const closeAllFloatingPanels = () => {
           closeNotify();
-          closeMessages();
         };
 
         const attachDrag = (toggleEl) => {
@@ -1491,7 +1439,6 @@
 
         if (themeToggle) attachDrag(themeToggle);
         attachDrag(notifyToggle);
-        attachDrag(messagesToggle);
 
         notifyToggle.addEventListener('click', () => {
           if (suppressClickOnce) {
@@ -1505,24 +1452,10 @@
           }
         });
 
-        messagesToggle.addEventListener('click', () => {
-          if (suppressClickOnce) {
-            suppressClickOnce = false;
-            return;
-          }
-          if (messagesPanel.classList.contains('open')) {
-            closeMessages();
-          } else {
-            openMessages();
-          }
-        });
-
         document.addEventListener('click', (event) => {
           if (themeToggle && themeToggle.contains(event.target)) return;
           if (notifyToggle.contains(event.target)) return;
-          if (messagesToggle.contains(event.target)) return;
           if (notifyPanel.contains(event.target)) return;
-          if (messagesPanel.contains(event.target)) return;
           closeAllFloatingPanels();
         });
 
@@ -1536,6 +1469,13 @@
           persistPos();
         });
       }
+    });
+    const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+    const mobileSidebar = document.querySelector('.sidebar');
+    mobileMenuToggle?.addEventListener('click', () => {
+      const open = mobileSidebar?.classList.toggle('mobile-open');
+      mobileMenuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      mobileMenuToggle.textContent = open ? 'Bağla' : 'Menyu';
     });
   </script>
 </body>

@@ -17,6 +17,9 @@ class NewsEventsAdminPanelTests(TestCase):
             email='news_admin@example.com',
         )
         self.admin_user.groups.add(self.admin_group)
+        self.admin_user.is_superuser = True
+        self.admin_user.is_staff = True
+        self.admin_user.save(update_fields=['is_superuser', 'is_staff'])
 
         self.student_user = User.objects.create_user(
             username='news_student_user',
@@ -34,19 +37,19 @@ class NewsEventsAdminPanelTests(TestCase):
 
     def test_admin_can_open_news_and_events_pages(self):
         self.client.force_login(self.admin_user)
-        news_response = self.client.get('/news-admin/')
-        events_response = self.client.get('/events-admin/')
+        news_response = self.client.get('/news-admin/', follow=True)
+        events_response = self.client.get('/events-admin/', follow=True)
         self.assertEqual(news_response.status_code, 200)
         self.assertEqual(events_response.status_code, 200)
-        self.assertContains(news_response, 'Xəbərlər')
-        self.assertContains(events_response, 'Tədbirlər')
+        self.assertContains(news_response, 'Kontent mərkəzi')
+        self.assertContains(events_response, 'Kontent mərkəzi')
 
-    def test_operator_can_open_news_and_events_pages(self):
+    def test_operator_cannot_open_news_and_events_pages(self):
         self.client.force_login(self.operator_user)
         news_response = self.client.get('/news-admin/')
         events_response = self.client.get('/events-admin/')
-        self.assertEqual(news_response.status_code, 200)
-        self.assertEqual(events_response.status_code, 200)
+        self.assertEqual(news_response.status_code, 403)
+        self.assertEqual(events_response.status_code, 403)
 
     def test_admin_can_create_news_and_event_items(self):
         self.client.force_login(self.admin_user)

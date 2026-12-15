@@ -36,6 +36,9 @@ class ApiMediaCmsTests(TestCase):
             email='media_admin@example.com',
         )
         self.admin_user.groups.add(admin_group)
+        self.admin_user.is_superuser = True
+        self.admin_user.is_staff = True
+        self.admin_user.save(update_fields=['is_superuser', 'is_staff'])
 
     def test_student_cannot_access_cms_media(self):
         self.client.force_login(self.student_user)
@@ -80,4 +83,3 @@ class ApiMediaCmsTests(TestCase):
         delete_response = self.client.delete(f'/api/v1/cms/media/{asset_id}/')
         self.assertEqual(delete_response.status_code, 200)
         self.assertFalse(MediaAsset.objects.filter(pk=asset_id).exists())
-

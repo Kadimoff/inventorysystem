@@ -67,6 +67,8 @@ def upsert_product(*, sku, name, unit=None, price=None, category_name=None, desc
 def apply_movement(*, product, location, delta, movement_type, user=None, note='', allow_negative=False):
     balance = _get_or_create_locked_balance(product=product, location=location)
     delta_dec = _normalize_delta(delta=delta, movement_type=movement_type)
+    if product.tracking_mode == Product.TrackingMode.DEVICE and delta_dec != delta_dec.to_integral_value():
+        raise ValidationError('Cihaz məhsulları yalnız tam ədəd ilə əməliyyat oluna bilər.')
     old_quantity = to_decimal(balance.quantity)
     new_quantity = old_quantity + delta_dec
     if not allow_negative and new_quantity < 0:
@@ -105,6 +107,8 @@ def apply_movement(*, product, location, delta, movement_type, user=None, note='
 def set_balance(*, product, location, new_quantity, user=None, note='', allow_negative=False):
     balance = _get_or_create_locked_balance(product=product, location=location)
     new_qty = to_decimal(new_quantity)
+    if product.tracking_mode == Product.TrackingMode.DEVICE and new_qty != new_qty.to_integral_value():
+        raise ValidationError('Cihaz məhsulları yalnız tam ədəd ilə əməliyyat oluna bilər.')
     delta = new_qty - to_decimal(balance.quantity)
     if not allow_negative and new_qty < 0:
         raise ValidationError('Insufficient stock')

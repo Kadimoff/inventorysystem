@@ -47,11 +47,24 @@ def log_action(user, action, obj=None, changes=None, request=None, before=None, 
     )
 
 
-def create_notification(message, level='INFO', product=None):
+def create_notification(
+    message,
+    level='INFO',
+    product=None,
+    *,
+    recipient=None,
+    title='',
+    notification_type='',
+    action_url='',
+):
     Notification.objects.create(
         message=message,
         level=level,
         product=product,
+        recipient=recipient,
+        title=title,
+        notification_type=notification_type,
+        action_url=action_url,
     )
 
 

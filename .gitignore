@@ -14,8 +14,9 @@ var/
 sdist/
 develop-eggs/
 .installed.cfg
-lib/
-lib64/
+# Root-anchored: an unanchored `lib/` also swallowed frontend/src/lib/
+/lib/
+/lib64/
 
 # Virtual environments
 .venv/
@@ -35,8 +36,8 @@ static_collected/
 # Environment variables — NEVER commit secrets
 .env
 .env.*
-!.env.local.example
-!.env.production.example
+!.env.example
+!.env.*.example
 
 # Docker volumes / generated data
 postgres_data/
@@ -48,6 +49,8 @@ node_modules/
 .npm/
 dist/
 .cache/
+.next/
+*.tsbuildinfo
 
 # IDEs
 .idea/

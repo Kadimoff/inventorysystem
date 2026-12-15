@@ -414,9 +414,13 @@
       <label><input type="checkbox" id="select-all" /> Hamısını seç</label>
       <select id="bulk-action" name="action">
         <option value="">Əməliyyat seç</option>
+        <option value="set_category">Kateqoriyaya köçür</option>
         {% if roles.is_admin %}
           <option value="delete">Sil</option>
         {% endif %}
+      </select>
+      <select id="bulk-category" name="category" style="max-width:190px;display:none;">
+        <option value="">Kateqoriyasız</option>{% for category in categories %}<option value="{{ category.id }}">{% if category.parent %}{{ category.parent.name }} / {% endif %}{{ category.name }}</option>{% endfor %}
       </select>
       {% if roles.is_admin %}
         <select id="bulk-reason" name="reason" style="max-width:180px;">
@@ -438,6 +442,10 @@
     </div>
   </form>
 </div>
+{% endif %}
+
+{% if roles.is_admin or roles.is_operator %}
+<div class="modern-card" style="margin-bottom:12px;"><div class="page-command"><div><h3>Kateqoriya idarəetməsi</h3><p>Yeni kateqoriyanı burada yaradın, sonra seçilmiş məhsullara toplu tətbiq edin.</p></div><form id="category-create-form" class="command-actions">{% csrf_token %}<input name="name" placeholder="Yeni kateqoriya" required/><select name="parent"><option value="">Ana kateqoriya yoxdur</option>{% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select><button class="btn-outline">Yarat</button></form></div></div>
 {% endif %}
 
 {% if status == 'created' %}
@@ -504,6 +512,8 @@
   <div class="table-search-row">
     <input id="products-table-search" type="text" placeholder="Avadanlıqlarda axtar..." />
   </div>
+  <div class="split-layout products-command-layout">
+  <div style="overflow:auto;">
   <table class="products-table">
     <thead>
       <tr>
@@ -520,7 +530,7 @@
     </thead>
     <tbody>
       {% for p in products %}
-      <tr data-product-id="{{ p.id }}" data-unit="{{ p.unit|default:''|lower }}">
+      <tr data-product-id="{{ p.id }}" data-unit="{{ p.unit|default:''|lower }}" data-preview-name="{{ p.name }}" data-preview-code="{{ p.inventory_code }}" data-preview-image="{% if p.image %}{{ p.image.url }}{% endif %}">
         <td>
           {% if roles.is_admin or roles.is_operator %}
             <input type="checkbox" class="row-check" value="{{ p.id }}" />
@@ -529,6 +539,8 @@
           {% endif %}
         </td>
         <td>
+          <strong>{{ p.inventory_code }}</strong>
+          <div class="muted" style="font-size:11px;">SKU</div>
           {% if roles.is_admin or roles.is_operator %}
             <input class="quick-input" data-field="sku" type="text" value="{{ p.sku }}" />
           {% else %}
@@ -610,6 +622,14 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
+  <aside class="modern-card" id="product-preview-panel" style="position:sticky;top:18px;align-self:start;">
+    <div class="muted" style="font-size:12px;margin-bottom:9px;">CANLI MƏHSUL BAXIŞI</div>
+    <div class="media-frame" id="product-preview-media"><span class="muted">Məhsul sətrinə yaxınlaşın</span></div>
+    <h3 id="product-preview-name" style="margin:14px 0 4px;">Məhsul seçilməyib</h3>
+    <div id="product-preview-code" class="soft-chip">—</div>
+  </aside>
+  </div>
 </div>
 
 <div id="defect-modal" class="modal-overlay" aria-hidden="true">
@@ -660,6 +680,7 @@
   const selectAll = document.getElementById('select-all');
   const rowChecks = document.querySelectorAll('.row-check');
   const bulkAction = document.getElementById('bulk-action');
+  const bulkCategory = document.getElementById('bulk-category');
   const bulkReason = document.getElementById('bulk-reason');
   const bulkTeam = document.getElementById('bulk-team');
   const bulkNote = document.getElementById('bulk-note');
@@ -804,6 +825,7 @@
       const action = bulkAction.value;
       const reason = bulkReason ? bulkReason.value : '';
       const isDelete = action === 'delete';
+      if (bulkCategory) bulkCategory.style.display = action === 'set_category' ? 'inline-block' : 'none';
       const isStartupTeam = reason === 'STARTUP_TEAM';
       const isOther = reason === 'OTHER' || !reason;
       if (bulkReason) bulkReason.style.display = isDelete ? 'inline-block' : 'none';
@@ -852,6 +874,7 @@
       fd.append('team', bulkTeam.value);
       fd.append('note', bulkNote.value);
     }
+    if (action === 'set_category') fd.append('category', bulkCategory?.value || '');
     const resp = await fetch('/products/bulk/', {
       method: 'POST',
       body: fd,
@@ -879,6 +902,7 @@
         }
       });
     }
+    if (action === 'set_category') window.location.reload();
     setStatus(bulkStatus, 'Hazır', 'ok');
     notify('Əməliyyat tamamlandı', 'ok');
   });
@@ -1174,5 +1198,41 @@
       }, 600);
     });
   }
+  const previewPanel = document.getElementById('product-preview-panel');
+  const previewMedia = document.getElementById('product-preview-media');
+  const previewName = document.getElementById('product-preview-name');
+  const previewCode = document.getElementById('product-preview-code');
+  function showProductPreview(row) {
+    if (!row || !previewPanel) return;
+    previewName.textContent = row.dataset.previewName || 'Məhsul';
+    previewCode.textContent = row.dataset.previewCode || '—';
+    previewMedia.replaceChildren();
+    if (row.dataset.previewImage) {
+      const img = document.createElement('img');
+      img.src = row.dataset.previewImage;
+      img.alt = row.dataset.previewName || '';
+      img.className = 'contain-media';
+      previewMedia.appendChild(img);
+    } else {
+      const empty = document.createElement('span');
+      empty.className = 'muted';
+      empty.textContent = 'Şəkil yoxdur';
+      previewMedia.appendChild(empty);
+    }
+  }
+  document.querySelectorAll('.products-table tbody tr[data-product-id]').forEach((row) => {
+    row.addEventListener('mouseenter', () => showProductPreview(row));
+    row.addEventListener('focusin', () => showProductPreview(row));
+    row.addEventListener('click', () => showProductPreview(row));
+  });
+  const categoryCreateForm = document.getElementById('category-create-form');
+  categoryCreateForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const response = await fetch('/products/categories/create/', {method:'POST', body:new FormData(categoryCreateForm), credentials:'same-origin'});
+    const data = await response.json();
+    if (!data.ok) return notify(data.error || 'Kateqoriya yaradılmadı', 'error');
+    notify('Kateqoriya yaradıldı', 'ok');
+    window.location.reload();
+  });
 </script>
 {% endblock %}

@@ -9,36 +9,9 @@
 </div>
 
 <div class="card">
-  <form method="post">
+  <form method="post" enctype="multipart/form-data" class="form-modern">
     {% csrf_token %}
-    <div style="margin-bottom:12px;">
-      {{ form.name.label_tag }}<br/>
-      {{ form.name }}
-    </div>
-    <div style="margin-bottom:12px;">
-      <label>Startuplar (vergül ilə)</label><br/>
-      {{ form.startup_names }}
-    </div>
-    <div style="margin-bottom:12px;">
-      {{ form.description.label_tag }}<br/>
-      {{ form.description }}
-    </div>
-    <div style="margin-bottom:12px;">
-      <label>Kateqoriya</label><br/>
-      {{ form.category }}
-    </div>
-    <div style="margin-bottom:12px;">
-      <label>Rəng</label><br/>
-      {{ form.color_hex }}
-    </div>
-    <div style="margin-bottom:12px;">
-      <label>Komanda skoru (25%)</label><br/>
-      {{ form.score_percent }}
-    </div>
-    <div style="margin-bottom:12px;">
-      <label>Aktiv</label><br/>
-      {{ form.is_active }}
-    </div>
+    <div class="modern-grid">{{ form.as_p }}</div>
     <button class="btn" type="submit">Yadda saxla</button>
     <a class="btn-outline" href="/teams/">Ləğv et</a>
   </form>

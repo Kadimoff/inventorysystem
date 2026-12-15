@@ -23,7 +23,7 @@
   - `select_for_update()` ilə row-level lock tətbiq olunur.
 - `set_balance`:
   - Lock-lu işləyir, mənfi hədəf stok bloklanır (icazə yoxdursa).
-- Permission matrix:
+- İcazə cədvəli:
   - Operator: import apply edə bilmir (yalnız preview).
   - Operator: `set_balance` axınlarından bloklanır (quick update, bulk set, quick action SET, create/edit quantity set).
   - Admin override üçün ayrıca permission əlavə edildi: `warehouse.force_negative_stock`.

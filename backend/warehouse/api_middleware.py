@@ -37,14 +37,12 @@ class ApiRequestMiddleware(MiddlewareMixin):
         user = getattr(request, 'user', None)
         default_limit = int(getattr(settings, 'API_RATE_LIMIT_PER_MINUTE', 120))
         admin_limit = int(getattr(settings, 'API_RATE_LIMIT_ADMIN_PER_MINUTE', 1000))
-        matrix_limit = int(getattr(settings, 'API_RATE_LIMIT_MATRIX_PER_MINUTE', 360))
-        is_matrix_path = path.startswith('/api/v1/matrix/')
         if user and getattr(user, 'is_authenticated', False) and (
             getattr(user, 'is_superuser', False) or getattr(user, 'is_staff', False)
         ):
-            limit = max(admin_limit, matrix_limit if is_matrix_path else 0)
+            limit = admin_limit
         else:
-            limit = matrix_limit if is_matrix_path else default_limit
+            limit = default_limit
         if limit <= 0:
             return None
 

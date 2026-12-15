@@ -459,6 +459,14 @@
   </div>
 </div>
 
+<div class="modern-card" style="margin-top:8px;margin-bottom:12px;">
+  <div class="chip-row" style="justify-content:space-between;">
+    <span class="soft-chip"><strong>1</strong> Komandanı seç</span>
+    <span class="soft-chip"><strong>2</strong> Məhsul və miqdarı yoxla</span>
+    <span class="soft-chip"><strong>3</strong> Təhvili təsdiqlə</span>
+  </div>
+</div>
+
 <div class="grid-2" style="margin-top:8px;">
   <div class="card">
     <div class="card-head">
@@ -614,6 +622,13 @@
       </div>
     </div>
   </div>
+</div>
+
+<div class="drawer-shell" id="team-detail-shell" aria-hidden="true">
+  <aside class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="team-drawer-title" tabindex="-1">
+    <button class="btn-outline drawer-close" type="button" id="team-drawer-close">Bağla</button>
+    <div id="team-drawer-content"><p class="muted">Komanda məlumatı yüklənir...</p></div>
+  </aside>
 </div>
 
 <div class="card handover-list-card">
@@ -1364,5 +1379,42 @@
       if (row) openPicker(row);
     });
   });
+
+  const teamDrawerShell = document.getElementById('team-detail-shell');
+  const teamDrawer = teamDrawerShell?.querySelector('.detail-drawer');
+  const teamDrawerContent = document.getElementById('team-drawer-content');
+  const teamDrawerClose = document.getElementById('team-drawer-close');
+  let drawerReturnFocus = null;
+  const closeTeamDrawer = () => {
+    if (!teamDrawerShell) return;
+    teamDrawerShell.classList.remove('is-open');
+    teamDrawerShell.setAttribute('aria-hidden', 'true');
+    drawerReturnFocus?.focus();
+  };
+  const openTeamDrawer = async (teamId) => {
+    if (!teamId || !teamDrawerShell || !teamDrawerContent) return;
+    drawerReturnFocus = document.activeElement;
+    teamDrawerShell.classList.add('is-open');
+    teamDrawerShell.setAttribute('aria-hidden', 'false');
+    teamDrawerContent.innerHTML = '<p class="muted">Komanda məlumatı yüklənir...</p>';
+    teamDrawer?.focus();
+    try {
+      const response = await fetch(`/teams/${teamId}/summary/`, {credentials:'same-origin'});
+      const data = await response.json();
+      if (!data.ok) throw new Error('Məlumat alınmadı');
+      const team = data.team;
+      const maxDevice = Math.max(1, ...data.devices.map(item => Number(item.quantity) || 0));
+      const devices = data.devices.length ? data.devices.map(item => `<div class="bar-row"><span>${item.name}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,(Number(item.quantity)||0)/maxDevice*100)}%"></div></div><strong>${item.quantity}</strong></div>`).join('') : '<p class="muted">Aktiv cihaz yoxdur.</p>';
+      const members = data.members.length ? data.members.map(item => `<a class="pipeline-card" href="/students/${item.id}/"><strong>${item.name}</strong><div class="muted">${item.role || 'Rol qeyd edilməyib'}${item.is_primary ? ' · əsas üzv' : ''}</div></a>`).join('') : '<p class="muted">Üzv yoxdur.</p>';
+      const stages = data.idea_stages.length ? data.idea_stages.map(item => `<span class="soft-chip">${item.label}: ${item.total}</span>`).join('') : '<span class="muted">İdeya yoxdur.</span>';
+      teamDrawerContent.innerHTML = `<div class="page-command"><div><div class="muted">TƏHVİL ÜÇÜN KOMANDA KONTEKSTİ</div><h1 id="team-drawer-title">${team.name}</h1><p>${team.tagline || team.description || 'Komanda təsviri yoxdur.'}</p></div><div class="score-ring" style="--score:${team.score||0}"><span>${team.score||0}%</span></div></div><div class="chip-row"><span class="soft-chip">${team.industry || 'Sahə yoxdur'}</span><span class="soft-chip">${team.stage || 'Mərhələ yoxdur'}</span><span class="soft-chip">${team.category || 'Kateqoriyasız'}</span></div><div class="split-layout" style="margin-top:16px;"><section class="modern-card"><h3>Üzvlər</h3>${members}</section><section class="modern-card"><h3>Cihaz paylanması</h3><div class="bar-chart">${devices}</div><h3 style="margin-top:20px;">İdeya mərhələləri</h3><div class="chip-row">${stages}</div></section></div><div class="command-actions" style="margin-top:16px;"><a class="btn" href="/teams/${team.id}/">Tam komanda səhifəsi</a>${team.contact_email ? `<a class="btn-outline" href="mailto:${team.contact_email}">${team.contact_email}</a>` : ''}</div>`;
+    } catch (error) {
+      teamDrawerContent.innerHTML = '<p class="muted">Komanda məlumatı yüklənmədi.</p>';
+    }
+  };
+  teamDrawerClose?.addEventListener('click', closeTeamDrawer);
+  teamDrawerShell?.addEventListener('click', (event) => { if (event.target === teamDrawerShell) closeTeamDrawer(); });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && teamDrawerShell?.classList.contains('is-open')) closeTeamDrawer(); });
+  teamSelect?.addEventListener('change', () => { if (teamSelect.value) openTeamDrawer(teamSelect.value); });
 </script>
 {% endblock %}

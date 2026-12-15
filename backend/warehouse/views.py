@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from django.conf import settings
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import Group, User
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
@@ -21,12 +21,15 @@ from django.db.models.functions import TruncDate, TruncHour, Coalesce
 from django.forms import formset_factory
 from django.http import HttpResponse, FileResponse, JsonResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 import re
 import uuid
 from pathlib import Path
 import secrets
+from xml.sax.saxutils import escape
+from functools import wraps
 
 from .forms import (
     ImportForm,
@@ -41,11 +44,14 @@ from .forms import (
     SupplierForm,
     PurchaseForm,
     NewsItemForm,
+    IncubationProgramForm,
+    ProgramApplicationForm,
 )
 from .importers import load_dataframe, import_products_from_dataframe, guess_mapping, columns_signature
 from .models import (
     InventoryBalance,
     Product,
+    Category,
     Location,
     StockMovement,
     Team,
@@ -57,7 +63,9 @@ from .models import (
     StudentRole,
     Skill,
     StudentSkill,
+    TeamMembership,
     Idea,
+    IdeaStageHistory,
     DeviceAssignment,
     ProductDeletionLog,
     MovementArchive,
@@ -69,8 +77,11 @@ from .models import (
     Purchase,
     NewsCategory,
     NewsItem,
+    HomeSpotlight,
+    MediaAsset,
     IncubationProgram,
     ProgramEnrollment,
+    ProgramApplication,
     Survey,
     SurveyQuestion,
     SurveyResponse,
@@ -105,8 +116,8 @@ from .permissions import (
     can_access_section,
     manageable_permission_definitions,
     permission_field_name,
-    role_permission_matrix,
-    save_permission_matrix,
+    role_permission_table,
+    save_permission_table,
     role_flags,
 )
 
@@ -117,6 +128,15 @@ ALLOWED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.
 
 def _forbidden():
     return HttpResponseForbidden('Bu əməliyyat üçün icazə yoxdur.')
+
+
+def superuser_required_403(view_func):
+    @wraps(view_func)
+    def wrapped(request, *args, **kwargs):
+        if not request.user.is_superuser:
+            return _forbidden()
+        return view_func(request, *args, **kwargs)
+    return wrapped
 
 
 def _parse_int_ids(raw_values):
@@ -137,71 +157,6 @@ def _can_admin(user):
 
 def _can_operate(user):
     return user_in_group(user, [ROLE_ADMIN, ROLE_OPERATOR])
-
-
-def _resolve_student_for_user_view(user):
-    if not user or not user.is_authenticated:
-        return None
-    try:
-        return user.student_profile
-    except Student.DoesNotExist:
-        pass
-    email = (user.email or '').strip().lower()
-    if email:
-        return Student.objects.filter(email__iexact=email).order_by('-id').first()
-    return None
-
-
-def _resolve_user_for_student_view(student):
-    if not student:
-        return None
-    if student.user_id:
-        return student.user
-    email = (student.email or '').strip().lower()
-    if email:
-        return User.objects.filter(email__iexact=email, is_active=True).order_by('id').first()
-    return None
-
-
-def _can_view_student_profile_web(request_user, student, current_student=None):
-    if not student or not student.is_active:
-        return False
-    if request_user.is_superuser or user_in_group(request_user, [ROLE_ADMIN]):
-        return True
-    if current_student and current_student.id == student.id:
-        return True
-    visibility = (student.profile_visibility or Student.ProfileVisibility.COMMUNITY).strip().lower()
-    return visibility != Student.ProfileVisibility.PRIVATE
-
-
-def _split_interest_tags(raw_value):
-    parts = [item.strip().lower() for item in (raw_value or '').split(',')]
-    deduped = []
-    seen = set()
-    for item in parts:
-        if not item or item in seen:
-            continue
-        seen.add(item)
-        deduped.append(item)
-    return deduped
-
-
-def _student_photo_url(student):
-    if not student or not student.photo:
-        return ''
-    try:
-        return student.photo.url
-    except Exception:
-        return ''
-
-
-def _student_initials(full_name):
-    parts = [part for part in (full_name or '').split() if part]
-    if not parts:
-        return '??'
-    if len(parts) == 1:
-        return (parts[0][:2] or '??').upper()
-    return f"{parts[0][0]}{parts[1][0]}".upper()
 
 
 def _close_active_assignments_for_deleted_product(product, note_suffix=''):
@@ -864,6 +819,7 @@ def operations(request):
         'movement_total': movement_total,
         'preview': preview,
         'preview_error': preview_error,
+        'categories': Category.objects.select_related('parent').all(),
     }
     return render(request, 'warehouse/operations.html', context)
 
@@ -1371,7 +1327,14 @@ def products_list(request):
     if form.is_valid():
         q = form.cleaned_data.get('q')
         if q:
-            qs = qs.filter(Q(name__icontains=q) | Q(sku__icontains=q) | Q(description__icontains=q))
+            code_number = None
+            code_match = re.fullmatch(r'i-(\d+)', q.strip().lower())
+            if code_match:
+                code_number = int(code_match.group(1))
+            qs = qs.filter(
+                Q(name__icontains=q) | Q(sku__icontains=q) | Q(description__icontains=q)
+                | (Q(inventory_number=code_number) if code_number is not None else Q(pk__isnull=True))
+            )
 
     qs = qs.annotate(total_quantity=Coalesce(Sum('balances__quantity'), Decimal('0')))
     defect_product_ids_qs = (
@@ -1482,6 +1445,7 @@ def products_list(request):
         'sort_param': sort_param,
         'stock_param': stock_param,
         'defect_only': defect_only,
+        'categories': Category.objects.select_related('parent').all(),
     }
     return render(request, 'warehouse/products_list.html', context)
 
@@ -1723,6 +1687,20 @@ def product_bulk_action(request):
         return JsonResponse({'ok': False, 'error': 'Seçim yoxdur'}, status=400)
 
     products = Product.objects.filter(id__in=ids)
+    if action == 'set_category':
+        if not _can_operate(request.user):
+            return _forbidden()
+        category_id = request.POST.get('category') or None
+        category = Category.objects.filter(pk=category_id).first() if category_id else None
+        if category_id and not category:
+            return JsonResponse({'ok': False, 'error': 'Kateqoriya tapılmadı'}, status=404)
+        changed_ids = list(products.values_list('id', flat=True))
+        products.update(category=category)
+        log_action(request.user, 'product.bulk_set_category', changes={
+            'product_ids': changed_ids,
+            'category': category.name if category else '',
+        })
+        return JsonResponse({'ok': True, 'updated': changed_ids, 'category': category.name if category else ''})
     if action == 'delete':
         if not _can_admin(request.user):
             return _forbidden()
@@ -1821,8 +1799,7 @@ def product_create(request):
             product = form.save(commit=False)
             if not product.sku:
                 product.sku = product.name
-            category_name = form.cleaned_data.get('category_name')
-            product.category = get_or_create_category(category_name) if category_name else None
+            product.category = form.cleaned_data.get('category')
             if not product.barcode_token:
                 product.barcode_token = _generate_barcode_token()
             product.save()
@@ -1881,8 +1858,7 @@ def product_edit(request, pk):
         form = ProductForm(request.POST, request.FILES, instance=product)
         if form.is_valid():
             product = form.save(commit=False)
-            category_name = form.cleaned_data.get('category_name')
-            product.category = get_or_create_category(category_name) if category_name else None
+            product.category = form.cleaned_data.get('category')
             if not product.sku:
                 product.sku = product.name
             if not product.barcode_token:
@@ -1931,9 +1907,7 @@ def product_edit(request, pk):
                 log_action(request.user, 'product.edit', product, changes=changes)
             return redirect('/products/?status=updated')
     else:
-        form = ProductForm(instance=product, initial={
-            'category_name': product.category.name if product.category else '',
-        })
+        form = ProductForm(instance=product)
 
     context = {
         'active_page': 'products',
@@ -2107,7 +2081,7 @@ def handover_list(request):
     for team in teams:
         idea_stat = idea_map.get(team.id, {})
         total_ideas = sum(idea_stat.values()) if idea_stat else 0
-        done_ideas = idea_stat.get(Idea.Status.DONE, 0)
+        done_ideas = idea_stat.get(Idea.Status.COMPLETED, 0)
         progress = int(round((done_ideas / total_ideas) * 100)) if total_ideas else 0
         startups = [s.strip() for s in (team.startup_names or '').split(',') if s.strip()]
         team_payload.append({
@@ -2389,6 +2363,7 @@ def teams_list(request):
     teams = list(
         Team.objects.prefetch_related(
             Prefetch('students', queryset=Student.objects.order_by('full_name').prefetch_related('roles')),
+            Prefetch('memberships', queryset=TeamMembership.objects.filter(is_active=True).select_related('student', 'role')),
         ).all()
     )
     categories = list(TeamCategory.objects.all())
@@ -2480,11 +2455,13 @@ def teams_list(request):
         score_color_hex = score_color(score_percent)
         latest = latest_map.get(team.id)
         stats = stats_map.get(team.id, {'qty': Decimal('0'), 'value': Decimal('0')})
-        student_list = list(team.students.all())
+        membership_list = list(team.memberships.all())
+        student_list = [membership.student for membership in membership_list] or list(team.students.all())
         student_badges = []
         for student in student_list[:4]:
             role_names = [role.name for role in student.roles.all()]
-            role_label = role_names[0] if role_names else ''
+            membership = next((row for row in membership_list if row.student_id == student.id), None)
+            role_label = membership.role.name if membership and membership.role else (role_names[0] if role_names else '')
             student_badges.append({
                 'name': student.full_name,
                 'initials': initials(student.full_name),
@@ -2496,6 +2473,12 @@ def teams_list(request):
             'id': team.id,
             'name': team.name,
             'description': team.description,
+            'tagline': team.tagline,
+            'industry': team.industry,
+            'development_stage': team.development_stage,
+            'contact_email': team.contact_email,
+            'website': team.website,
+            'logo_url': team.logo.url if team.logo else '',
             'startup_names': team.startup_names,
             'category_name': team.category.name if team.category else '',
             'category_id': str(team.category_id or ''),
@@ -2550,7 +2533,8 @@ def teams_list(request):
 @login_required
 def team_detail(request, pk):
     team = get_object_or_404(Team, pk=pk)
-    students = Student.objects.filter(team=team).order_by('full_name')
+    memberships = team.memberships.filter(is_active=True).select_related('student', 'role').order_by('-is_primary', 'student__full_name')
+    students = Student.objects.filter(Q(team=team) | Q(team_memberships__team=team, team_memberships__is_active=True)).distinct().order_by('full_name')
     ideas = Idea.objects.filter(team=team).order_by('-created_at')
 
     active_statuses = [DeviceAssignment.Status.ACTIVE, DeviceAssignment.Status.PARTIAL]
@@ -2608,6 +2592,7 @@ def team_detail(request, pk):
         'team': team,
         'team_color': team_color_hex(team.color_hex),
         'students': students,
+        'memberships': memberships,
         'ideas': ideas,
         'assignments': assignments,
         'product_rows': product_rows,
@@ -2617,15 +2602,65 @@ def team_detail(request, pk):
         'idea_total': idea_total,
         'idea_score': int(idea_score),
         'idea_score_color': score_color(idea_score),
+        'programs': team.program_enrollments.select_related('program').all(),
+        'recent_activity': assignments[:8],
     }
     return render(request, 'warehouse/team_detail.html', context)
+
+
+@login_required
+def team_summary(request, pk):
+    team = get_object_or_404(Team.objects.select_related('category'), pk=pk)
+    memberships = team.memberships.filter(is_active=True).select_related('student', 'role')
+    assignments = team.assignments.filter(
+        status__in=[DeviceAssignment.Status.ACTIVE, DeviceAssignment.Status.PARTIAL]
+    ).select_related('product').order_by('-assigned_at')
+    idea_rows = list(team.ideas.values('status').annotate(total=Count('id')).order_by('status'))
+    program_rows = list(team.program_enrollments.select_related('program').values(
+        'program__name', 'program__slug', 'status'
+    ))
+    return JsonResponse({
+        'ok': True,
+        'team': {
+            'id': team.id,
+            'name': team.name,
+            'tagline': team.tagline,
+            'description': team.description,
+            'industry': team.industry,
+            'stage': team.development_stage,
+            'category': team.category.name if team.category else '',
+            'contact_email': team.contact_email,
+            'website': team.website,
+            'logo_url': team.logo.url if team.logo else '',
+            'score': team.score_percent,
+        },
+        'members': [{
+            'id': row.student_id,
+            'name': row.student.full_name,
+            'role': row.role.name if row.role else '',
+            'is_primary': row.is_primary,
+            'responsibilities': row.responsibilities,
+        } for row in memberships],
+        'devices': [{
+            'name': row.product_name,
+            'inventory_code': row.product.inventory_code if row.product else '',
+            'quantity': _format_quantity(row.quantity),
+            'status': row.get_status_display(),
+        } for row in assignments],
+        'idea_stages': [{
+            'status': row['status'],
+            'label': dict(Idea.Status.choices).get(row['status'], row['status']),
+            'total': row['total'],
+        } for row in idea_rows],
+        'programs': program_rows,
+    })
 
 
 @login_required
 @role_required([ROLE_ADMIN])
 def team_create(request):
     if request.method == 'POST':
-        form = TeamForm(request.POST)
+        form = TeamForm(request.POST, request.FILES)
         if form.is_valid():
             team = form.save()
             log_action(request.user, 'team.create', team, changes={'name': team.name})
@@ -2641,7 +2676,7 @@ def team_edit(request, pk):
     team = get_object_or_404(Team, pk=pk)
     if request.method == 'POST':
         old_name = team.name
-        form = TeamForm(request.POST, instance=team)
+        form = TeamForm(request.POST, request.FILES, instance=team)
         if form.is_valid():
             team = form.save()
             if old_name != team.name:
@@ -2699,7 +2734,23 @@ def students_list(request):
             return JsonResponse({'ok': False, 'error': 'Əməliyyat tanınmadı.'}, status=400)
         return redirect('/students/?status=role_error')
 
-    students = Student.objects.select_related('team').prefetch_related('skills__skill', 'roles').all()
+    students = Student.objects.select_related('team').prefetch_related(
+        'skills__skill', 'roles', 'team_memberships__team', 'team_memberships__role'
+    ).all()
+    q = (request.GET.get('q') or '').strip()
+    faculty = (request.GET.get('faculty') or '').strip()
+    specialty = (request.GET.get('specialty') or '').strip()
+    if q:
+        students = students.filter(
+            Q(full_name__icontains=q) | Q(father_name__icontains=q)
+            | Q(student_card_number__icontains=q) | Q(group_number__icontains=q)
+            | Q(email__icontains=q) | Q(phone__icontains=q)
+            | Q(team_memberships__team__name__icontains=q)
+        ).distinct()
+    if faculty:
+        students = students.filter(faculty=faculty)
+    if specialty:
+        students = students.filter(specialty=specialty)
 
     def initials(name):
         parts = [p for p in (name or '').split() if p]
@@ -2715,12 +2766,17 @@ def students_list(request):
         roles = [role.name for role in student.roles.all()]
         skills_preview = skills[:5]
         roles_preview = roles[:4]
+        memberships = [row for row in student.team_memberships.all() if row.is_active]
         student_cards.append({
             'id': student.id,
             'full_name': student.full_name,
             'initials': initials(student.full_name),
             'photo_url': student.photo.url if student.photo else '',
             'faculty': student.faculty,
+            'father_name': student.father_name,
+            'student_card_number': student.student_card_number,
+            'group_number': student.group_number,
+            'specialty': student.specialty,
             'team_name': student.team.name if student.team else '',
             'team_id': student.team_id,
             'email': student.email,
@@ -2730,12 +2786,23 @@ def students_list(request):
             'roles': roles_preview,
             'roles_extra': max(0, len(roles) - len(roles_preview)),
             'is_active': student.is_active,
+            'memberships': [{
+                'team_id': row.team_id,
+                'team_name': row.team.name,
+                'role': row.role.name if row.role else '',
+                'is_primary': row.is_primary,
+            } for row in memberships],
         })
     context = {
         'active_page': 'students',
         'students': students,
         'student_cards': student_cards,
         'status': request.GET.get('status'),
+        'q': q,
+        'faculty': faculty,
+        'specialty': specialty,
+        'faculties': Student.objects.exclude(faculty='').values_list('faculty', flat=True).distinct().order_by('faculty'),
+        'specialties': Student.objects.exclude(specialty='').values_list('specialty', flat=True).distinct().order_by('specialty'),
     }
     return render(request, 'warehouse/students_list.html', context)
 
@@ -2785,6 +2852,125 @@ def student_delete(request, pk):
     return render(request, 'warehouse/student_delete.html', {'active_page': 'students', 'student': student})
 
 
+def _student_access_level(user, student):
+    if user.is_superuser:
+        return 'full'
+    if student.user_id == user.id:
+        return 'full'
+    viewer = getattr(user, 'student_profile', None)
+    if not viewer:
+        return None
+    viewer_team_ids = set(viewer.team_memberships.filter(is_active=True).values_list('team_id', flat=True))
+    target_team_ids = set(student.team_memberships.filter(is_active=True).values_list('team_id', flat=True))
+    if viewer.team_id:
+        viewer_team_ids.add(viewer.team_id)
+    if student.team_id:
+        target_team_ids.add(student.team_id)
+    return 'limited' if viewer_team_ids & target_team_ids else None
+
+
+@login_required
+def student_detail(request, pk):
+    student = get_object_or_404(
+        Student.objects.prefetch_related(
+            'skills__skill', 'roles', 'team_memberships__team', 'team_memberships__role',
+            'program_applications__program',
+        ),
+        pk=pk,
+    )
+    access_level = _student_access_level(request.user, student)
+    if not access_level:
+        return _forbidden()
+    return render(request, 'warehouse/student_detail.html', {
+        'active_page': 'students',
+        'student': student,
+        'access_level': access_level,
+        'memberships': student.team_memberships.select_related('team', 'role').all(),
+    })
+
+
+def _student_pdf_response(*, student=None, students=None):
+    try:
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4, landscape
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.lib.units import mm
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    except ImportError:
+        return HttpResponse('reportlab is required for pdf export', status=500)
+    font_name = 'Helvetica'
+    for font_path in ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/dejavu/DejaVuSans.ttf']:
+        if Path(font_path).exists():
+            try:
+                pdfmetrics.registerFont(TTFont('StudentDejaVu', font_path))
+                font_name = 'StudentDejaVu'
+                break
+            except Exception:
+                pass
+    buffer = BytesIO()
+    is_all = students is not None
+    doc = SimpleDocTemplate(
+        buffer, pagesize=landscape(A4) if is_all else A4,
+        leftMargin=12 * mm, rightMargin=12 * mm, topMargin=12 * mm, bottomMargin=12 * mm,
+        title='Tələbə məlumatları', author='Inventory System',
+    )
+    styles = getSampleStyleSheet()
+    for style in styles.byName.values():
+        style.fontName = font_name
+    story = [Paragraph('Tələbə məlumatları', styles['Title']), Spacer(1, 5 * mm)]
+    if is_all:
+        data = [['Ad, soyad', 'Ata adı', 'Qrup', 'Fakültə', 'İxtisas', 'E-poçt', 'Startuplar']]
+        for row in students:
+            teams = ', '.join(row.team_memberships.filter(is_active=True).values_list('team__name', flat=True))
+            data.append([row.full_name, row.father_name, row.group_number, row.faculty, row.specialty, row.email, teams])
+        table = Table(data, repeatRows=1, colWidths=[38*mm, 30*mm, 20*mm, 35*mm, 42*mm, 48*mm, 43*mm])
+    else:
+        teams = ', '.join(
+            f'{m.team.name}{" — " + m.role.name if m.role else ""}'
+            for m in student.team_memberships.select_related('team', 'role').all()
+        )
+        skills = ', '.join(f'{s.skill.name} ({s.get_level_display()})' for s in student.skills.select_related('skill'))
+        roles = ', '.join(student.roles.values_list('name', flat=True))
+        data = [
+            ['Ad, soyad', student.full_name], ['Ata adı', student.father_name],
+            ['Tələbə bileti', student.student_card_number], ['Qrup', student.group_number],
+            ['Fakültə', student.faculty], ['İxtisas', student.specialty],
+            ['E-poçt', student.email], ['Telefon', student.phone], ['Layihə rolları', roles],
+            ['Startuplar', teams], ['Bacarıqlar', skills], ['Qeydlər', student.notes],
+        ]
+        table = Table(data, colWidths=[42*mm, 135*mm])
+    table.setStyle(TableStyle([
+        ('FONTNAME', (0, 0), (-1, -1), font_name), ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#e8f4ef')),
+        ('GRID', (0, 0), (-1, -1), .35, colors.HexColor('#9aa8a2')), ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('FONTSIZE', (0, 0), (-1, -1), 8 if is_all else 10), ('PADDING', (0, 0), (-1, -1), 5),
+    ]))
+    story.append(table)
+    doc.build(story)
+    buffer.seek(0)
+    filename = 'telebeler.pdf' if is_all else f'telebe-{student.id}.pdf'
+    response = HttpResponse(buffer.getvalue(), content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return response
+
+
+@login_required
+def student_export_pdf(request, pk):
+    student = get_object_or_404(Student, pk=pk)
+    if _student_access_level(request.user, student) != 'full':
+        return _forbidden()
+    return _student_pdf_response(student=student)
+
+
+@login_required
+def students_export_pdf(request):
+    if not request.user.is_superuser:
+        return _forbidden()
+    students = Student.objects.prefetch_related('team_memberships__team').order_by('full_name')
+    return _student_pdf_response(students=students)
+
+
 def _sync_student_skills(student, cleaned_data):
     skills_text = cleaned_data.get('skills_text', '') or ''
     level = cleaned_data.get('skill_level') or StudentSkill.Level.INTERMEDIATE
@@ -2830,6 +3016,14 @@ def ideas_list(request):
                             'requested_by': team_request.requested_by.username if team_request.requested_by else '',
                         },
                     )
+                    if team_request.requested_by:
+                        create_notification(
+                            f'“{team.name}” komanda sorğunuz təsdiqləndi.',
+                            recipient=team_request.requested_by,
+                            title='Komanda sorğusu təsdiqləndi',
+                            notification_type='team_request',
+                            action_url=f'/portal/teams/{team.id}',
+                        )
                     return redirect('/ideas/?status=request_approved')
 
                 team_request = reject_team_request(
@@ -2848,6 +3042,14 @@ def ideas_list(request):
                         'review_note': team_request.review_note,
                     },
                 )
+                if team_request.requested_by:
+                    create_notification(
+                        f'“{team_request.name}” komanda sorğunuz rədd edildi. {team_request.review_note}'.strip(),
+                        recipient=team_request.requested_by,
+                        title='Komanda sorğusu rədd edildi',
+                        notification_type='team_request',
+                        action_url='/portal/teams',
+                    )
                 return redirect('/ideas/?status=request_rejected')
             except TeamRequestError:
                 return redirect('/ideas/?status=request_error')
@@ -2888,6 +3090,14 @@ def ideas_list(request):
                     'review_note': product_request.review_note,
                 },
             )
+            if product_request.requested_by:
+                create_notification(
+                    f'Məhsul sorğusu #{product_request.id}: {product_request.get_status_display()}. {product_request.review_note}'.strip(),
+                    recipient=product_request.requested_by,
+                    title='Məhsul sorğusu yeniləndi',
+                    notification_type='product_request',
+                    action_url='/portal/resources',
+                )
             return redirect('/ideas/?status=product_request_updated')
 
         if action == 'delete_product_request':
@@ -2996,6 +3206,17 @@ def ideas_list(request):
                 registration_request.reviewed_at = timezone.now()
                 registration_request.review_note = review_note
             registration_request.save(update_fields=['status', 'reviewed_by', 'reviewed_at', 'review_note'])
+            if registration_request.student_id:
+                registration_request.student.account_status = status_value
+                registration_request.student.save(update_fields=['account_status'])
+            if registration_request.created_user_id:
+                create_notification(
+                    'Qeydiyyat sorğunuzun statusu yeniləndi.',
+                    recipient=registration_request.created_user,
+                    title='Hesab statusu',
+                    notification_type='registration_status',
+                    action_url='/portal/pending',
+                )
             return redirect('/ideas/?status=registration_request_updated')
 
         if action == 'delete_registration_request':
@@ -3052,6 +3273,17 @@ def ideas_list(request):
                         'status': status_value,
                     },
                 )
+                student_status = status_value
+                Student.objects.filter(registration_requests__in=queryset).update(account_status=student_status)
+                for registration in queryset.select_related('created_user'):
+                    if registration.created_user_id:
+                        create_notification(
+                            'Qeydiyyat sorğunuzun statusu yeniləndi.',
+                            recipient=registration.created_user,
+                            title='Hesab statusu',
+                            notification_type='registration_status',
+                            action_url='/portal/pending',
+                        )
                 return redirect('/ideas/?status=registration_request_bulk_updated')
 
             return redirect('/ideas/?status=request_error')
@@ -3060,7 +3292,8 @@ def ideas_list(request):
 
     q = (request.GET.get('q') or '').strip()
     tag = (request.GET.get('tag') or '').strip()
-    ideas = Idea.objects.select_related('team').all()
+    stage = (request.GET.get('stage') or '').strip()
+    ideas = Idea.objects.select_related('team', 'owner').all()
     if q:
         ideas = ideas.filter(
             Q(title__icontains=q) |
@@ -3069,6 +3302,8 @@ def ideas_list(request):
         )
     if tag:
         ideas = ideas.filter(tags__icontains=tag)
+    if stage in dict(Idea.Status.choices):
+        ideas = ideas.filter(status=stage)
 
     tag_set = set()
     for raw in Idea.objects.exclude(tags='').values_list('tags', flat=True):
@@ -3085,8 +3320,13 @@ def ideas_list(request):
             'id': idea.id,
             'title': idea.title,
             'description': idea.description,
+            'problem': idea.problem,
             'team_name': idea.team.name if idea.team else '-',
+            'owner_name': idea.owner.full_name if idea.owner else '',
+            'status': idea.status,
             'status_display': idea.get_status_display(),
+            'score': idea.score,
+            'priority': idea.priority,
             'tags': idea_tags,
         })
 
@@ -3117,6 +3357,8 @@ def ideas_list(request):
         'status': request.GET.get('status'),
         'q': q,
         'tag': tag,
+        'stage': stage,
+        'stages': Idea.Status.choices,
         'tags': tags,
         'team_requests': team_requests,
         'product_requests': product_requests,
@@ -3137,6 +3379,7 @@ def idea_create(request):
         form = IdeaForm(request.POST)
         if form.is_valid():
             idea = form.save()
+            IdeaStageHistory.objects.create(idea=idea, to_status=idea.status, changed_by=request.user)
             log_action(request.user, 'idea.create', idea, changes={'title': idea.title})
             return redirect('/ideas/?status=created')
     else:
@@ -3150,9 +3393,14 @@ def idea_edit(request, pk):
     idea = get_object_or_404(Idea, pk=pk)
     if request.method == 'POST':
         old_title = idea.title
+        old_status = idea.status
         form = IdeaForm(request.POST, instance=idea)
         if form.is_valid():
             idea = form.save()
+            if old_status != idea.status:
+                IdeaStageHistory.objects.create(
+                    idea=idea, from_status=old_status, to_status=idea.status, changed_by=request.user
+                )
             if old_title != idea.title:
                 log_action(request.user, 'idea.edit', idea, changes={'title': {'from': old_title, 'to': idea.title}})
             return redirect('/ideas/?status=updated')
@@ -3170,6 +3418,35 @@ def idea_delete(request, pk):
         idea.delete()
         return redirect('/ideas/?status=deleted')
     return render(request, 'warehouse/idea_delete.html', {'active_page': 'ideas', 'idea': idea})
+
+
+@login_required
+def idea_detail(request, pk):
+    idea = get_object_or_404(
+        Idea.objects.select_related('team', 'owner').prefetch_related('stage_history__changed_by'), pk=pk
+    )
+    return render(request, 'warehouse/idea_detail.html', {
+        'active_page': 'ideas', 'idea': idea, 'stages': Idea.Status.choices,
+    })
+
+
+@login_required
+@require_POST
+@role_required([ROLE_ADMIN])
+def idea_stage_update(request, pk):
+    idea = get_object_or_404(Idea, pk=pk)
+    next_status = (request.POST.get('status') or '').strip()
+    if next_status not in dict(Idea.Status.choices):
+        return JsonResponse({'ok': False, 'error': 'Mərhələ yanlışdır'}, status=400)
+    old_status = idea.status
+    if old_status != next_status:
+        idea.status = next_status
+        idea.save(update_fields=['status'])
+        IdeaStageHistory.objects.create(
+            idea=idea, from_status=old_status, to_status=next_status, changed_by=request.user
+        )
+        log_action(request.user, 'idea.stage_update', idea, changes={'from': old_status, 'to': next_status})
+    return JsonResponse({'ok': True, 'status': idea.status, 'label': idea.get_status_display()})
 
 
 @login_required
@@ -3199,7 +3476,7 @@ def settings_page(request):
         elif action == 'save_role_permissions':
             payload = {}
             changed = {}
-            old_matrix = role_permission_matrix()
+            old_permissions = role_permission_table()
             definitions = manageable_permission_definitions()
             for role_name in MANAGEABLE_ROLES:
                 for definition in definitions:
@@ -3207,16 +3484,16 @@ def settings_page(request):
                     field_name = permission_field_name(role_name, key)
                     checked = request.POST.get(field_name) == '1'
                     payload[field_name] = checked
-                    old_value = bool(old_matrix.get(role_name, {}).get(key, False))
+                    old_value = bool(old_permissions.get(role_name, {}).get(key, False))
                     if old_value != checked:
                         changed.setdefault(role_name, {})[key] = {
                             'from': old_value,
                             'to': checked,
                         }
-            save_permission_matrix(payload=payload, updated_by=request.user)
+            save_permission_table(payload=payload, updated_by=request.user)
             log_action(
                 request.user,
-                'permissions.role_matrix.update',
+                'permissions.role_table.update',
                 changes={
                     'roles': list(MANAGEABLE_ROLES),
                     'changed': changed,
@@ -3228,7 +3505,7 @@ def settings_page(request):
     db_engine = settings.DATABASES['default']['ENGINE']
     db_name = settings.DATABASES['default'].get('NAME')
     definitions = manageable_permission_definitions()
-    matrix = role_permission_matrix()
+    permission_table = role_permission_table()
     web_permission_rows = []
     api_permission_rows = []
     for definition in definitions:
@@ -3241,7 +3518,7 @@ def settings_page(request):
             row['cells'].append({
                 'role': role_name,
                 'field_name': permission_field_name(role_name, definition['key']),
-                'checked': bool(matrix.get(role_name, {}).get(definition['key'], False)),
+                'checked': bool(permission_table.get(role_name, {}).get(definition['key'], False)),
                 'role_code': ROLE_CODE_MAP.get(role_name, ''),
             })
         if definition['group'] == 'api':
@@ -3405,8 +3682,10 @@ def _save_news_item_from_form(*, form, request_user, content_type):
 
 
 @login_required
-@role_required([ROLE_ADMIN, ROLE_OPERATOR])
+@superuser_required_403
 def news_items_list(request):
+    return redirect('/content-admin/?tab=news')
+    
     q = (request.GET.get('q') or '').strip()
     qs = NewsItem.objects.select_related('category', 'created_by', 'updated_by').filter(
         content_type=NewsItem.ContentType.NEWS
@@ -3432,7 +3711,7 @@ def news_items_list(request):
 
 
 @login_required
-@role_required([ROLE_ADMIN, ROLE_OPERATOR])
+@superuser_required_403
 def news_item_create(request):
     form = _build_news_item_form(request=request)
     if request.method == 'POST' and form.is_valid():
@@ -3460,7 +3739,7 @@ def news_item_create(request):
 
 
 @login_required
-@role_required([ROLE_ADMIN, ROLE_OPERATOR])
+@superuser_required_403
 def news_item_edit(request, pk):
     item = get_object_or_404(NewsItem, pk=pk, content_type=NewsItem.ContentType.NEWS)
     form = _build_news_item_form(request=request, instance=item)
@@ -3491,7 +3770,7 @@ def news_item_edit(request, pk):
 
 
 @login_required
-@role_required([ROLE_ADMIN, ROLE_OPERATOR])
+@superuser_required_403
 def news_item_delete(request, pk):
     item = get_object_or_404(NewsItem, pk=pk, content_type=NewsItem.ContentType.NEWS)
     if request.method == 'POST':
@@ -3518,8 +3797,10 @@ def news_item_delete(request, pk):
 
 
 @login_required
-@role_required([ROLE_ADMIN, ROLE_OPERATOR])
+@superuser_required_403
 def events_items_list(request):
+    return redirect('/content-admin/?tab=events')
+    
     q = (request.GET.get('q') or '').strip()
     qs = NewsItem.objects.select_related('category', 'created_by', 'updated_by').filter(
         content_type=NewsItem.ContentType.EVENT
@@ -3547,7 +3828,7 @@ def events_items_list(request):
 
 
 @login_required
-@role_required([ROLE_ADMIN, ROLE_OPERATOR])
+@superuser_required_403
 def events_item_create(request):
     form = _build_news_item_form(request=request)
     if request.method == 'POST' and form.is_valid():
@@ -3575,7 +3856,7 @@ def events_item_create(request):
 
 
 @login_required
-@role_required([ROLE_ADMIN, ROLE_OPERATOR])
+@superuser_required_403
 def events_item_edit(request, pk):
     item = get_object_or_404(NewsItem, pk=pk, content_type=NewsItem.ContentType.EVENT)
     form = _build_news_item_form(request=request, instance=item)
@@ -3606,7 +3887,7 @@ def events_item_edit(request, pk):
 
 
 @login_required
-@role_required([ROLE_ADMIN, ROLE_OPERATOR])
+@superuser_required_403
 def events_item_delete(request, pk):
     item = get_object_or_404(NewsItem, pk=pk, content_type=NewsItem.ContentType.EVENT)
     if request.method == 'POST':
@@ -3630,6 +3911,96 @@ def events_item_delete(request, pk):
             'back_url': '/events-admin/',
         },
     )
+
+
+@login_required
+@superuser_required_403
+def content_admin(request):
+    tab = (request.GET.get('tab') or 'news').strip()
+    if tab not in {'news', 'events', 'categories', 'spotlight'}:
+        tab = 'news'
+    q = (request.GET.get('q') or '').strip()
+    items = NewsItem.objects.select_related('category', 'updated_by')
+    if tab == 'news':
+        items = items.filter(content_type=NewsItem.ContentType.NEWS)
+    elif tab == 'events':
+        items = items.filter(content_type=NewsItem.ContentType.EVENT)
+    if q:
+        items = items.filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(category__name__icontains=q))
+    return render(request, 'warehouse/content_admin.html', {
+        'active_page': 'content_admin',
+        'tab': tab,
+        'q': q,
+        'items': items.order_by('-priority', '-created_at')[:200],
+        'categories': NewsCategory.objects.annotate(item_count=Count('news_items')).order_by('name'),
+        'spotlights': HomeSpotlight.objects.order_by('-updated_at')[:20],
+        'media_assets': MediaAsset.objects.filter(is_active=True).order_by('-created_at')[:24],
+        'stats': {
+            'published': NewsItem.objects.filter(is_published=True).count(),
+            'draft': NewsItem.objects.filter(is_published=False).count(),
+            'upcoming_events': NewsItem.objects.filter(
+                content_type=NewsItem.ContentType.EVENT, event_date__gte=timezone.now()
+            ).count(),
+            'media': MediaAsset.objects.filter(is_active=True).count(),
+        },
+    })
+
+
+@login_required
+@require_POST
+@role_required([ROLE_ADMIN, ROLE_OPERATOR])
+def product_category_create(request):
+    name = (request.POST.get('name') or '').strip()
+    parent_id = request.POST.get('parent') or None
+    if not name:
+        return JsonResponse({'ok': False, 'error': 'Kateqoriya adı boş ola bilməz'}, status=400)
+    parent = Category.objects.filter(pk=parent_id).first() if parent_id else None
+    category, created = Category.objects.get_or_create(name=name, defaults={'parent': parent})
+    if not created:
+        return JsonResponse({'ok': False, 'error': 'Bu kateqoriya artıq mövcuddur'}, status=409)
+    log_action(request.user, 'category.create', category, changes={'parent': parent.name if parent else ''})
+    return JsonResponse({'ok': True, 'id': category.id, 'name': category.name})
+
+
+@login_required
+@require_POST
+@role_required([ROLE_ADMIN, ROLE_OPERATOR])
+def product_category_update(request, pk):
+    category = get_object_or_404(Category, pk=pk)
+    action = (request.POST.get('action') or 'update').strip()
+    if action == 'delete':
+        if category.products.exists() or category.children.exists():
+            return JsonResponse({
+                'ok': False,
+                'error': 'Kateqoriyada məhsul və ya alt kateqoriya var. Əvvəlcə onları köçürün.',
+            }, status=409)
+        name = category.name
+        category.delete()
+        log_action(request.user, 'category.delete', changes={'name': name})
+        return JsonResponse({'ok': True, 'deleted': pk})
+    name = (request.POST.get('name') or '').strip()
+    parent_id = request.POST.get('parent') or None
+    parent = Category.objects.filter(pk=parent_id).exclude(pk=pk).first() if parent_id else None
+    if not name:
+        return JsonResponse({'ok': False, 'error': 'Kateqoriya adı boş ola bilməz'}, status=400)
+    if Category.objects.exclude(pk=pk).filter(name__iexact=name).exists():
+        return JsonResponse({'ok': False, 'error': 'Bu ad artıq istifadə olunur'}, status=409)
+    if parent and parent.parent_id == category.id:
+        return JsonResponse({'ok': False, 'error': 'Dairəvi kateqoriya əlaqəsi yaradıla bilməz'}, status=400)
+    category.name = name
+    category.parent = parent
+    category.save(update_fields=['name', 'parent'])
+    log_action(request.user, 'category.update', category)
+    return JsonResponse({'ok': True, 'id': category.id, 'name': category.name})
+
+
+@login_required
+def product_detail_by_code(request, code):
+    match = re.fullmatch(r'i-(\d+)', (code or '').lower())
+    if not match:
+        return HttpResponse('Məhsul kodu yanlışdır', status=404)
+    product = get_object_or_404(Product, inventory_number=int(match.group(1)))
+    return product_detail(request, product.pk)
 
 
 @login_required
@@ -3836,8 +4207,10 @@ def product_qr(request, pk):
         import qrcode
     except ImportError:
         return HttpResponse('qrcode is required', status=500)
-    token = _ensure_barcode_token(product)
-    img = qrcode.make(token)
+    canonical_url = request.build_absolute_uri(
+        reverse('product_detail_by_code', kwargs={'code': product.inventory_code})
+    )
+    img = qrcode.make(canonical_url)
     buffer = BytesIO()
     img.save(buffer, format='PNG')
     buffer.seek(0)
@@ -3902,207 +4275,10 @@ def notifications_mark_read(request):
 
 
 @login_required
-def matrix_messages_page(request):
-    if not can_access_section(request.user, 'matrix_messages'):
-        return _forbidden()
-    profile_name = (request.user.get_full_name() or '').strip() or request.user.username
-    role_label = 'User'
-    if request.user.is_superuser:
-        role_label = 'Super Admin'
-    elif request.user.is_staff or user_in_group(request.user, [ROLE_ADMIN]):
-        role_label = 'Admin'
-    elif user_in_group(request.user, [ROLE_OPERATOR]):
-        role_label = 'Operator'
-    elif user_in_group(request.user, [ROLE_STUDENT, ROLE_VIEWER]):
-        role_label = 'Tələbə'
-    context = {
-        'active_page': 'matrix_messages',
-        'matrix_enabled': bool(getattr(settings, 'MATRIX_ENABLED', False)),
-        'matrix_base_url': (getattr(settings, 'MATRIX_BASE_URL', '') or '').strip(),
-        'matrix_server_name': (getattr(settings, 'MATRIX_SERVER_NAME', '') or '').strip(),
-        'matrix_chat_profile_name': profile_name,
-        'matrix_chat_profile_username': request.user.username,
-        'matrix_chat_profile_role': role_label,
-    }
-    return render(request, 'warehouse/matrix_messages.html', context)
-
-
-@login_required
-def community_profiles_page(request):
-    if not can_access_section(request.user, 'community_profiles'):
-        return _forbidden()
-
-    current_student = _resolve_student_for_user_view(request.user)
-    q = (request.GET.get('q') or '').strip()
-    skill_q = (request.GET.get('skill') or '').strip()
-    role_q = (request.GET.get('looking_for_role') or '').strip()
-    availability_q = (request.GET.get('availability_status') or '').strip().lower()
-    availability_map = dict(Student.AvailabilityStatus.choices)
-
-    page_raw = request.GET.get('page', '1')
-    try:
-        page = int(page_raw)
-    except (TypeError, ValueError):
-        page = 1
-    page = max(page, 1)
-    per_page = 18
-
-    qs = (
-        Student.objects
-        .filter(is_active=True)
-        .select_related('team', 'user')
-        .prefetch_related('skills__skill', 'roles')
-        .order_by('full_name')
-    )
-
-    if not (request.user.is_superuser or user_in_group(request.user, [ROLE_ADMIN])):
-        visibility_filter = Q(
-            profile_visibility__in=[
-                Student.ProfileVisibility.PUBLIC,
-                Student.ProfileVisibility.COMMUNITY,
-            ]
-        )
-        if current_student:
-            visibility_filter |= Q(pk=current_student.pk)
-        qs = qs.filter(visibility_filter)
-
-    if q:
-        qs = qs.filter(
-            Q(full_name__icontains=q)
-            | Q(faculty__icontains=q)
-            | Q(bio__icontains=q)
-            | Q(location__icontains=q)
-            | Q(skills__skill__name__icontains=q)
-        ).distinct()
-    if skill_q:
-        qs = qs.filter(skills__skill__name__icontains=skill_q).distinct()
-    if role_q:
-        qs = qs.filter(looking_for_role__icontains=role_q)
-    if availability_q in availability_map:
-        qs = qs.filter(availability_status=availability_q)
-
-    total = qs.count()
-    offset = (page - 1) * per_page
-    rows = list(qs[offset: offset + per_page])
-    matrix_enabled = bool(getattr(settings, 'MATRIX_ENABLED', False))
-    matrix_access = can_access_section(request.user, 'matrix_messages')
-
-    cards = []
-    for student in rows:
-        owner_user = _resolve_user_for_student_view(student)
-        tags = _split_interest_tags(student.interest_tags)[:5]
-        role_labels = [row.name for row in student.roles.all()][:4]
-        skills = [rel.skill.name for rel in student.skills.all()][:6]
-        bio_text = (student.bio or '').strip()
-        if len(bio_text) > 180:
-            bio_text = f'{bio_text[:177]}...'
-        cards.append(
-            {
-                'id': student.id,
-                'full_name': student.full_name,
-                'initials': _student_initials(student.full_name),
-                'photo_url': _student_photo_url(student),
-                'faculty': student.faculty or '',
-                'team_name': student.team.name if student.team_id else '',
-                'looking_for_role': student.looking_for_role or '',
-                'availability_status': student.availability_status or Student.AvailabilityStatus.OPEN,
-                'availability_label': availability_map.get(student.availability_status, 'Açıq'),
-                'skills': skills,
-                'roles': role_labels,
-                'interest_tags': tags,
-                'bio': bio_text,
-                'is_verified_profile': bool(student.is_verified_profile),
-                'is_me': bool(current_student and current_student.id == student.id),
-                'can_start_dm': bool(
-                    matrix_enabled
-                    and matrix_access
-                    and owner_user is not None
-                    and owner_user.id != request.user.id
-                ),
-                'dm_target_user_id': owner_user.id if owner_user else None,
-            }
-        )
-
-    query_params = request.GET.copy()
-    if 'page' in query_params:
-        query_params.pop('page')
-    query_suffix = query_params.urlencode()
-    if query_suffix:
-        query_suffix = f'&{query_suffix}'
-
-    context = {
-        'active_page': 'community_profiles',
-        'cards': cards,
-        'q': q,
-        'skill_q': skill_q,
-        'role_q': role_q,
-        'availability_q': availability_q,
-        'availability_choices': Student.AvailabilityStatus.choices,
-        'page': page,
-        'per_page': per_page,
-        'total': total,
-        'has_prev': page > 1,
-        'has_next': offset + len(rows) < total,
-        'query_suffix': query_suffix,
-        'matrix_enabled': matrix_enabled,
-    }
-    return render(request, 'warehouse/community_profiles.html', context)
-
-
-@login_required
-def community_profile_detail_page(request, student_id):
-    if not can_access_section(request.user, 'community_profiles'):
-        return _forbidden()
-
-    student = get_object_or_404(
-        Student.objects.select_related('team', 'user').prefetch_related('skills__skill', 'roles'),
-        pk=student_id,
-        is_active=True,
-    )
-    current_student = _resolve_student_for_user_view(request.user)
-    if not _can_view_student_profile_web(request.user, student, current_student=current_student):
-        return _forbidden()
-
-    availability_map = dict(Student.AvailabilityStatus.choices)
-    owner_user = _resolve_user_for_student_view(student)
-    can_start_dm = (
-        bool(getattr(settings, 'MATRIX_ENABLED', False))
-        and can_access_section(request.user, 'matrix_messages')
-        and owner_user is not None
-        and owner_user.id != request.user.id
-    )
-
-    context = {
-        'active_page': 'community_profiles',
-        'student': student,
-        'initials': _student_initials(student.full_name),
-        'photo_url': _student_photo_url(student),
-        'availability_label': availability_map.get(student.availability_status, 'Açıq'),
-        'interest_tags': _split_interest_tags(student.interest_tags),
-        'skills': list(student.skills.select_related('skill').all()),
-        'roles': list(student.roles.order_by('name').all()),
-        'is_me': bool(current_student and current_student.id == student.id),
-        'matrix_enabled': bool(getattr(settings, 'MATRIX_ENABLED', False)),
-        'can_start_dm': can_start_dm,
-        'dm_target_user_id': owner_user.id if owner_user else None,
-    }
-    return render(request, 'warehouse/community_profile_detail.html', context)
-
-
-@login_required
 def admin_timer_page(request):
     if not (_can_admin(request.user) or request.user.is_superuser):
         return _forbidden()
     return render(request, 'warehouse/admin_timer.html', {})
-
-
-def backend_auth_guide(request):
-    if request.user.is_authenticated:
-        return redirect('/messages/')
-    context = {
-        'matrix_enabled': bool(getattr(settings, 'MATRIX_ENABLED', False)),
-    }
-    return render(request, 'warehouse/backend_auth_guide.html', context)
 
 
 @login_required
@@ -4341,7 +4517,8 @@ def programs_list(request):
     status_filter = request.GET.get('status', '')
     qs = IncubationProgram.objects.annotate(
         team_count=Count('enrollments'),
-        student_count=Count('enrollments__team__students'),
+        student_count=Count('applications', filter=Q(applications__status=ProgramApplication.Status.APPROVED), distinct=True),
+        application_count=Count('applications', distinct=True),
     )
     if status_filter:
         qs = qs.filter(status=status_filter)
@@ -4362,12 +4539,22 @@ def program_detail(request, pk):
         pk__in=enrollments.values_list('team_id', flat=True)
     )
     surveys = program.surveys.all()
+    applications = program.applications.select_related('student', 'team', 'reviewed_by')
+    student = getattr(request.user, 'student_profile', None)
+    own_application = applications.filter(student=student).first() if student else None
     context = {
         'active_page': 'programs',
         'program': program,
         'enrollments': enrollments,
         'available_teams': available_teams,
         'surveys': surveys,
+        'applications': applications if _can_admin(request.user) else applications.none(),
+        'own_application': own_application,
+        'application_open': (
+            program.status == IncubationProgram.Status.ACTIVE
+            and (not program.application_deadline or program.application_deadline >= timezone.now())
+        ),
+        'application_statuses': ProgramApplication.Status.choices,
     }
     return render(request, 'warehouse/program_detail.html', context)
 
@@ -4376,24 +4563,20 @@ def program_detail(request, pk):
 @role_required([ROLE_ADMIN])
 def program_create(request):
     if request.method == 'POST':
-        name = request.POST.get('name', '').strip()
-        description = request.POST.get('description', '').strip()
-        start_date = request.POST.get('start_date') or None
-        end_date = request.POST.get('end_date') or None
-        status = request.POST.get('status', 'draft')
-        max_teams = int(request.POST.get('max_teams', 0) or 0)
-        program = IncubationProgram.objects.create(
-            name=name, description=description,
-            start_date=start_date, end_date=end_date,
-            status=status, max_teams=max_teams,
-            created_by=request.user,
-        )
-        log_action(request.user, 'program.create', program)
-        return redirect(f'/programs/{program.pk}/')
+        form = IncubationProgramForm(request.POST, request.FILES)
+        if form.is_valid():
+            program = form.save(commit=False)
+            program.created_by = request.user
+            program.save()
+            log_action(request.user, 'program.create', program)
+            return redirect(f'/programs/{program.pk}/')
+    else:
+        form = IncubationProgramForm()
     context = {
         'active_page': 'programs',
         'mode': 'create',
         'statuses': IncubationProgram.Status.choices,
+        'form': form,
     }
     return render(request, 'warehouse/program_form.html', context)
 
@@ -4403,20 +4586,19 @@ def program_create(request):
 def program_edit(request, pk):
     program = get_object_or_404(IncubationProgram, pk=pk)
     if request.method == 'POST':
-        program.name = request.POST.get('name', '').strip()
-        program.description = request.POST.get('description', '').strip()
-        program.start_date = request.POST.get('start_date') or None
-        program.end_date = request.POST.get('end_date') or None
-        program.status = request.POST.get('status', program.status)
-        program.max_teams = int(request.POST.get('max_teams', 0) or 0)
-        program.save()
-        log_action(request.user, 'program.edit', program)
-        return redirect(f'/programs/{program.pk}/')
+        form = IncubationProgramForm(request.POST, request.FILES, instance=program)
+        if form.is_valid():
+            program = form.save()
+            log_action(request.user, 'program.edit', program)
+            return redirect(f'/programs/{program.pk}/')
+    else:
+        form = IncubationProgramForm(instance=program)
     context = {
         'active_page': 'programs',
         'mode': 'edit',
         'program': program,
         'statuses': IncubationProgram.Status.choices,
+        'form': form,
     }
     return render(request, 'warehouse/program_form.html', context)
 
@@ -4452,6 +4634,69 @@ def program_remove_team(request, pk, enrollment_pk):
     log_action(request.user, 'program.remove_team', enrollment.program, changes={'team': enrollment.team.name})
     enrollment.delete()
     return redirect(f'/programs/{pk}/')
+
+
+@login_required
+@require_POST
+def program_apply(request, pk):
+    program = get_object_or_404(IncubationProgram, pk=pk)
+    student = getattr(request.user, 'student_profile', None)
+    if not student:
+        return _forbidden()
+    if program.status != IncubationProgram.Status.ACTIVE:
+        return redirect(f'/programs/{pk}/?status=closed')
+    if program.application_deadline and program.application_deadline < timezone.now():
+        return redirect(f'/programs/{pk}/?status=deadline')
+    if program.applications.filter(student=student).exists():
+        return redirect(f'/programs/{pk}/?status=duplicate')
+    approved_count = program.applications.filter(status=ProgramApplication.Status.APPROVED).count()
+    if program.max_students and approved_count >= program.max_students:
+        return redirect(f'/programs/{pk}/?status=full')
+    form = ProgramApplicationForm(request.POST)
+    form.fields['team'].queryset = Team.objects.filter(
+        memberships__student=student, memberships__is_active=True
+    ).distinct()
+    if not form.is_valid():
+        return redirect(f'/programs/{pk}/?status=invalid')
+    application = form.save(commit=False)
+    application.program = program
+    application.student = student
+    application.status = ProgramApplication.Status.PENDING
+    application.submitted_at = timezone.now()
+    application.save()
+    log_action(request.user, 'program.application.create', application, changes={'program': program.name})
+    return redirect(f'/programs/{pk}/?status=applied')
+
+
+@login_required
+@require_POST
+@role_required([ROLE_ADMIN])
+def program_application_review(request, pk, application_pk):
+    application = get_object_or_404(ProgramApplication, pk=application_pk, program_id=pk)
+    status_value = (request.POST.get('status') or '').strip()
+    if status_value not in dict(ProgramApplication.Status.choices):
+        return redirect(f'/programs/{pk}/?status=invalid_review')
+    if status_value == ProgramApplication.Status.APPROVED:
+        approved_count = application.program.applications.filter(
+            status=ProgramApplication.Status.APPROVED
+        ).exclude(pk=application.pk).count()
+        if application.program.max_students and approved_count >= application.program.max_students:
+            return redirect(f'/programs/{pk}/?status=full')
+    application.status = status_value
+    application.admin_note = (request.POST.get('admin_note') or '').strip()
+    application.reviewed_by = request.user
+    application.reviewed_at = timezone.now()
+    application.save(update_fields=['status', 'admin_note', 'reviewed_by', 'reviewed_at'])
+    if application.student.user_id:
+        create_notification(
+            f'{application.program.name} müraciətinizin statusu: {application.get_status_display()}.',
+            recipient=application.student.user,
+            title='Proqram müraciəti',
+            notification_type='program_application',
+            action_url=f'/portal/programs/applications/{application.pk}',
+        )
+    log_action(request.user, 'program.application.review', application, changes={'status': status_value})
+    return redirect(f'/programs/{pk}/?status=reviewed')
 
 
 # ── Surveys ──

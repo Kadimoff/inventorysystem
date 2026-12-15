@@ -1,12 +1,14 @@
 from django import forms
 from .models import (
     Product,
+    Category,
     Team,
     TeamCategory,
     Student,
     StudentRole,
     Skill,
     StudentSkill,
+    TeamMembership,
     Idea,
     DeviceAssignment,
     ProductDeletionLog,
@@ -15,6 +17,8 @@ from .models import (
     Purchase,
     NewsItem,
     NewsCategory,
+    IncubationProgram,
+    ProgramApplication,
 )
 from django.db.models import Q
 
@@ -44,9 +48,10 @@ class ProductForm(forms.ModelForm):
         ('kg', 'kg'),
         ('l', 'l'),
         ('set', 'set'),
+        ('cihaz', 'cihaz'),
     ]
 
-    category_name = forms.CharField(required=False, label='Kateqoriya')
+    category = forms.ModelChoiceField(queryset=Category.objects.all(), required=False, label='Kateqoriya')
     unit = forms.ChoiceField(required=False, label='Ölçü vahidi', choices=UNIT_CHOICES)
     location = forms.ChoiceField(required=False, label='Anbar')
     quantity = forms.DecimalField(
@@ -59,7 +64,7 @@ class ProductForm(forms.ModelForm):
 
     class Meta:
         model = Product
-        fields = ['sku', 'name', 'description', 'unit', 'price', 'min_stock', 'image', 'is_active']
+        fields = ['sku', 'name', 'description', 'category', 'tracking_mode', 'unit', 'price', 'min_stock', 'image', 'is_active']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -100,9 +105,14 @@ class ProductDeleteForm(forms.Form):
 class TeamForm(forms.ModelForm):
     class Meta:
         model = Team
-        fields = ['name', 'startup_names', 'description', 'category', 'color_hex', 'score_percent', 'is_active']
+        fields = [
+            'name', 'startup_names', 'tagline', 'description', 'logo', 'category', 'industry',
+            'development_stage', 'contact_email', 'website', 'founded_at', 'color_hex',
+            'score_percent', 'is_active',
+        ]
         widgets = {
             'color_hex': forms.TextInput(attrs={'type': 'color'}),
+            'founded_at': forms.DateInput(attrs={'type': 'date'}),
         }
 
 
@@ -123,29 +133,99 @@ class StudentForm(forms.ModelForm):
         label='Rollar',
         widget=forms.SelectMultiple(attrs={'size': 4}),
     )
+    teams = forms.ModelMultipleChoiceField(
+        queryset=Team.objects.filter(is_active=True), required=False, label='Startuplar',
+        widget=forms.SelectMultiple(attrs={'size': 5}),
+    )
+    primary_team = forms.ModelChoiceField(
+        queryset=Team.objects.filter(is_active=True), required=False, label='Əsas startup',
+    )
 
     class Meta:
         model = Student
-        fields = ['full_name', 'email', 'phone', 'faculty', 'team', 'roles', 'photo', 'notes', 'is_active']
+        fields = [
+            'full_name', 'father_name', 'student_card_number', 'group_number', 'faculty',
+            'specialty', 'email', 'phone', 'roles', 'photo', 'notes', 'is_active',
+        ]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        current_team_id = getattr(self.instance, 'team_id', None)
-        if current_team_id:
-            qs = Team.objects.filter(Q(is_active=True) | Q(id=current_team_id))
-        else:
-            qs = Team.objects.filter(is_active=True)
-        self.fields['team'].queryset = qs
+        current_ids = list(self.instance.team_memberships.values_list('team_id', flat=True)) if self.instance.pk else []
+        qs = Team.objects.filter(Q(is_active=True) | Q(id__in=current_ids)).distinct()
+        self.fields['teams'].queryset = qs
+        self.fields['primary_team'].queryset = qs
         self.fields['roles'].queryset = StudentRole.objects.all()
+        if self.instance.pk:
+            self.fields['teams'].initial = current_ids or ([self.instance.team_id] if self.instance.team_id else [])
+            primary = self.instance.team_memberships.filter(is_primary=True, is_active=True).first()
+            self.fields['primary_team'].initial = primary.team_id if primary else self.instance.team_id
+
+    def clean(self):
+        cleaned = super().clean()
+        teams = cleaned.get('teams')
+        primary = cleaned.get('primary_team')
+        if primary and teams is not None and primary not in teams:
+            self.add_error('primary_team', 'Əsas startup seçilmiş startuplardan biri olmalıdır.')
+        return cleaned
+
+    def save(self, commit=True):
+        student = super().save(commit=commit)
+        if not commit:
+            return student
+        teams = list(self.cleaned_data.get('teams') or [])
+        primary = self.cleaned_data.get('primary_team')
+        role = (self.cleaned_data.get('roles') or StudentRole.objects.none()).first()
+        selected_ids = {team.id for team in teams}
+        student.team_memberships.exclude(team_id__in=selected_ids).update(is_active=False, is_primary=False)
+        for team in teams:
+            TeamMembership.objects.update_or_create(
+                student=student,
+                team=team,
+                defaults={'is_active': True, 'is_primary': bool(primary and team.id == primary.id), 'role': role},
+            )
+        student.team = primary or (teams[0] if teams else None)
+        student.save(update_fields=['team'])
+        return student
 
 
 class IdeaForm(forms.ModelForm):
     class Meta:
         model = Idea
-        fields = ['title', 'description', 'tags', 'team', 'status']
+        fields = [
+            'title', 'problem', 'solution', 'target_audience', 'value_proposition',
+            'description', 'tags', 'team', 'owner', 'priority', 'score', 'status',
+        ]
         widgets = {
             'tags': forms.TextInput(attrs={'placeholder': 'məs: AI, robot, hardware'}),
         }
+
+    def clean_score(self):
+        score = self.cleaned_data['score']
+        if score > 100:
+            raise forms.ValidationError('Bal 0–100 aralığında olmalıdır.')
+        return score
+
+
+class IncubationProgramForm(forms.ModelForm):
+    class Meta:
+        model = IncubationProgram
+        fields = [
+            'name', 'summary', 'description', 'cover', 'start_date', 'end_date',
+            'application_deadline', 'status', 'max_students', 'max_teams', 'eligibility',
+            'format', 'location',
+        ]
+        widgets = {
+            'start_date': forms.DateInput(attrs={'type': 'date'}),
+            'end_date': forms.DateInput(attrs={'type': 'date'}),
+            'application_deadline': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
+        }
+
+
+class ProgramApplicationForm(forms.ModelForm):
+    class Meta:
+        model = ProgramApplication
+        fields = ['team', 'motivation']
+        widgets = {'motivation': forms.Textarea(attrs={'rows': 5})}
 
 
 class HandoverHeaderForm(forms.Form):

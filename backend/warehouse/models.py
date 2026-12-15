@@ -2,7 +2,11 @@ from decimal import Decimal
 from django.conf import settings
 from django.utils import timezone
 from django.utils.text import slugify
-from django.db import models
+from django.db import models, transaction
+from .storage import PrivateMediaStorage
+
+
+private_media_storage = PrivateMediaStorage()
 
 
 class Category(models.Model):
@@ -187,7 +191,12 @@ class MediaAsset(models.Model):
 
 
 class Product(models.Model):
+    class TrackingMode(models.TextChoices):
+        STOCK = 'stock', 'Stok məhsulu'
+        DEVICE = 'device', 'Cihaz'
+
     sku = models.CharField(max_length=64, unique=True)
+    inventory_number = models.PositiveBigIntegerField(unique=True, editable=False)
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.SET_NULL, related_name='products')
@@ -196,6 +205,7 @@ class Product(models.Model):
     min_stock = models.DecimalField(max_digits=12, decimal_places=3, default=Decimal('0.000'))
     image = models.ImageField(upload_to='products/', blank=True, null=True)
     barcode_token = models.CharField(max_length=32, unique=True, blank=True, null=True)
+    tracking_mode = models.CharField(max_length=12, choices=TrackingMode.choices, default=TrackingMode.STOCK)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
@@ -205,6 +215,27 @@ class Product(models.Model):
 
     def __str__(self):
         return f"{self.sku} - {self.name}"
+
+    @property
+    def inventory_code(self):
+        return f'i-{self.inventory_number:05d}'
+
+    def save(self, *args, **kwargs):
+        if self.inventory_number:
+            return super().save(*args, **kwargs)
+        with transaction.atomic():
+            sequence, _ = InventoryNumberSequence.objects.get_or_create(pk=1, defaults={'next_value': 1})
+            sequence = InventoryNumberSequence.objects.select_for_update().get(pk=sequence.pk)
+            self.inventory_number = sequence.next_value
+            sequence.next_value += 1
+            sequence.save(update_fields=['next_value'])
+            return super().save(*args, **kwargs)
+
+
+class InventoryNumberSequence(models.Model):
+    """Monotonic product number allocator. Values are never recycled."""
+
+    next_value = models.PositiveBigIntegerField(default=1)
 
 
 class Location(models.Model):
@@ -268,6 +299,13 @@ class Team(models.Model):
     name = models.CharField(max_length=120, unique=True)
     description = models.TextField(blank=True)
     startup_names = models.CharField(max_length=255, blank=True)
+    logo = models.ImageField(upload_to='teams/', blank=True, null=True)
+    tagline = models.CharField(max_length=220, blank=True)
+    industry = models.CharField(max_length=160, blank=True)
+    development_stage = models.CharField(max_length=80, blank=True)
+    contact_email = models.EmailField(blank=True)
+    website = models.URLField(blank=True)
+    founded_at = models.DateField(null=True, blank=True)
     category = models.ForeignKey(TeamCategory, null=True, blank=True, on_delete=models.SET_NULL, related_name='teams')
     color_hex = models.CharField(max_length=7, blank=True, default='')
     is_active = models.BooleanField(default=True)
@@ -338,6 +376,10 @@ class TeamRequest(models.Model):
 
 
 class ProductRequest(models.Model):
+    class RequestedDuration(models.TextChoices):
+        SHORT = 'short', 'Qısa müddət (1–4 həftə)'
+        SEMESTER = 'semester', 'Tam semestr'
+
     class Status(models.TextChoices):
         PENDING = 'pending', 'Gözləyir'
         APPROVED = 'approved', 'Təsdiqləndi'
@@ -349,6 +391,18 @@ class ProductRequest(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name='product_requests',
+    )
+    team = models.ForeignKey(
+        Team,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='product_requests',
+    )
+    requested_duration = models.CharField(
+        max_length=20,
+        choices=RequestedDuration.choices,
+        default=RequestedDuration.SHORT,
     )
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     note = models.TextField(blank=True)
@@ -516,15 +570,10 @@ class StudentRole(models.Model):
 
 
 class Student(models.Model):
-    class AvailabilityStatus(models.TextChoices):
-        OPEN = 'open', 'Açıq'
-        PART_TIME = 'part_time', 'Part-time'
-        NOT_AVAILABLE = 'not_available', 'Mövcud deyil'
-
-    class ProfileVisibility(models.TextChoices):
-        PUBLIC = 'public', 'Public'
-        COMMUNITY = 'community', 'Community'
-        PRIVATE = 'private', 'Private'
+    class AccountStatus(models.TextChoices):
+        PENDING = 'pending', 'Gözləyir'
+        APPROVED = 'approved', 'Təsdiqlənib'
+        REJECTED = 'rejected', 'Rədd edilib'
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='student_profile')
     full_name = models.CharField(max_length=160)
@@ -532,27 +581,16 @@ class Student(models.Model):
     student_card_number = models.CharField(max_length=64, blank=True, default='', db_index=True)
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=40, blank=True)
-    faculty = models.CharField(max_length=160, blank=True)
     bio = models.TextField(blank=True)
-    location = models.CharField(max_length=120, blank=True)
-    looking_for_role = models.CharField(max_length=120, blank=True)
-    availability_status = models.CharField(
+    account_status = models.CharField(
         max_length=20,
-        choices=AvailabilityStatus.choices,
-        default=AvailabilityStatus.OPEN,
+        choices=AccountStatus.choices,
+        default=AccountStatus.PENDING,
+        db_index=True,
     )
-    github_url = models.URLField(blank=True)
-    linkedin_url = models.URLField(blank=True)
-    website_url = models.URLField(blank=True)
-    interest_tags = models.CharField(max_length=255, blank=True)
-    profile_embedding = models.JSONField(default=list, blank=True)
-    profile_embedding_updated_at = models.DateTimeField(null=True, blank=True)
-    profile_visibility = models.CharField(
-        max_length=20,
-        choices=ProfileVisibility.choices,
-        default=ProfileVisibility.COMMUNITY,
-    )
-    is_verified_profile = models.BooleanField(default=False)
+    faculty = models.CharField(max_length=160, blank=True)
+    group_number = models.CharField(max_length=80, blank=True)
+    specialty = models.CharField(max_length=180, blank=True)
     team = models.ForeignKey(Team, null=True, blank=True, on_delete=models.SET_NULL, related_name='students')
     roles = models.ManyToManyField(StudentRole, blank=True, related_name='students')
     notes = models.TextField(blank=True)
@@ -565,6 +603,36 @@ class Student(models.Model):
 
     def __str__(self):
         return self.full_name
+
+    @property
+    def primary_team(self):
+        membership = self.team_memberships.filter(is_active=True, is_primary=True).select_related('team').first()
+        return membership.team if membership else self.team
+
+
+class TeamMembership(models.Model):
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='team_memberships')
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name='memberships')
+    role = models.ForeignKey(StudentRole, null=True, blank=True, on_delete=models.SET_NULL, related_name='memberships')
+    responsibilities = models.TextField(blank=True)
+    is_primary = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    joined_at = models.DateField(null=True, blank=True)
+    left_at = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-is_primary', 'student__full_name']
+        constraints = [
+            models.UniqueConstraint(fields=['student', 'team'], name='unique_student_team_membership'),
+            models.UniqueConstraint(
+                fields=['student'],
+                condition=models.Q(is_primary=True, is_active=True),
+                name='unique_active_primary_team_per_student',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.student} → {self.team}'
 
 
 class StudentSkill(models.Model):
@@ -587,363 +655,28 @@ class StudentSkill(models.Model):
         return f"{self.student} - {self.skill} ({self.level})"
 
 
-class MatrixDirectConversation(models.Model):
-    user_low = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='matrix_dm_low_conversations',
-    )
-    user_high = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='matrix_dm_high_conversations',
-    )
-    matrix_room_id = models.CharField(max_length=255, unique=True)
-    created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='matrix_direct_conversations_created',
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ['-created_at']
-        constraints = [
-            models.UniqueConstraint(fields=['user_low', 'user_high'], name='uniq_matrix_direct_conversation_pair'),
-        ]
-        indexes = [
-            models.Index(fields=['user_low', 'user_high']),
-        ]
-
-    def __str__(self):
-        return f"{self.user_low_id}:{self.user_high_id}:{self.matrix_room_id}"
-
-
-class CommunityPost(models.Model):
-    class Topic(models.TextChoices):
-        GENERAL = 'general', 'Ümumi'
-        AI = 'ai', 'Süni İntellekt'
-        FRONTEND = 'frontend', 'Frontend'
-        STARTUP = 'startup', 'Startup'
-        DATA = 'data', 'Data'
-        HARDWARE = 'hardware', 'Hardware'
-
-    author = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='community_posts',
-    )
-    author_student = models.ForeignKey(
-        Student,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='community_posts',
-    )
-    channel = models.ForeignKey(
-        'CommunityChannel',
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='posts',
-    )
-    topic_key = models.CharField(
-        max_length=32,
-        choices=Topic.choices,
-        default=Topic.GENERAL,
-        db_index=True,
-    )
-    content = models.TextField()
-    image = models.ImageField(upload_to='community/', blank=True, null=True)
-    parent = models.ForeignKey(
-        'self',
-        null=True,
-        blank=True,
-        on_delete=models.CASCADE,
-        related_name='replies',
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ['-created_at']
-        indexes = [
-            models.Index(fields=['parent', 'created_at']),
-            models.Index(fields=['author', 'created_at']),
-            models.Index(fields=['topic_key', 'created_at']),
-        ]
-
-    def __str__(self):
-        return f"{self.author} @ {self.created_at:%Y-%m-%d %H:%M}"
-
-
-class CommunityChannel(models.Model):
-    name = models.CharField(max_length=120, unique=True)
-    slug = models.SlugField(max_length=140, unique=True)
-    description = models.CharField(max_length=255, blank=True)
-    access_code_hash = models.CharField(max_length=128, blank=True, default='')
-    access_code_plain = models.CharField(max_length=64, blank=True, default='')
-    created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='community_channels_created',
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    is_active = models.BooleanField(default=True)
-
-    class Meta:
-        ordering = ['name']
-
-    def __str__(self):
-        return self.name
-
-
-class MatrixWorkspaceRoom(models.Model):
-    class Kind(models.TextChoices):
-        ROOM = 'room', 'Otaq'
-        CHANNEL = 'channel', 'Kanal'
-
-    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.CHANNEL, db_index=True)
-    matrix_room_id = models.CharField(max_length=255, unique=True)
-    name = models.CharField(max_length=120)
-    topic = models.CharField(max_length=255, blank=True, default='')
-    is_private = models.BooleanField(default=True)
-    access_code_hash = models.CharField(max_length=128, blank=True, default='')
-    is_active = models.BooleanField(default=True)
-    created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='matrix_workspace_rooms_created',
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ['-created_at']
-        indexes = [
-            models.Index(fields=['kind', 'is_active', 'created_at']),
-            models.Index(fields=['created_by', 'created_at']),
-        ]
-
-    def __str__(self):
-        return f"{self.kind}:{self.name}"
-
-
-class MatrixWorkspaceMembership(models.Model):
-    class Role(models.TextChoices):
-        OWNER = 'owner', 'Owner'
-        MODERATOR = 'moderator', 'Moderator'
-        MEMBER = 'member', 'Member'
-
-    workspace = models.ForeignKey(
-        MatrixWorkspaceRoom,
-        on_delete=models.CASCADE,
-        related_name='memberships',
-    )
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='matrix_workspace_memberships',
-    )
-    role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
-    is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ['-created_at']
-        constraints = [
-            models.UniqueConstraint(fields=['workspace', 'user'], name='uniq_matrix_workspace_membership'),
-        ]
-        indexes = [
-            models.Index(fields=['workspace', 'role', 'is_active']),
-            models.Index(fields=['user', 'role', 'is_active']),
-        ]
-
-    def __str__(self):
-        return f"{self.workspace_id}:{self.user_id}:{self.role}"
-
-
-class MatrixWorkspaceArchiveEntry(models.Model):
-    workspace = models.ForeignKey(
-        MatrixWorkspaceRoom,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='archive_entries',
-    )
-    matrix_room_id = models.CharField(max_length=255, db_index=True)
-    kind = models.CharField(max_length=20, default=MatrixWorkspaceRoom.Kind.ROOM)
-    name = models.CharField(max_length=120)
-    topic = models.CharField(max_length=255, blank=True, default='')
-    is_private = models.BooleanField(default=True)
-    deleted_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='matrix_workspace_archive_entries',
-    )
-    reason = models.CharField(max_length=300, blank=True, default='')
-    deleted_at = models.DateTimeField(auto_now_add=True, db_index=True)
-
-    class Meta:
-        ordering = ['-deleted_at']
-        indexes = [
-            models.Index(fields=['deleted_at']),
-            models.Index(fields=['matrix_room_id', 'deleted_at']),
-        ]
-
-    def __str__(self):
-        return f"{self.matrix_room_id}:{self.deleted_at.isoformat() if self.deleted_at else ''}"
-
-
-class CommunityMentionNotification(models.Model):
-    mentioned_user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='community_mention_notifications',
-    )
-    mentioned_student = models.ForeignKey(
-        Student,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='community_mention_notifications',
-    )
-    source_post = models.ForeignKey(
-        CommunityPost,
-        on_delete=models.CASCADE,
-        related_name='mention_notifications',
-    )
-    source_author = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='community_mention_notifications_sent',
-    )
-    source_author_student = models.ForeignKey(
-        Student,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='community_mention_notifications_sent',
-    )
-    channel = models.ForeignKey(
-        CommunityChannel,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='mention_notifications',
-    )
-    is_read = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-    read_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        ordering = ['-created_at']
-        constraints = [
-            models.UniqueConstraint(
-                fields=['mentioned_user', 'source_post'],
-                name='unique_community_mention_user_post',
-            ),
-        ]
-        indexes = [
-            models.Index(fields=['mentioned_user', 'is_read', 'created_at']),
-            models.Index(fields=['source_post', 'created_at']),
-            models.Index(fields=['channel', 'created_at']),
-        ]
-
-    def __str__(self):
-        return f"@{self.mentioned_user} in post {self.source_post_id}"
-
-
-class CommunityDirectMessage(models.Model):
-    sender = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='sent_direct_messages',
-    )
-    recipient = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='received_direct_messages',
-    )
-    sender_student = models.ForeignKey(
-        Student,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='sent_direct_messages',
-    )
-    recipient_student = models.ForeignKey(
-        Student,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='received_direct_messages',
-    )
-    content = models.TextField(blank=True)
-    image = models.ImageField(upload_to='community/direct/', blank=True, null=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ['created_at']
-        indexes = [
-            models.Index(fields=['sender', 'recipient', 'created_at']),
-            models.Index(fields=['recipient', 'created_at']),
-        ]
-
-    def __str__(self):
-        return f"{self.sender} -> {self.recipient} @ {self.created_at:%Y-%m-%d %H:%M}"
-
-
-class CommunityPostReaction(models.Model):
-    post = models.ForeignKey(CommunityPost, on_delete=models.CASCADE, related_name='reactions')
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='post_reactions')
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        unique_together = ('post', 'user')
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return f"{self.user} liked post #{self.post_id}"
-
-
-class CommunityPostSave(models.Model):
-    post = models.ForeignKey(CommunityPost, on_delete=models.CASCADE, related_name='saves')
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='saved_community_posts')
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        unique_together = ('post', 'user')
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return f"{self.user} saved post #{self.post_id}"
-
-
 class Idea(models.Model):
     class Status(models.TextChoices):
-        NEW = 'NEW', 'Yeni'
-        IN_PROGRESS = 'IN_PROGRESS', 'İcrada'
+        DRAFT = 'DRAFT', 'Qaralama'
+        VALIDATION = 'VALIDATION', 'Validasiya'
+        PROTOTYPE = 'PROTOTYPE', 'Prototip'
+        PILOT = 'PILOT', 'Pilot'
+        GROWTH = 'GROWTH', 'İnkişaf'
         ON_HOLD = 'ON_HOLD', 'Gözləmədə'
-        DONE = 'DONE', 'Bitdi'
+        COMPLETED = 'COMPLETED', 'Tamamlandı'
 
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    problem = models.TextField(blank=True)
+    solution = models.TextField(blank=True)
+    target_audience = models.TextField(blank=True)
+    value_proposition = models.TextField(blank=True)
     tags = models.CharField(max_length=255, blank=True)
     team = models.ForeignKey(Team, null=True, blank=True, on_delete=models.SET_NULL, related_name='ideas')
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW)
+    owner = models.ForeignKey(Student, null=True, blank=True, on_delete=models.SET_NULL, related_name='owned_ideas')
+    priority = models.PositiveSmallIntegerField(default=2, choices=[(1, 'Yüksək'), (2, 'Orta'), (3, 'Aşağı')])
+    score = models.PositiveSmallIntegerField(default=0)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -951,6 +684,17 @@ class Idea(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class IdeaStageHistory(models.Model):
+    idea = models.ForeignKey(Idea, on_delete=models.CASCADE, related_name='stage_history')
+    from_status = models.CharField(max_length=20, blank=True)
+    to_status = models.CharField(max_length=20, choices=Idea.Status.choices)
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    changed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-changed_at']
 
 
 class DeviceAssignment(models.Model):
@@ -1042,16 +786,28 @@ class Notification(models.Model):
         ERROR = 'ERROR', 'Stok bitdi'
 
     message = models.CharField(max_length=255)
+    title = models.CharField(max_length=160, blank=True)
+    notification_type = models.CharField(max_length=60, blank=True, db_index=True)
+    action_url = models.CharField(max_length=300, blank=True)
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name='portal_notifications',
+    )
     level = models.CharField(max_length=10, choices=Level.choices, default=Level.INFO)
     product = models.ForeignKey(Product, null=True, blank=True, on_delete=models.SET_NULL, related_name='notifications')
     created_at = models.DateTimeField(auto_now_add=True)
     is_read = models.BooleanField(default=False)
+    read_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['is_read', 'created_at']),
             models.Index(fields=['product', 'created_at']),
+            models.Index(fields=['recipient', 'is_read', 'created_at']),
         ]
 
     def __str__(self):
@@ -1147,189 +903,6 @@ class ApiRequestLog(models.Model):
         return f"{self.method} {self.endpoint} ({self.status_code})"
 
 
-class StudentSubmission(models.Model):
-    class SubmissionType(models.TextChoices):
-        NEWS = 'news', 'Xəbər'
-        EVENT = 'event', 'Tədbir'
-        RESOURCE = 'resource', 'Resurs'
-        HELP = 'help', 'Kömək'
-
-    class Status(models.TextChoices):
-        PENDING = 'pending', 'Gözləyir'
-        APPROVED = 'approved', 'Təsdiqləndi'
-        REJECTED = 'rejected', 'Rədd edildi'
-
-    submitted_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='student_submissions',
-    )
-    submitted_student = models.ForeignKey(
-        Student,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='submissions',
-    )
-    submission_type = models.CharField(max_length=16, choices=SubmissionType.choices, default=SubmissionType.NEWS)
-    title = models.CharField(max_length=220)
-    summary = models.CharField(max_length=320, blank=True)
-    content = models.TextField(blank=True)
-    category_name = models.CharField(max_length=120, blank=True)
-    cover = models.ImageField(upload_to='submissions/', blank=True, null=True)
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
-    moderation_note = models.TextField(blank=True)
-    moderated_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='moderated_submissions',
-    )
-    moderated_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ['-created_at']
-        indexes = [
-            models.Index(fields=['status', 'created_at']),
-            models.Index(fields=['submitted_by', 'status', 'created_at']),
-            models.Index(fields=['submission_type', 'status', 'created_at']),
-        ]
-
-    def __str__(self):
-        return self.title
-
-
-class CommunityReport(models.Model):
-    class Category(models.TextChoices):
-        SPAM = 'spam', 'Spam'
-        HARASSMENT = 'harassment', 'Təhqir'
-        ILLEGAL = 'illegal', 'Qanunsuz məzmun'
-        OFFTOPIC = 'offtopic', 'Mövzudan kənar'
-        OTHER = 'other', 'Digər'
-
-    class Status(models.TextChoices):
-        OPEN = 'open', 'Açıq'
-        RESOLVED = 'resolved', 'Həll edildi'
-        IGNORED = 'ignored', 'Nəzərə alınmadı'
-
-    reporter = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='community_reports',
-    )
-    post = models.ForeignKey(
-        CommunityPost,
-        on_delete=models.CASCADE,
-        related_name='reports',
-    )
-    category = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER)
-    reason_text = models.CharField(max_length=320, blank=True)
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN)
-    resolved_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='resolved_community_reports',
-    )
-    resolved_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ['-created_at']
-        constraints = [
-            models.UniqueConstraint(fields=['reporter', 'post'], name='unique_reporter_post_report'),
-        ]
-        indexes = [
-            models.Index(fields=['status', 'created_at']),
-            models.Index(fields=['post', 'created_at']),
-            models.Index(fields=['reporter', 'created_at']),
-        ]
-
-    def __str__(self):
-        return f"Report#{self.id} -> Post#{self.post_id}"
-
-
-class ModerationQueueItem(models.Model):
-    class TargetType(models.TextChoices):
-        STUDENT_SUBMISSION = 'student_submission', 'Student Submission'
-        COMMUNITY_REPORT = 'community_report', 'Community Report'
-
-    class Status(models.TextChoices):
-        PENDING = 'pending', 'Gözləyir'
-        APPROVED = 'approved', 'Təsdiqləndi'
-        REJECTED = 'rejected', 'Rədd edildi'
-
-    target_type = models.CharField(max_length=30, choices=TargetType.choices)
-    target_id = models.PositiveBigIntegerField()
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
-    priority = models.PositiveSmallIntegerField(default=50)
-    reason_code = models.CharField(max_length=40, blank=True)
-    reason_text = models.TextField(blank=True)
-    reported_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='moderation_queue_reported',
-    )
-    assignee = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='moderation_queue_assigned',
-    )
-    resolved_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ['-priority', 'created_at']
-        indexes = [
-            models.Index(fields=['status', 'priority', 'created_at']),
-            models.Index(fields=['target_type', 'target_id']),
-            models.Index(fields=['assignee', 'status', 'created_at']),
-        ]
-
-    def __str__(self):
-        return f"{self.target_type}#{self.target_id} ({self.status})"
-
-
-class ModerationActionLog(models.Model):
-    queue_item = models.ForeignKey(
-        ModerationQueueItem,
-        on_delete=models.CASCADE,
-        related_name='actions',
-    )
-    actor = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='moderation_actions',
-    )
-    action = models.CharField(max_length=40)
-    from_status = models.CharField(max_length=16, blank=True)
-    to_status = models.CharField(max_length=16, blank=True)
-    reason_text = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ['-created_at']
-        indexes = [
-            models.Index(fields=['queue_item', 'created_at']),
-            models.Index(fields=['actor', 'created_at']),
-            models.Index(fields=['action', 'created_at']),
-        ]
-
-    def __str__(self):
-        return f"{self.action} -> {self.queue_item_id}"
-
-
 class ImportMapping(models.Model):
     name = models.CharField(max_length=120)
     columns_signature = models.CharField(max_length=500)
@@ -1394,6 +967,13 @@ class IncubationProgram(models.Model):
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=220, unique=True, blank=True)
     description = models.TextField(blank=True)
+    cover = models.ImageField(upload_to='programs/', blank=True, null=True)
+    summary = models.CharField(max_length=320, blank=True)
+    application_deadline = models.DateTimeField(null=True, blank=True)
+    max_students = models.PositiveIntegerField(default=0, help_text='0 = limitsiz')
+    eligibility = models.TextField(blank=True)
+    format = models.CharField(max_length=80, blank=True)
+    location = models.CharField(max_length=180, blank=True)
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
@@ -1440,6 +1020,74 @@ class ProgramEnrollment(models.Model):
 
     def __str__(self):
         return f"{self.team} → {self.program}"
+
+
+class ProgramApplication(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = 'draft', 'Qaralama'
+        PENDING = 'pending', 'Gözləyir'
+        APPROVED = 'approved', 'Təsdiqləndi'
+        REJECTED = 'rejected', 'Rədd edildi'
+        WAITLISTED = 'waitlisted', 'Gözləmə siyahısı'
+        WITHDRAWN = 'withdrawn', 'Geri çəkilib'
+
+    program = models.ForeignKey(IncubationProgram, on_delete=models.CASCADE, related_name='applications')
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='program_applications')
+    team = models.ForeignKey(Team, null=True, blank=True, on_delete=models.SET_NULL, related_name='program_applications')
+    motivation = models.TextField(blank=True)
+    executive_summary = models.TextField(blank=True)
+    business_plan = models.FileField(
+        upload_to='program-applications/business-plans/',
+        storage=private_media_storage,
+        blank=True,
+        null=True,
+    )
+    pitch_deck = models.FileField(
+        upload_to='program-applications/pitch-decks/',
+        storage=private_media_storage,
+        blank=True,
+        null=True,
+    )
+    video_url = models.URLField(blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    admin_note = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='reviewed_program_applications')
+    applied_at = models.DateTimeField(auto_now_add=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    draft_updated_at = models.DateTimeField(auto_now=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-applied_at']
+        constraints = [
+            models.UniqueConstraint(fields=['program', 'student'], name='unique_program_student_application')
+        ]
+
+    def __str__(self):
+        return f'{self.student} → {self.program}'
+
+
+class PasswordResetChallenge(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='password_reset_challenges',
+    )
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    requested_ip = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'created_at']),
+            models.Index(fields=['expires_at', 'used_at']),
+        ]
+
+    def __str__(self):
+        return f'{self.user} ({self.created_at:%Y-%m-%d %H:%M})'
 
 
 # ── Survey System ──

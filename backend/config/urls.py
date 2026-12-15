@@ -9,6 +9,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/v1/graphql/', WarehouseGraphQLView.as_view(schema=graphql_schema, graphiql=settings.DEBUG), name='api_v1_graphql'),
     path('api/v1/drf/', include('warehouse.drf_urls')),
+    path('api/v2/', include('warehouse.api_v2_urls')),
     path('', include('warehouse.urls')),
 ]
 

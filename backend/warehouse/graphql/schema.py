@@ -111,6 +111,8 @@ class ApiError:
 class ProductNode:
     id: int
     sku: str
+    inventory_code: str
+    tracking_mode: str
     name: str
     unit: str
     price_azn: str
@@ -143,6 +145,8 @@ class ProductAssignmentNode:
 class ProductDetailNode:
     id: int
     sku: str
+    inventory_code: str
+    tracking_mode: str
     name: str
     unit: str
     price_azn: str
@@ -434,6 +438,8 @@ def _product_from_payload(payload) -> ProductNode:
     return ProductNode(
         id=payload['id'],
         sku=payload['sku'],
+        inventory_code=payload['inventory_code'],
+        tracking_mode=payload['tracking_mode'],
         name=payload['name'],
         unit=payload.get('unit') or '',
         price_azn=payload['price_azn'],
@@ -448,6 +454,8 @@ def _product_detail_from_payload(payload) -> ProductDetailNode:
     return ProductDetailNode(
         id=payload['id'],
         sku=payload['sku'],
+        inventory_code=payload['inventory_code'],
+        tracking_mode=payload['tracking_mode'],
         name=payload['name'],
         unit=payload.get('unit') or '',
         price_azn=payload['price_azn'],

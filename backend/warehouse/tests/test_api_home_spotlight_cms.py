@@ -1,8 +1,10 @@
 import json
 from io import BytesIO
+from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db.utils import OperationalError
 from django.test import TestCase
 from PIL import Image
 
@@ -36,12 +38,36 @@ class ApiHomeSpotlightCmsTests(TestCase):
             email='spotlight_admin@example.com',
         )
         self.admin_user.groups.add(admin_group)
+        self.admin_user.is_superuser = True
+        self.admin_user.is_staff = True
+        self.admin_user.save(update_fields=['is_superuser', 'is_staff'])
 
     def test_student_cannot_access_spotlight_cms(self):
         self.client.force_login(self.student_user)
         response = self.client.get('/api/v1/cms/home/spotlight/')
         self.assertEqual(response.status_code, 403)
         self.assertFalse(response.json()['ok'])
+
+    def test_public_spotlight_contains_only_cms_item(self):
+        spotlight = HomeSpotlight.objects.create(
+            title='Inventory Spotlight',
+            summary='Qısa mətn',
+            content='Inventory sistem xəbəri',
+            is_active=True,
+            updated_by=self.admin_user,
+        )
+        response = self.client.get('/api/v1/home/spotlight/')
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body['meta'], {'version': 'v1'})
+        self.assertEqual(body['item']['id'], spotlight.id)
+        self.assertNotIn('members', body)
+
+    def test_public_spotlight_falls_back_if_table_is_unavailable(self):
+        with patch('warehouse.api_v1.HomeSpotlight.objects.filter', side_effect=OperationalError('missing table')):
+            response = self.client.get('/api/v1/home/spotlight/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['item']['title'], 'ASOIU Startup Hub')
 
     def test_admin_can_update_spotlight_content(self):
         self.client.force_login(self.admin_user)

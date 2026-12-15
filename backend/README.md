@@ -111,10 +111,15 @@ python3 manage.py runserver
 
 Qeyd:
 - GraphiQL UI `DEBUG=True` olduqda görünür.
-- API icazələri `Settings` səhifəsindəki `Role Access Matrix (Web + API)` hissəsindən idarə olunur.
+- API icazələri `Settings` səhifəsindəki `Rol icazələri (Web + API)` hissəsindən idarə olunur.
 - `createMovement` və `createHandover` mutation-larında `requestId` istifadə edərək idempotent çağırış etmək mümkündür.
 
 ## API Auth (Frontend üçün)
+
+Yeni tələbə portalı `/api/v2/` üzərindən JWT ilə işləyir. Qeydiyyat, email OTP,
+rotasiya olunan refresh cookie və şifrə yeniləmə axını üçün bax:
+`../docs/STUDENT_PORTAL_API_V2.md`.
+
 Token yaratmaq:
 ```bash
 python3 manage.py drf_create_token <username>
@@ -229,14 +234,6 @@ Token lifecycle governance (API auth token-ləri):
 ```bash
 python3 manage.py enforce_token_lifecycle --dry-run
 python3 manage.py enforce_token_lifecycle --max-age-days 180 --inactive-days 90
-```
-
-Profile embedding maintenance:
-```bash
-python3 manage.py backfill_profile_embeddings --dry-run
-python3 manage.py backfill_profile_embeddings --limit 500
-python3 manage.py rebuild_profile_embeddings --limit 1000
-python3 manage.py audit_profile_visibility
 ```
 
 Health/readiness SLO gate:

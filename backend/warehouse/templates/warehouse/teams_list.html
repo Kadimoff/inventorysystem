@@ -515,9 +515,10 @@
     </label>
     {% endif %}
     <div class="team-head">
+      {% if team.logo_url %}<div class="media-frame" style="width:64px;aspect-ratio:1;flex:0 0 auto;"><img class="contain-media" src="{{ team.logo_url }}" alt="{{ team.name }}"/></div>{% endif %}
       <div>
         <div class="team-name">{{ team.name }}</div>
-        <div class="team-desc">{{ team.description|default:"-" }}</div>
+        <div class="team-desc">{{ team.tagline|default:team.description|default:"-" }}</div>
         {% if team.startup_names %}
           <div class="team-desc">Startup: {{ team.startup_names }}</div>
         {% endif %}
@@ -527,6 +528,8 @@
           {{ team.category_name }}
         </span>
       {% endif %}
+      {% if team.industry %}<span class="tag-chip">{{ team.industry }}</span>{% endif %}
+      {% if team.development_stage %}<span class="tag-chip">{{ team.development_stage }}</span>{% endif %}
       {% if team.is_active %}
         <span class="tag-chip tag-active">Aktiv</span>
       {% else %}
@@ -783,9 +786,3 @@
   })();
 </script>
 {% endblock %}
-  @media (max-width: 1200px) {
-    .team-grid { grid-template-columns: repeat(2, minmax(260px, 1fr)); }
-  }
-  @media (max-width: 720px) {
-    .team-grid { grid-template-columns: 1fr; }
-  }

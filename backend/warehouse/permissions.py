@@ -29,8 +29,6 @@ WEB_SECTION_DEFINITIONS = [
     ('purchases', 'Alışlar'),
     ('extract', 'Çıxarış'),
     ('notifications', 'Bildirişlər'),
-    ('matrix_messages', 'Mesajlar (Matrix)'),
-    ('community_profiles', 'İcma profilləri'),
     ('news_admin', 'Xəbərlər'),
     ('events_admin', 'Tədbirlər'),
     ('programs', 'Proqramlar'),
@@ -64,8 +62,6 @@ DEFAULT_ROLE_PERMISSIONS = {
         'web.purchases': True,
         'web.extract': True,
         'web.notifications': True,
-        'web.matrix_messages': True,
-        'web.community_profiles': True,
         'web.news_admin': True,
         'web.events_admin': True,
         'web.programs': True,
@@ -94,8 +90,6 @@ DEFAULT_ROLE_PERMISSIONS = {
         'web.purchases': False,
         'web.extract': True,
         'web.notifications': True,
-        'web.matrix_messages': True,
-        'web.community_profiles': True,
         'web.news_admin': False,
         'web.events_admin': False,
         'web.programs': True,
@@ -219,16 +213,16 @@ def can_api_read_audit(user):
     return has_permission_key(user, 'api.audit.read')
 
 
-def role_permission_matrix():
+def role_permission_table():
     definitions = manageable_permission_definitions()
-    matrix = {}
+    table = {}
     for role_name in MANAGEABLE_ROLES:
         permission_map = role_permission_map(role_name)
-        matrix[role_name] = {
+        table[role_name] = {
             definition['key']: bool(permission_map.get(definition['key'], False))
             for definition in definitions
         }
-    return matrix
+    return table
 
 
 def permission_field_name(role_name, permission_key):
@@ -239,7 +233,7 @@ def permission_field_name(role_name, permission_key):
     return f'perm_{role_code}_{safe_key}'
 
 
-def save_permission_matrix(*, payload, updated_by=None):
+def save_permission_table(*, payload, updated_by=None):
     definitions = manageable_permission_definitions()
     keys = [definition['key'] for definition in definitions]
     for role_name in MANAGEABLE_ROLES:

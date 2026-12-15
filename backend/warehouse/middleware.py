@@ -48,6 +48,15 @@ class ExceptionLoggingMiddleware(MiddlewareMixin):
         user = getattr(request, 'user', None)
         if not user or not user.is_authenticated:
             return None
+        # Portal accounts are API-only.  The server-rendered operator surface is
+        # intentionally reserved for root/staff accounts.
+        student_pdf_download = path.startswith('/students/') and path.endswith('/export/pdf/')
+        if (
+            hasattr(user, 'student_profile')
+            and not (user.is_superuser or user.is_staff)
+            and not student_pdf_download
+        ):
+            return HttpResponseForbidden('Tələbə hesabları üçün yalnız portal girişi açıqdır.')
         if can_access_section(user, section):
             return None
         return HttpResponseForbidden('Bu bölmə üçün icazə yoxdur.')

@@ -51,10 +51,10 @@ def _env_bool(name, default=False):
 
 
 DEBUG = _env_bool('DJANGO_DEBUG', True)
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-secret-key')
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-secret-key-only-use-locally-32-characters')
 if not DEBUG and (
     not os.environ.get('DJANGO_SECRET_KEY')
-    or SECRET_KEY == 'dev-secret-key'
+    or SECRET_KEY == 'dev-secret-key-only-use-locally-32-characters'
     or len(set(SECRET_KEY)) < 8
     or len(SECRET_KEY) < 50
 ):
@@ -77,6 +77,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'rest_framework.authtoken',
+    'rest_framework_simplejwt.token_blacklist',
     'warehouse.apps.WarehouseConfig',
 ]
 
@@ -191,6 +192,7 @@ ARCHIVE_DIR = BASE_DIR / 'archives'
 IMPORT_TMP_DIR = BASE_DIR / 'tmp_imports'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.environ.get('MEDIA_ROOT', str(BASE_DIR / 'media'))
+PRIVATE_MEDIA_ROOT = Path(os.environ.get('PRIVATE_MEDIA_ROOT', str(BASE_DIR / 'private_media')))
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -211,9 +213,27 @@ REST_FRAMEWORK = {
     ],
 }
 
+from datetime import timedelta
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'UPDATE_LAST_LOGIN': True,
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
+
+FRONTEND_PUBLIC_URL = os.environ.get('FRONTEND_PUBLIC_URL', 'http://localhost:3000').rstrip('/')
+API_V2_REFRESH_COOKIE_NAME = os.environ.get('API_V2_REFRESH_COOKIE_NAME', 'innovation_refresh')
+API_V2_CSRF_COOKIE_NAME = os.environ.get('API_V2_CSRF_COOKIE_NAME', 'innovation_csrf')
+API_V2_COOKIE_SECURE = _env_bool('API_V2_COOKIE_SECURE', not DEBUG)
+API_V2_COOKIE_SAMESITE = os.environ.get('API_V2_COOKIE_SAMESITE', 'None' if not DEBUG else 'Lax')
+API_V2_CSRF_COOKIE_DOMAIN = os.environ.get('API_V2_CSRF_COOKIE_DOMAIN') or None
+API_V2_PASSWORD_RESET_TTL_SECONDS = max(int(os.environ.get('API_V2_PASSWORD_RESET_TTL_SECONDS', '1800')), 300)
+
 API_RATE_LIMIT_PER_MINUTE = int(os.environ.get('API_RATE_LIMIT_PER_MINUTE', '120'))
 API_RATE_LIMIT_ADMIN_PER_MINUTE = int(os.environ.get('API_RATE_LIMIT_ADMIN_PER_MINUTE', '1000'))
-API_RATE_LIMIT_MATRIX_PER_MINUTE = int(os.environ.get('API_RATE_LIMIT_MATRIX_PER_MINUTE', '360'))
 API_AUDIT_LOG_ENABLED = os.environ.get('API_AUDIT_LOG_ENABLED', '1') == '1'
 API_REQUEST_LOG_RETENTION_DAYS = max(int(os.environ.get('API_REQUEST_LOG_RETENTION_DAYS', '30')), 1)
 API_IDEMPOTENCY_RETENTION_DAYS = max(int(os.environ.get('API_IDEMPOTENCY_RETENTION_DAYS', '30')), 1)
@@ -244,18 +264,6 @@ API_NEWS_LIMIT_STUDENT = max(int(os.environ.get('API_NEWS_LIMIT_STUDENT', '12'))
 API_NEWS_LIMIT_OPERATOR = max(int(os.environ.get('API_NEWS_LIMIT_OPERATOR', '20')), 1)
 API_NEWS_LIMIT_ADMIN = max(int(os.environ.get('API_NEWS_LIMIT_ADMIN', '30')), 1)
 API_NEWS_CACHE_TTL_SECONDS = max(int(os.environ.get('API_NEWS_CACHE_TTL_SECONDS', '60')), 0)
-PROFILE_EMBEDDING_DIM = max(int(os.environ.get('PROFILE_EMBEDDING_DIM', '128')), 32)
-MATRIX_ENABLED = _env_bool('MATRIX_ENABLED', False)
-MATRIX_BASE_URL = (os.environ.get('MATRIX_BASE_URL', 'http://127.0.0.1:8008') or '').strip()
-MATRIX_SERVER_NAME = (os.environ.get('MATRIX_SERVER_NAME', 'localhost') or '').strip()
-MATRIX_SHARED_SECRET = (os.environ.get('MATRIX_SHARED_SECRET', '') or '').strip()
-MATRIX_REQUEST_TIMEOUT_SECONDS = max(int(os.environ.get('MATRIX_REQUEST_TIMEOUT_SECONDS', '8')), 2)
-MATRIX_PASSWORD_PEPPER = (os.environ.get('MATRIX_PASSWORD_PEPPER', '') or '').strip()
-MATRIX_CALL_BASE_URL = (os.environ.get('MATRIX_CALL_BASE_URL', 'https://meet.jit.si') or '').strip()
-MATRIX_VOICE_SESSION_TTL_SECONDS = max(int(os.environ.get('MATRIX_VOICE_SESSION_TTL_SECONDS', str(60 * 60 * 4))), 120)
-MATRIX_CHAT_UPLOAD_MAX_BYTES = max(int(os.environ.get('MATRIX_CHAT_UPLOAD_MAX_BYTES', str(20 * 1024 * 1024))), 1024 * 1024)
-MATRIX_SERVICE_ACCESS_TOKEN = (os.environ.get('MATRIX_SERVICE_ACCESS_TOKEN', '') or '').strip()
-MATRIX_SERVICE_USER_ID = (os.environ.get('MATRIX_SERVICE_USER_ID', '') or '').strip()
 CALENDAR_DATABASE_URL = (os.environ.get('CALENDAR_DATABASE_URL', database_url or '') or '').strip()
 CALENDAR_DB_SCHEMA = (os.environ.get('CALENDAR_DB_SCHEMA', 'calendar,public') or '').strip()
 CALENDAR_DEFAULT_TEAM_ID = (os.environ.get('CALENDAR_DEFAULT_TEAM_ID', '') or '').strip()

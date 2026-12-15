@@ -99,11 +99,13 @@
   <div class="card">
     <h3>Məhsul məlumatı</h3>
     {% if product.image %}
-      <a href="{{ product.image.url }}" target="_blank" style="display:inline-block;">
-        <img src="{{ product.image.url }}" alt="{{ product.name }}" style="width:100%; max-width:520px; border-radius:16px; margin-bottom:12px; object-fit:cover; box-shadow: 0 12px 24px rgba(0,0,0,0.12);" />
+      <a href="{{ product.image.url }}" target="_blank" class="media-frame" style="max-width:520px;margin-bottom:12px;">
+        <img class="contain-media" src="{{ product.image.url }}" alt="{{ product.name }}" />
       </a>
     {% endif %}
+    <p><strong>İnventar kodu:</strong> {{ product.inventory_code }}</p>
     <p><strong>SKU:</strong> {{ product.sku }}</p>
+    <p><strong>İzləmə növü:</strong> {{ product.get_tracking_mode_display }}</p>
     <p><strong>Barcode/QR kodu:</strong> {{ product.barcode_token|default:"-" }}</p>
     <p><strong>Qiymət:</strong> {{ product.price|floatformat:"2" }} ₼</p>
     <p><strong>Kateqoriya:</strong> {{ product.category.name|default:"-" }}</p>

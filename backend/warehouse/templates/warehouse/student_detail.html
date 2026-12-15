@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block content %}
+<div class="profile-hero">
+  {% if student.photo %}<img class="profile-avatar" src="{{ student.photo.url }}" alt="{{ student.full_name }}" />{% else %}<div class="profile-avatar" style="display:grid;place-items:center;font-size:30px;">{{ student.full_name|slice:":1" }}</div>{% endif %}
+  <div><div class="muted">TƏLƏBƏ PROFİLİ</div><h1 style="margin:4px 0;">{{ student.full_name }}</h1><div class="chip-row"><span class="soft-chip">{{ student.faculty|default:"Fakültə qeyd edilməyib" }}</span><span class="soft-chip">{{ student.specialty|default:"İxtisas qeyd edilməyib" }}</span><span class="soft-chip">Qrup {{ student.group_number|default:"—" }}</span></div></div>
+  <div class="command-actions">{% if access_level == 'full' %}<a class="btn-outline" href="/students/{{ student.pk }}/export/pdf/">PDF ixrac</a>{% endif %}{% if roles.is_admin %}<a class="btn" href="/students/{{ student.pk }}/edit/">Redaktə et</a>{% endif %}</div>
+</div>
+<div class="split-layout" style="margin-top:16px;">
+  <section class="modern-card"><h2>Akademik və layihə məlumatları</h2><dl class="data-list">
+    {% if access_level == 'full' %}<div class="data-row"><dt>Ata adı</dt><dd>{{ student.father_name|default:"—" }}</dd></div><div class="data-row"><dt>Tələbə bileti</dt><dd>{{ student.student_card_number|default:"—" }}</dd></div>{% endif %}
+    <div class="data-row"><dt>Fakültə / ixtisas</dt><dd>{{ student.faculty|default:"—" }} / {{ student.specialty|default:"—" }}</dd></div><div class="data-row"><dt>Qrup</dt><dd>{{ student.group_number|default:"—" }}</dd></div>
+    {% if access_level == 'full' %}<div class="data-row"><dt>E-poçt</dt><dd>{{ student.email|default:"—" }}</dd></div><div class="data-row"><dt>Telefon</dt><dd>{{ student.phone|default:"—" }}</dd></div>{% endif %}
+  </dl></section>
+  <aside class="modern-card"><h2>Bacarıqlar</h2><div class="chip-row">{% for row in student.skills.all %}<span class="soft-chip">{{ row.skill.name }} · {{ row.get_level_display }}</span>{% empty %}<span class="muted">Bacarıq əlavə edilməyib.</span>{% endfor %}</div><h3 style="margin-top:22px;">Layihə rolları</h3><div class="chip-row">{% for role in student.roles.all %}<span class="soft-chip">{{ role.name }}</span>{% empty %}<span class="muted">Rol yoxdur.</span>{% endfor %}</div></aside>
+</div>
+<section class="modern-card" style="margin-top:16px;"><h2>Əlaqəli startuplar</h2><div class="modern-grid">{% for membership in memberships %}<a class="pipeline-card" href="/teams/{{ membership.team_id }}/"><strong>{{ membership.team.name }}</strong><p class="muted">{{ membership.role.name|default:"Rol qeyd edilməyib" }}{% if membership.is_primary %} · Əsas startup{% endif %}</p><span>{{ membership.responsibilities|default:"Məsuliyyət əlavə edilməyib" }}</span></a>{% empty %}<p class="muted">Startup üzvlüyü yoxdur.</p>{% endfor %}</div></section>
+{% endblock %}

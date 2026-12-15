@@ -43,6 +43,9 @@ class ApiNewsCmsTests(TestCase):
             password='secret123',
             email='cms_admin@example.com',
         )
+        self.admin_user.is_superuser = True
+        self.admin_user.is_staff = True
+        self.admin_user.save(update_fields=['is_superuser', 'is_staff'])
         self.admin_user.groups.add(admin_group)
 
         self.staff_user = User.objects.create_user(
@@ -59,14 +62,14 @@ class ApiNewsCmsTests(TestCase):
         body = response.json()
         self.assertFalse(body['ok'])
 
-    def test_operator_can_access_cms_endpoints(self):
+    def test_operator_cannot_access_cms_endpoints(self):
         self.client.force_login(self.operator_user)
         response = self.client.get('/api/v1/cms/news/')
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 403)
         body = response.json()
-        self.assertTrue(body['ok'])
+        self.assertFalse(body['ok'])
 
-    def test_operator_can_create_news(self):
+    def test_operator_cannot_create_news(self):
         self.client.force_login(self.operator_user)
         category = NewsCategory.objects.create(name='Operator xəbərləri', slug='operator-xeberleri')
 
@@ -81,10 +84,9 @@ class ApiNewsCmsTests(TestCase):
                 'is_published': '1',
             },
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 403)
         body = response.json()
-        self.assertTrue(body['ok'])
-        self.assertEqual(body['item']['title'], 'Operator paylaşımı')
+        self.assertFalse(body['ok'])
 
     def test_admin_can_create_category_and_news(self):
         self.client.force_login(self.admin_user)
@@ -161,11 +163,11 @@ class ApiNewsCmsTests(TestCase):
         self.assertEqual(delete_response.status_code, 200)
         self.assertFalse(NewsItem.objects.filter(pk=item.id).exists())
 
-    def test_staff_user_can_access_cms_endpoints(self):
+    def test_staff_user_cannot_access_cms_endpoints(self):
         self.client.force_login(self.staff_user)
         response = self.client.get('/api/v1/cms/news/')
-        self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.json()['ok'])
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(response.json()['ok'])
 
     def test_admin_group_user_can_access_cms_endpoints(self):
         self.client.force_login(self.admin_user)

@@ -544,3 +544,10 @@ Yoxlamalar:
   - link-code endpoint token yoxlaması,
   - link status endpoint,
   - webhook `/link CODE` ilə link yaradılması.
+# 2026-07-14 — Inventory-only cleanup
+
+- Matrix/Synapse, bütün sosial icma qatları və YeniHub frontend/API tam söküldü.
+- `warehouse.0049_remove_social_matrix_profile_layers` və `warehouse.0050_drop_legacy_yenihub_tables` miqrasiyaları məlumatları və schema-nı təmizlədi.
+- Compose yalnız PostgreSQL, Redis və Django backend saxlayır.
+- Community media və lokal Synapse volume-u geri dönüşsüz silindi.
+- Tam test dəsti: 143 test, OK.

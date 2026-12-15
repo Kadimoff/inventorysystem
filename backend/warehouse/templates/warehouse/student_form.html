@@ -17,6 +17,18 @@
         {{ form.full_name }}
       </div>
       <div>
+        {{ form.father_name.label_tag }}<br/>
+        {{ form.father_name }}
+      </div>
+      <div>
+        {{ form.student_card_number.label_tag }}<br/>
+        {{ form.student_card_number }}
+      </div>
+      <div>
+        {{ form.group_number.label_tag }}<br/>
+        {{ form.group_number }}
+      </div>
+      <div>
         {{ form.email.label_tag }}<br/>
         {{ form.email }}
       </div>
@@ -29,8 +41,16 @@
         {{ form.faculty }}
       </div>
       <div>
-        {{ form.team.label_tag }}<br/>
-        {{ form.team }}
+        {{ form.specialty.label_tag }}<br/>
+        {{ form.specialty }}
+      </div>
+      <div>
+        {{ form.teams.label_tag }}<br/>
+        {{ form.teams }}
+      </div>
+      <div>
+        {{ form.primary_team.label_tag }}<br/>
+        {{ form.primary_team }}
       </div>
       <div>
         {{ form.roles.label_tag }}<br/>
@@ -64,7 +84,7 @@
       {{ form.is_active.label_tag }}
       {{ form.is_active }}
     </div>
-    <div class="card" style="margin-top:16px; background:#faf8f4;">
+    <div class="card" style="margin-top:16px; background:var(--surface-elevated);">
       <h3>Bacarıqlar</h3>
       <div style="margin-bottom:12px;">
         {{ form.skills_text.label_tag }}<br/>

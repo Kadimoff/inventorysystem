@@ -10,7 +10,6 @@ from django.test import TestCase, override_settings
 from warehouse.models import InventoryBalance, Location, Product
 
 
-@override_settings(MATRIX_ENABLED=False)
 class ProductsListTests(TestCase):
     def setUp(self):
         self.media_dir = tempfile.mkdtemp(prefix='products-list-media-')

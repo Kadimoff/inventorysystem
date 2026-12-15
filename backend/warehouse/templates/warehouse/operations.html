@@ -6,6 +6,7 @@
 <div class="toolbar">
   <h2 class="page-title">Əməliyyatlar</h2>
 </div>
+{% if roles.is_admin or roles.is_operator %}<div class="modern-card" style="margin-bottom:16px;"><div class="page-command"><div><h3>Məhsul kateqoriyaları</h3><p>İdxaldan əvvəl kateqoriya strukturunu hazırlayın.</p></div><form id="operations-category-form" class="command-actions">{% csrf_token %}<input name="name" required placeholder="Kateqoriya adı"/><select name="parent"><option value="">Ana kateqoriya yoxdur</option>{% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select><button class="btn-outline">Yarat</button></form></div><div class="chip-row">{% for category in categories %}<span class="soft-chip">{% if category.parent %}{{ category.parent.name }} / {% endif %}{{ category.name }}</span>{% endfor %}</div></div>{% endif %}
 
 <div class="grid-2">
   <div class="card accent-blue">
@@ -274,5 +275,13 @@
       }
     });
   }
+  const operationsCategoryForm = document.getElementById('operations-category-form');
+  operationsCategoryForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const response = await fetch('/products/categories/create/', {method:'POST',body:new FormData(operationsCategoryForm),credentials:'same-origin'});
+    const data = await response.json();
+    if (!data.ok) return window.showToast?.(data.error || 'Kateqoriya yaradılmadı','error');
+    window.location.reload();
+  });
 </script>
 {% endblock %}

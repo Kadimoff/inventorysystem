@@ -1,0 +1,7 @@
+.next/
+node_modules/
+qa-artifacts/
+test-results/
+playwright-report/
+.auth/
+*.tsbuildinfo

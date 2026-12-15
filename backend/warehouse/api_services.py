@@ -93,6 +93,8 @@ def build_product_payload(product, stock_map, in_use_map, defect_map):
     return {
         'id': product.id,
         'sku': product.sku,
+        'inventory_code': product.inventory_code,
+        'tracking_mode': product.tracking_mode,
         'name': product.name,
         'category_id': product.category_id,
         'category_name': product.category.name if product.category_id else '',
@@ -132,6 +134,8 @@ def build_product_detail_payload(product):
     return {
         'id': product.id,
         'sku': product.sku,
+        'inventory_code': product.inventory_code,
+        'tracking_mode': product.tracking_mode,
         'name': product.name,
         'category_id': product.category_id,
         'category_name': product.category.name if product.category_id else '',
