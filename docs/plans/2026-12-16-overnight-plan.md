@@ -58,13 +58,13 @@ Cron: sessiya daxili, hər 20 dəqiqədən bir (`7,27,47 1-8 * * *`), 08:40-dan 
 | # | Tapşırıq | İcraçı | Status |
 |---|---|---|---|
 | 0 | Plan, cron, PRODUCT.md, dizayn istiqaməti | Claude | ✅ |
-| 1 | Backend: StudentApplication modeli + v2 API + operator "Müraciətlər" inbox (bütün müraciət növləri) + baxış səhifəsi + Django admin + testlər | Backend agent | 🔄 |
-| 2 | Backend: elanlar (announcement) + public API + operator idarəsi | Backend agent | 🔄 |
-| 3 | Backend: qeydiyyatda telefon/fakültə/ixtisas/qrup; tələbə kontaktlarının CSV ixracı | Backend agent | 🔄 |
+| 1 | Backend: StudentApplication modeli + v2 API + operator "Müraciətlər" inbox (bütün müraciət növləri) + baxış səhifəsi + Django admin + testlər | Backend agent | ✅ |
+| 2 | Backend: elanlar (announcement) + public API + operator idarəsi | Backend agent | ✅ |
+| 3 | Backend: qeydiyyatda telefon/fakültə/ixtisas/qrup; tələbə kontaktlarının CSV ixracı | Backend agent | ✅ |
 | 4 | Frontend foundation: dizayn sistemi (tokenlər, şriftlər, UI komponentləri, header/footer, portal shell) + ana səhifə + login | Claude | ✅ |
-| 5 | Frontend public + auth səhifələri redesign | FE-public agent | 🔄 |
+| 5 | Frontend public + auth səhifələri redesign | FE-public agent | ✅ |
 | 6 | Frontend portal səhifələri redesign + müraciət səhifələri + enum düzəlişləri (QA-002/003/004) | FE-portal agent | 🔄 |
-| 7 | TTO dashboard (operator paneli) — `views_tto.py` + şablon agy ilə yazıldı; URL/nav qoşulması backend agentindən sonra | agy → Claude review | 🔄 |
+| 7 | TTO dashboard (operator paneli) `/tto/` — agy yazdı, Claude qoşdu + test | agy → Claude review | ✅ |
 | 8 | Vizual yoxlama (desktop/mobile), detector, finish review, DESIGN.md | Claude + reviewer | ⏳ |
 | 9 | Yekun: testlər, commit, push, CODEX_HANDOFF, Obsidian, səhər hesabatı | Claude | ⏳ |
 
@@ -75,3 +75,5 @@ Xalça eskizi — kvadrat dəftər üzərində xalçaçının eskizi. İki mür�
 - ~00:50 — plan, PRODUCT.md, concept-seed (seed:acb4a59319d08692), direction contract.
 - ~01:00 — backend agent, FE-public agent, FE-portal agent işə salındı; agy TTO dashboard view+şablonunu yazdı (check keçdi).
 - 01:19 — foundation (globals.css, motif, status, knot-track, header/footer, portal shell), ana səhifə və login hazır; desktop/mobil skrinşot yoxlandı.
+- 01:35 — backend mərhələsi (1, 2, 3, 7) yoxlandı: check təmiz, testlər 140/140 OK; commit `6b357f5` push edildi. Operator `/tto/`, `/applications/`, `/announcements-admin/` brauzerdə 200.
+- 01:50 — public + auth redesign yoxlandı (tsc/lint təmiz, skrinşotlar baxıldı); commit `ab86069` push edildi. Qeyd: maşında RAM azdır (7.5G, swap dolu) — earlyoom `next dev`-i iki dəfə öldürdü; `scratchpad/keep_frontend.sh` supervisor qoşuldu. Login cookie-ləri `localhost` domenindədir: brauzerdə `localhost:3000` istifadə et, `127.0.0.1` deyil.
