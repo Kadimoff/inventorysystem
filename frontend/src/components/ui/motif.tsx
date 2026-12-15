@@ -134,10 +134,10 @@ export function Band({
   );
 }
 
-type Placement = { seed: string; k: number; x: number; y: number; hollow?: boolean };
+export type Placement = { seed: string; k: number; x: number; y: number; hollow?: boolean };
 
 /** Where each göl sits on the cartoon, in whole knots, so every knot fills one cell. */
-function placeGoels(seeds: string[], size: number): Placement[] {
+export function placeGoels(seeds: string[], size: number): Placement[] {
   const centred = (k: number) => Math.floor((size - goelSize(k)) / 2);
   const items = seeds.slice(0, 4);
   if (!items.length) {

@@ -1,0 +1,468 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { goelKnots, type Ink } from "@/lib/motif";
+import { KnotTrack } from "@/components/ui/knot-track";
+
+/**
+ * The loom: the carpet cartoon made live.
+ *
+ * Squared paper, göls and the visitor's cursor share one grid. Moving the
+ * pointer lights the cells it crosses, knot by knot, and the trail fades
+ * behind it. Sweeping the pointer around a göl spins it like a wheel; when it
+ * slows down it settles on the nearest quarter turn, where (being four-fold
+ * symmetric) every knot lands back in its own cell, so the registration holds
+ * at rest. Knots stay square while they travel, the way a pixel would.
+ *
+ * Two geometries:
+ * - `span`: the field shows `span` cells across its longer side and crops the
+ *   rest, exactly like the SVG CartoonField (`xMidYMid slice`), so a canvas
+ *   drawn over that SVG lines up knot for knot.
+ * - `cell` + `anchor`: fixed cell size in px; one göl is centred on the
+ *   element matched by `anchor` (inside the same host), sized to fit it.
+ *
+ * Honours prefers-reduced-motion (static drawing, no trail, no spin) and stops
+ * its animation loop whenever nothing is moving.
+ */
+
+export type LoomGoel = {
+  seed: string;
+  k: number;
+  /** top-left cell of the göl's box */
+  x: number;
+  y: number;
+  hollow?: boolean;
+};
+
+type Tone = "paper" | "night";
+
+type LiveGoel = LoomGoel & {
+  half: number;
+  knots: Array<{ x: number; y: number; ink: Ink; delay: number }>;
+  theta: number;
+  omega: number;
+};
+
+type Palette = {
+  paper: string;
+  minor: string;
+  major: string;
+  indigo: string;
+  madder: string;
+  trail: string;
+  trailAccent: string;
+  cursor: string;
+};
+
+const QUARTER = Math.PI / 2;
+const SPIN_FRICTION = 1 / 650; // per ms, while spinning freely
+const SETTLE_FRICTION = 0.009; // per ms, while settling on a quarter turn
+const SETTLE_STIFFNESS = 0.00003; // per ms², spring to the nearest quarter turn
+const SETTLE_BELOW = 0.0015; // rad/ms: slower than this, the spring takes over
+const MAX_SPIN = 0.02; // rad/ms
+const TRAIL_LIFE = 720; // ms for a lit cell to fade
+const WEAVE_MS = 420;
+
+function readPalette(el: Element): Palette {
+  const css = getComputedStyle(el);
+  const get = (name: string, fallback: string) =>
+    css.getPropertyValue(name).trim() || fallback;
+  return {
+    paper: get("--loom-paper", "transparent"),
+    minor: get("--loom-minor", "rgba(35, 48, 107, 0.1)"),
+    major: get("--loom-major", "rgba(35, 48, 107, 0.22)"),
+    indigo: get("--loom-indigo", "#1d2858"),
+    madder: get("--loom-madder", "#9e1b32"),
+    trail: get("--loom-trail", "#3e4f9a"),
+    trailAccent: get("--loom-trail-accent", "#9e1b32"),
+    cursor: get("--loom-cursor", "#9e1b32"),
+  };
+}
+
+function liveGoel(place: LoomGoel, index: number, previous?: LiveGoel): LiveGoel {
+  const knots = goelKnots(place.seed, place.k)
+    .filter((knot) => !place.hollow || knot.d === place.k || knot.d === 0)
+    .map((knot) => ({ x: knot.x, y: knot.y, ink: knot.ink, delay: index * 160 + knot.d * 60 }));
+  return {
+    ...place,
+    half: place.k + 2,
+    knots,
+    theta: previous?.theta ?? 0,
+    omega: previous?.omega ?? 0,
+  };
+}
+
+/** Cells on the straight line between two cells (Bresenham), both ends included. */
+function cellsBetween(a: [number, number], b: [number, number]) {
+  const out: Array<[number, number]> = [];
+  let [x0, y0] = a;
+  const [x1, y1] = b;
+  const dx = Math.abs(x1 - x0);
+  const dy = -Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1;
+  const sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy;
+  for (let guard = 0; guard < 400; guard++) {
+    out.push([x0, y0]);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) {
+      err += dy;
+      x0 += sx;
+    }
+    if (e2 <= dx) {
+      err += dx;
+      y0 += sy;
+    }
+  }
+  return out;
+}
+
+export function Loom({
+  goels = [],
+  span,
+  cell = 14,
+  anchor,
+  anchorSeed = "innovation-hub",
+  tone = "paper",
+  weave = true,
+  idleTurn = false,
+  className,
+}: {
+  goels?: LoomGoel[];
+  span?: number;
+  cell?: number;
+  anchor?: string;
+  anchorSeed?: string;
+  tone?: Tone;
+  weave?: boolean;
+  idleTurn?: boolean;
+  className?: string;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const goelsKey = JSON.stringify(goels);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const host = canvas?.parentElement;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !host || !ctx) return;
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const places: LoomGoel[] = JSON.parse(goelsKey);
+    let palette = readPalette(canvas);
+    let W = 0;
+    let H = 0;
+    let c = cell;
+    let ox = 0;
+    let oy = 0;
+    let live: LiveGoel[] = [];
+    const trail = new Map<string, number>();
+    let cursor: [number, number] | null = null;
+    let lastPointer: { x: number; y: number; t: number } | null = null;
+    let lastActivity = performance.now();
+    let idleSign = 1;
+    const born = performance.now();
+    let raf = 0;
+    let lastFrame = 0;
+    let visible = true;
+    let idleTimer: number | undefined;
+
+    const layout = () => {
+      const rect = host.getBoundingClientRect();
+      W = rect.width;
+      H = rect.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(W * dpr));
+      canvas.height = Math.max(1, Math.round(H * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      palette = readPalette(canvas);
+      const previous = new Map(live.map((g) => [g.seed, g]));
+
+      if (span) {
+        c = Math.max(W, H) / span;
+        ox = (W - span * c) / 2;
+        oy = (H - span * c) / 2;
+        live = places.map((p, i) => liveGoel(p, i, previous.get(p.seed)));
+        return;
+      }
+
+      c = cell;
+      ox = 0;
+      oy = 0;
+      live = [];
+      const target = anchor ? host.querySelector<HTMLElement>(anchor) : null;
+      const box = target?.getBoundingClientRect();
+      if (!target || !box || box.width < c * 11 || box.height < c * 11) return;
+      const k = Math.max(5, Math.min(10, Math.floor((Math.min(box.width, box.height) / c - 1) / 2) - 2));
+      const half = k + 2;
+      const cx = box.left - rect.left + box.width / 2;
+      const cy = box.top - rect.top + box.height / 2;
+      // put the grid where the göl's centre cell is centred on the anchor
+      const baseX = cx - (half + 0.5) * c;
+      const baseY = cy - (half + 0.5) * c;
+      const gx = Math.ceil(baseX / c);
+      const gy = Math.ceil(baseY / c);
+      ox = baseX - gx * c;
+      oy = baseY - gy * c;
+      live = [liveGoel({ seed: anchorSeed, k, x: gx, y: gy }, 0, previous.get(anchorSeed))];
+    };
+
+    const draw = (now: number) => {
+      ctx.clearRect(0, 0, W, H);
+      if (palette.paper && palette.paper !== "transparent" && palette.paper !== "rgba(0, 0, 0, 0)") {
+        ctx.fillStyle = palette.paper;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // squared paper: minor line every cell, major every ten
+      for (const major of [false, true]) {
+        ctx.beginPath();
+        const i0 = Math.ceil(-ox / c);
+        for (let i = i0; ox + i * c <= W; i++) {
+          if ((((i % 10) + 10) % 10 === 0) !== major) continue;
+          const x = Math.round(ox + i * c) + 0.5;
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+        }
+        const j0 = Math.ceil(-oy / c);
+        for (let j = j0; oy + j * c <= H; j++) {
+          if ((((j % 10) + 10) % 10 === 0) !== major) continue;
+          const y = Math.round(oy + j * c) + 0.5;
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+        }
+        ctx.strokeStyle = major ? palette.major : palette.minor;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // the cursor's trail, one knot per cell
+      const inset = 0.08 * c;
+      const size = 0.84 * c;
+      for (const [key, value] of trail) {
+        const [col, row] = key.split(",").map(Number);
+        ctx.globalAlpha = Math.max(0, value) * 0.55;
+        ctx.fillStyle = (col * 7 + row * 3) % 11 === 0 ? palette.trailAccent : palette.trail;
+        ctx.fillRect(ox + col * c + inset, oy + row * c + inset, size, size);
+      }
+      ctx.globalAlpha = 1;
+
+      // göls: knots travel on circles around the centre and stay square
+      for (const g of live) {
+        const cx = ox + (g.x + g.half + 0.5) * c;
+        const cy = oy + (g.y + g.half + 0.5) * c;
+        const cos = Math.cos(g.theta);
+        const sin = Math.sin(g.theta);
+        for (const knot of g.knots) {
+          let s = 1;
+          if (weave && !reduce) {
+            const t = (now - born - knot.delay) / WEAVE_MS;
+            if (t <= 0) continue;
+            s = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3);
+          }
+          const px = (knot.x - g.half) * c;
+          const py = (knot.y - g.half) * c;
+          const qx = cx + px * cos - py * sin;
+          const qy = cy + px * sin + py * cos;
+          const side = size * s;
+          const ink = knot.ink === "madder" ? palette.madder : palette.indigo;
+          if (g.hollow) {
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = Math.max(1, 0.12 * c);
+            ctx.strokeRect(qx - side / 2, qy - side / 2, side, side);
+          } else {
+            ctx.fillStyle = ink;
+            ctx.fillRect(qx - side / 2, qy - side / 2, side, side);
+          }
+        }
+      }
+
+      if (cursor) {
+        ctx.strokeStyle = palette.cursor;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(ox + cursor[0] * c + inset, oy + cursor[1] * c + inset, size, size);
+      }
+    };
+
+    const step = (dt: number) => {
+      let moving = false;
+      for (const g of live) {
+        const target = Math.round(g.theta / QUARTER) * QUARTER;
+        const settling = Math.abs(g.omega) < SETTLE_BELOW;
+        let accel = -g.omega * (settling ? SETTLE_FRICTION : SPIN_FRICTION);
+        if (settling) accel += (target - g.theta) * SETTLE_STIFFNESS;
+        g.omega += accel * dt;
+        g.theta += g.omega * dt;
+        if (settling && Math.abs(target - g.theta) < 0.002 && Math.abs(g.omega) < 0.00002) {
+          // at rest on a quarter turn: every knot is back in a cell
+          g.theta = target % (Math.PI * 2);
+          g.omega = 0;
+        } else {
+          moving = true;
+        }
+      }
+      for (const [key, value] of trail) {
+        const next = value - dt / TRAIL_LIFE;
+        if (next <= 0) trail.delete(key);
+        else trail.set(key, next);
+      }
+      return moving;
+    };
+
+    const scheduleIdleTurn = () => {
+      window.clearTimeout(idleTimer);
+      if (!idleTurn || reduce || !live.length) return;
+      idleTimer = window.setTimeout(() => {
+        if (performance.now() - lastActivity < 5000) {
+          scheduleIdleTurn();
+          return;
+        }
+        for (const g of live) g.omega = 0.0024 * idleSign;
+        idleSign = -idleSign;
+        wake();
+      }, 6500);
+    };
+
+    const frame = (now: number) => {
+      raf = 0;
+      const dt = Math.min(50, lastFrame ? now - lastFrame : 16);
+      lastFrame = now;
+      const moving = step(dt);
+      draw(now);
+      const weaving = weave && !reduce && now - born < live.length * 160 + 20 * 60 + WEAVE_MS;
+      if (visible && (moving || weaving || trail.size > 0 || cursor)) {
+        raf = requestAnimationFrame(frame);
+      } else {
+        lastFrame = 0;
+        scheduleIdleTurn();
+      }
+    };
+
+    const wake = () => {
+      if (!raf && visible) raf = requestAnimationFrame(frame);
+    };
+
+    const toCell = (x: number, y: number): [number, number] => [
+      Math.floor((x - ox) / c),
+      Math.floor((y - oy) / c),
+    ];
+
+    const onMove = (event: PointerEvent) => {
+      const rect = host.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const now = performance.now();
+      const here = toCell(x, y);
+      const path = cursor ? cellsBetween(cursor, here) : [here];
+      for (const [col, row] of path) trail.set(`${col},${row}`, 1);
+      if (trail.size > 480) {
+        const oldest = trail.keys().next().value;
+        if (oldest) trail.delete(oldest);
+      }
+      cursor = here;
+
+      if (lastPointer) {
+        const dt = Math.max(8, now - lastPointer.t);
+        const dx = x - lastPointer.x;
+        const dy = y - lastPointer.y;
+        for (const g of live) {
+          const gx = ox + (g.x + g.half + 0.5) * c;
+          const gy = oy + (g.y + g.half + 0.5) * c;
+          const rx = x - gx;
+          const ry = y - gy;
+          const reach = (g.half + 4) * c * 1.5;
+          const dist2 = rx * rx + ry * ry;
+          if (dist2 > reach * reach) continue;
+          // the angle the pointer swept around the centre, as a push on the wheel
+          const swept = (rx * dy - ry * dx) / (dist2 + 4 * c * c);
+          g.omega = Math.max(-MAX_SPIN, Math.min(MAX_SPIN, g.omega + (swept / dt) * 0.45));
+        }
+      }
+      lastPointer = { x, y, t: now };
+      lastActivity = now;
+      wake();
+    };
+
+    const onLeave = () => {
+      cursor = null;
+      lastPointer = null;
+      wake();
+    };
+
+    layout();
+    draw(reduce || !weave ? born + 1e6 : performance.now());
+    host.dataset.loom = "live";
+
+    const resize = new ResizeObserver(() => {
+      layout();
+      draw(performance.now());
+      wake();
+    });
+    resize.observe(host);
+
+    if (reduce) {
+      return () => {
+        resize.disconnect();
+        delete host.dataset.loom;
+      };
+    }
+
+    const seen = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) wake();
+    });
+    seen.observe(canvas);
+    host.addEventListener("pointermove", onMove);
+    host.addEventListener("pointerleave", onLeave);
+    wake();
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(idleTimer);
+      resize.disconnect();
+      seen.disconnect();
+      host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointerleave", onLeave);
+      delete host.dataset.loom;
+    };
+  }, [goelsKey, span, cell, anchor, anchorSeed, weave, idleTurn]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className={`loom ${className || ""}`}
+      data-tone={tone}
+      aria-hidden="true"
+    />
+  );
+}
+
+const DEMO_FLOW = ["draft", "submitted", "in_review", "approved"];
+
+/**
+ * A request travelling the knot track on a loop: says what "a knot" means
+ * next to the göl. Decorative (the copy beside it says the same in words).
+ */
+export function KnotTrackDemo({ label }: { label: string }) {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    // reduced motion: hold one meaningful frame instead of looping
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const hold = window.setTimeout(() => setIndex(2), 0);
+      return () => window.clearTimeout(hold);
+    }
+    const timer = window.setInterval(
+      () => setIndex((value) => (value + 1) % (DEMO_FLOW.length + 1)),
+      1500,
+    );
+    return () => window.clearInterval(timer);
+  }, []);
+  const status = DEMO_FLOW[Math.min(index, DEMO_FLOW.length - 1)];
+  return (
+    <div className="knot-demo on-night" aria-hidden="true">
+      <span className="knot-demo-label">{label}</span>
+      <KnotTrack status={status} />
+    </div>
+  );
+}

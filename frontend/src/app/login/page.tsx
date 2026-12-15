@@ -6,7 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers";
 import { Brand } from "@/components/public-header";
-import { CartoonField } from "@/components/ui/motif";
+import { KnotTrackDemo, Loom } from "@/components/ui/loom";
 
 /** Only same-site portal paths are honoured as a return target. */
 function nextTarget() {
@@ -62,16 +62,16 @@ export default function LoginPage() {
   return (
     <div className="auth">
       <aside className="auth-art">
+        <Loom tone="night" cell={14} anchor=".auth-art-motif" anchorSeed="kabinet" idleTurn />
         <Brand />
         <div className="auth-art-body stack" style={{ "--gap": "24px" } as React.CSSProperties}>
-          <div className="auth-art-motif">
-            <CartoonField seeds={["kabinet"]} tone="night" />
-          </div>
+          <div className="auth-art-motif" aria-hidden="true" />
           <h2>Müraciətlərin, komandan və qərarlar bir yerdə.</h2>
           <p>
             Göndərdiyin hər müraciətin hansı düyündə olduğunu, ofisin cavabını
             və proqram qərarlarını kabinetində görürsən.
           </p>
+          <KnotTrackDemo label="Bir müraciətin yolu" />
         </div>
         <Link className="auth-back" href="/">
           <ArrowLeft size={16} /> Ana səhifə

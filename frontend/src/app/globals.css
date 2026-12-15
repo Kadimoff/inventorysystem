@@ -1220,8 +1220,81 @@ button.ledger-row:hover {
   inset: 0;
 }
 
+/* ---------- loom: the cartoon made live (components/ui/loom.tsx) ---------- */
+.loom {
+  --loom-paper: var(--paper-raised);
+  --loom-minor: rgba(35, 48, 107, 0.1);
+  --loom-major: rgba(35, 48, 107, 0.22);
+  --loom-indigo: var(--indigo-800);
+  --loom-madder: var(--madder-700);
+  --loom-trail: var(--indigo-500);
+  --loom-trail-accent: var(--madder-700);
+  --loom-cursor: var(--madder-700);
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.loom[data-tone="night"] {
+  --loom-paper: transparent;
+  --loom-minor: rgba(214, 219, 239, 0.07);
+  --loom-major: rgba(214, 219, 239, 0.17);
+  --loom-indigo: var(--indigo-150);
+  --loom-madder: var(--madder-600);
+  --loom-trail: var(--indigo-300);
+  --loom-trail-accent: var(--madder-600);
+  --loom-cursor: var(--paper-raised);
+}
+/* once the canvas has drawn, the static SVG under it steps aside */
+[data-loom="live"] > .cartoon-svg {
+  visibility: hidden;
+}
+/* request travelling the knot track on the indigo panel */
+.knot-demo {
+  display: grid;
+  gap: var(--s-3);
+  padding-top: var(--s-4);
+  border-top: 1px solid rgba(214, 219, 239, 0.18);
+}
+.knot-demo-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--indigo-300);
+}
+.on-night .knot-track li {
+  color: var(--indigo-300);
+  font-size: 0.85rem;
+}
+.on-night .knot-track li[data-state="done"],
+.on-night .knot-track li[data-state="current"] {
+  color: var(--paper-raised);
+}
+.on-night .knot-track .knot {
+  border-color: var(--indigo-300);
+  transition:
+    background-color 320ms var(--ease-out),
+    border-color 320ms var(--ease-out);
+}
+.on-night .knot-track li:not(:last-child)::after {
+  background: var(--indigo-500);
+  transition: background-color 320ms var(--ease-out);
+}
+.on-night .knot-track li[data-state="done"]:not(:last-child)::after {
+  background: var(--paper-raised);
+}
+.on-night .knot-track li[data-state="done"] .knot {
+  background: var(--paper-raised);
+  border-color: var(--paper-raised);
+}
+.on-night .knot-track li[data-state="current"] .knot {
+  background: linear-gradient(135deg, var(--paper-raised) 50%, transparent 50%);
+  border-color: var(--paper-raised);
+}
+
 .medallion-legend {
   position: absolute;
+  z-index: 1;
   left: var(--s-5);
   bottom: var(--s-5);
   width: min(calc(100% - 2 * var(--s-5)), 420px);
@@ -1301,10 +1374,23 @@ button.ledger-row:hover {
   font-size: clamp(1.9rem, 3.4vw, 2.6rem);
 }
 
+/* the loom fills the whole panel; content sits on it */
+.auth-art > .loom {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+.auth-art > :not(.loom) {
+  position: relative;
+  z-index: 1;
+}
+
+/* an empty slot: the loom centres its göl here */
 .auth-art-motif {
   width: 100%;
-  aspect-ratio: 1;
-  border: 1px solid rgba(214, 219, 239, 0.18);
+  height: clamp(200px, 32vh, 340px);
 }
 
 .auth-back {

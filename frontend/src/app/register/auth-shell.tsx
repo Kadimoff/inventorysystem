@@ -1,6 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { Brand } from "@/components/public-header";
-import { CartoonField } from "@/components/ui/motif";
+import { Loom } from "@/components/ui/loom";
 import { ApiClientError } from "@/lib/api";
 
 /**
@@ -23,11 +23,10 @@ export function AuthShell({
   return (
     <div className="auth pub-auth">
       <aside className="auth-art" aria-label="Innovation Hub">
+        <Loom tone="night" cell={14} anchor=".auth-art-motif" anchorSeed={seed} idleTurn />
         <Brand />
         <div className="auth-art-body pub-auth-body">
-          <div className="auth-art-motif pub-auth-goel">
-            <CartoonField seeds={[seed]} tone="night" />
-          </div>
+          <div className="auth-art-motif pub-auth-goel" aria-hidden="true" />
           <h2>{title}</h2>
           {note}
         </div>
