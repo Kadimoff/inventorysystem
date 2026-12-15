@@ -204,3 +204,11 @@ Tarixi (already returned/damaged) orphan row-ları da marker ilə normallaşdır
 python3 manage.py repair_orphan_assignments --include-closed --apply
 python3 manage.py repair_orphan_assignments --include-closed --fix-returned-at --apply
 ```
+
+QA audit fixture-ları (`seed_qa_audit`) QA hesablarının parolunu sıfırlayır. Komanda yalnız
+`DEBUG=True` olanda və ya açıq `--allow-non-debug` bayrağı ilə işləyir. Yazmazdan əvvəl hədəf
+bazanı (`NAME/HOST/PORT`, parol yox) çap edir. Ətraflı: `../docs/qa/README.md`.
+```bash
+python3 manage.py seed_qa_audit
+python3 manage.py seed_qa_audit --allow-non-debug   # DEBUG=False, yalnız disposable QA bazası
+```

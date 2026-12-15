@@ -1,9 +1,10 @@
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth.models import Group, User
-from django.core.management.base import BaseCommand
-from django.db import transaction
+from django.core.management.base import BaseCommand, CommandError
+from django.db import DEFAULT_DB_ALIAS, connections, transaction
 from django.utils import timezone
 
 from warehouse.models import (
@@ -45,10 +46,35 @@ QA_PENDING_PASSWORD = "QA-Pending-2026!Secure"
 
 
 class Command(BaseCommand):
-    help = "Create deterministic, non-production fixtures for the full functional QA audit."
+    help = (
+        "Create deterministic, non-production fixtures for the full functional QA audit. "
+        "Resets QA account passwords; runs only with DEBUG=True or --allow-non-debug."
+    )
 
-    @transaction.atomic
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--allow-non-debug",
+            action="store_true",
+            help="Run even when settings.DEBUG is False (only against a disposable QA database).",
+        )
+
     def handle(self, *args, **options):
+        db = connections[DEFAULT_DB_ALIAS].settings_dict
+        target = f"NAME={db.get('NAME') or ''} HOST={db.get('HOST') or 'localhost'} PORT={db.get('PORT') or '5432'}"
+        if not settings.DEBUG and not options["allow_non_debug"]:
+            raise CommandError(
+                "seed_qa_audit icra olunmadı: DEBUG=False-dur və bu komanda QA parollarını sıfırlayıb "
+                f"test datası yazır (hədəf baza: {target}). Yalnız disposable QA bazası üçün "
+                "--allow-non-debug ilə işə salın. / "
+                "Refusing to run seed_qa_audit: DEBUG is False and this command resets QA passwords "
+                f"and writes fixture data (target database: {target}). Pass --allow-non-debug only "
+                "when targeting a disposable QA database."
+            )
+        self.stdout.write(f"seed_qa_audit target database: {target}")
+        with transaction.atomic():
+            self._seed()
+
+    def _seed(self):
         root, _ = User.objects.get_or_create(username=QA_ROOT_USERNAME)
         root.email = "qa.root@example.com"
         root.first_name = "QA"

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load money %}
 
 {% block title %}Təhvil Sil{% endblock %}
 
@@ -6,6 +7,13 @@
 <div class="card">
   <h3>Təhvil qeydi silinsin?</h3>
   <p><strong>{{ assignment.product_name }}</strong> -> {{ assignment.team.name }} silinəcək.</p>
+  {% if assignment.status == 'active' or assignment.status == 'partial' %}
+    {% if assignment.product_id %}
+      <p>Qaytarılmamış miqdar ({{ assignment.quantity|qty_compact }}) anbara geri yazılacaq.</p>
+    {% else %}
+      <p>Məhsul sistemdən silindiyi üçün qalıq anbara yazılmayacaq; hadisə audit loga düşəcək.</p>
+    {% endif %}
+  {% endif %}
   <form method="post">
     {% csrf_token %}
     <button class="btn" type="submit">Bəli, sil</button>

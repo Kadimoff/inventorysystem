@@ -2123,12 +2123,59 @@ def handover_list(request):
 def handover_delete(request, pk):
     assignment = get_object_or_404(DeviceAssignment, pk=pk)
     if request.method == 'POST':
-        log_action(request.user, 'handover.delete', assignment, changes={
-            'team': assignment.team.name if assignment.team else '',
-            'product': assignment.product_name,
-            'quantity': str(assignment.quantity),
-        })
-        assignment.delete()
+        try:
+            with transaction.atomic():
+                # Lock the row so a concurrent return cannot also put the same
+                # outstanding quantity back into stock.
+                locked = DeviceAssignment.objects.select_for_update().filter(pk=assignment.pk).first()
+                if locked is None:
+                    return redirect('/handover/?status=deleted')
+                assignment = locked
+                outstanding = to_decimal(assignment.quantity, Decimal('0'))
+                changes = {
+                    'team': assignment.team.name if assignment.team else '',
+                    'product': assignment.product_name,
+                    'quantity': str(assignment.quantity),
+                    'status': assignment.status,
+                    'stock_returned': '0',
+                }
+                is_open = assignment.status in (DeviceAssignment.Status.ACTIVE, DeviceAssignment.Status.PARTIAL)
+                if is_open and outstanding > 0:
+                    product = Product.objects.filter(pk=assignment.product_id).first() if assignment.product_id else None
+                    if product:
+                        # Mirror of the handover OUT movement: the not-yet-returned
+                        # quantity goes back to the location it was issued from.
+                        location = assignment.location or get_or_create_location('Əsas Anbar')
+                        apply_movement(
+                            product=product,
+                            location=location,
+                            delta=abs(outstanding),
+                            movement_type=StockMovement.MovementType.IN,
+                            user=request.user,
+                            note='Təhvil silindi: qaytarıldı',
+                            allow_negative=can_force_negative_stock(request.user),
+                        )
+                        changes['stock_returned'] = str(outstanding)
+                        changes['stock_location'] = location.name
+                    else:
+                        logger.warning(
+                            'handover_delete: open assignment has missing product, deleted without stock return',
+                            extra={'assignment_id': assignment.id, 'product_id': assignment.product_id, 'user_id': request.user.id},
+                        )
+                        changes['stock_return_skipped'] = 'missing_product'
+                log_action(request.user, 'handover.delete', assignment, changes=changes)
+                assignment.delete()
+        except ValidationError as exc:
+            logger.warning(
+                'handover_delete stock return failed: %s',
+                str(exc),
+                extra={'assignment_id': assignment.id, 'user_id': request.user.id},
+            )
+            log_action(request.user, 'handover.delete.failed_validation', assignment, changes={
+                'assignment_id': assignment.id,
+                'error': str(exc),
+            })
+            return redirect('/handover/?status=error')
         return redirect('/handover/?status=deleted')
 
     context = {
@@ -2172,6 +2219,23 @@ def handover_return(request, pk):
 
     try:
         with transaction.atomic():
+            # Re-read under a row lock: a concurrent return/delete may have changed
+            # the row since the unlocked read above. Everything below must be
+            # computed from the locked row, otherwise two requests can both pass
+            # the status check and return the same quantity twice.
+            locked = DeviceAssignment.objects.select_for_update().filter(pk=assignment.pk).first()
+            if locked is None:
+                return redirect('/handover/?status=deleted')
+            assignment = locked
+            if assignment.status == DeviceAssignment.Status.RETURNED:
+                return redirect('/handover/?status=returned')
+            if assignment.product_id != product.pk:
+                logger.error(
+                    'handover_return: product detached from assignment during return',
+                    extra={'assignment_id': assignment.id, 'product_id': product.pk, 'user_id': request.user.id},
+                )
+                return redirect('/handover/?status=missing_product')
+
             original_qty = to_decimal(assignment.quantity, Decimal('0'))
             qty_to_return = return_qty if return_qty is not None else original_qty
             qty_to_return = to_decimal(qty_to_return, Decimal('0'))
