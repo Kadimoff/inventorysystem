@@ -937,9 +937,13 @@ button.ledger-row:hover {
   scrollbar-width: none;
   border-bottom: 1.5px solid var(--rule);
 }
+/* on a phone every tab stays in view: the row wraps instead of scrolling
+   a tab away behind a fade */
 @media (max-width: 620px) {
   .tabs {
-    mask-image: linear-gradient(90deg, #000 82%, transparent);
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 0;
   }
 }
 .tab {
@@ -1008,11 +1012,24 @@ button.ledger-row:hover {
 
 /* ---------- motif ---------- */
 
+.ref-nowrap {
+  white-space: nowrap;
+}
+
 .motif {
   display: block;
   width: 100%;
   height: auto;
   shape-rendering: crispEdges;
+  transition: transform 560ms var(--ease-out);
+}
+/* a göl mark answers the hand: hovering its row turns it a quarter, and the
+   four-fold göl lands on itself, knot for knot */
+:is(a, li, tr):hover > * .motif,
+:is(a, li, tr):hover > .motif,
+:is(a, li, tr):focus-within .motif,
+.motif:hover {
+  transform: rotate(90deg);
 }
 
 .motif-frame {

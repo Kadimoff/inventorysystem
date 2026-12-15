@@ -7,6 +7,7 @@ import { PortalTop } from "@/components/portal-shell";
 import { useAuth } from "@/components/providers";
 import { LoadingRows, PageError } from "@/components/status";
 import { Band } from "@/components/ui/motif";
+import { KeepRefs } from "@/components/ui/refs";
 import {
   daysUntil,
   deadlineLabel,
@@ -136,7 +137,8 @@ export default function Dashboard() {
   const active = useMemo(
     () => [
       ...appRows
-        .filter((row) => APP_ACTIVE.includes(row.status))
+        // needs_info is the student's turn and already leads "Sizdən gözlənilir"
+        .filter((row) => APP_ACTIVE.includes(row.status) && row.status !== "needs_info")
         .map(fromStudentApplication),
       ...progRows
         .filter((row) =>
@@ -297,7 +299,7 @@ export default function Dashboard() {
                     <span>
                       <span className="row-title">
                         {!note.is_read ? <span className="sr-only">Oxunmamış: </span> : null}
-                        {note.title}
+                        <KeepRefs text={note.title} />
                       </span>
                       <span className="note-meta">{formatDateTime(note.created_at)}</span>
                     </span>

@@ -11,7 +11,6 @@ import { PublicFooter, PublicHeader } from "./public-header";
 import { Empty, LoadingRows, PageError } from "./status";
 import { RemoteImage } from "./remote-image";
 import {
-  Cover,
   DateBlock,
   EventStatus,
   eventTime,
@@ -250,12 +249,9 @@ export function PublicDetail({
                 </div>
                 <aside
                   className="pub-aside"
-                  data-cover={hasCover ? "image" : "motif"}
+                  data-cover={hasCover ? "image" : "none"}
                   aria-label="Qısa məlumat"
                 >
-                  {hasCover ? null : (
-                    <Cover seed={item.slug} />
-                  )}
                   <Facts kind={kind} item={item} />
                 </aside>
               </div>

@@ -220,6 +220,9 @@ export function Loom({
     if (!canvas || !host || !ctx) return;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // a phone has no hover to sweep with: there the göl turns by itself, and a tap spins it
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    const autoTurn = idleTurn || coarse;
     const places: LoomGoel[] = JSON.parse(goelsKey);
     let palette = readPalette(canvas);
     let W = 0;
@@ -401,7 +404,7 @@ export function Loom({
 
     const scheduleIdleTurn = () => {
       window.clearTimeout(idleTimer);
-      if (!idleTurn || reduce || !live.length) return;
+      if (!autoTurn || reduce || !live.length) return;
       idleTimer = window.setTimeout(() => {
         if (performance.now() - lastActivity < 5000) {
           scheduleIdleTurn();
@@ -476,6 +479,23 @@ export function Loom({
       wake();
     };
 
+    const onDown = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") return;
+      const rect = host.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      for (const g of live) {
+        const gx = ox + (g.x + g.half + 0.5) * c;
+        const gy = oy + (g.y + g.half + 0.5) * c;
+        const reach = (g.half + 2) * c;
+        if (Math.abs(x - gx) > reach || Math.abs(y - gy) > reach) continue;
+        // a quarter turn, clockwise when tapped on the right half
+        g.omega = Math.max(-MAX_SPIN, Math.min(MAX_SPIN, g.omega + 0.0024 * (x >= gx ? 1 : -1)));
+      }
+      lastActivity = performance.now();
+      wake();
+    };
+
     const onLeave = () => {
       cursor = null;
       lastPointer = null;
@@ -527,6 +547,7 @@ export function Loom({
     seen.observe(canvas);
     host.addEventListener("pointermove", onMove);
     host.addEventListener("pointerleave", onLeave);
+    host.addEventListener("pointerdown", onDown);
     wake();
 
     return () => {
@@ -538,6 +559,7 @@ export function Loom({
       seen.disconnect();
       host.removeEventListener("pointermove", onMove);
       host.removeEventListener("pointerleave", onLeave);
+      host.removeEventListener("pointerdown", onDown);
       delete host.dataset.loom;
     };
   }, [goelsKey, seedsKey, span, cell, anchor, anchorSeed, grid, ownTrail, weave, idleTurn]);

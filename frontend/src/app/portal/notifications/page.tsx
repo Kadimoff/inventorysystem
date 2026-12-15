@@ -9,6 +9,7 @@ import type { Notification, Paginated } from "@/lib/types";
 import { PortalTop } from "@/components/portal-shell";
 import { Empty, LoadingRows, PageError } from "@/components/status";
 import { dayHeading, formatTime } from "@/lib/format";
+import { KeepRefs } from "@/components/ui/refs";
 import { FormError } from "../_parts/ui";
 import { useApproved } from "../_parts/queries";
 
@@ -95,33 +96,35 @@ export default function NotificationsPage() {
                     <span>
                       <span className="row-title">
                         {!note.is_read ? <span className="sr-only">Oxunmamış: </span> : null}
-                        {note.title}
+                        <KeepRefs text={note.title} />
                       </span>
                       {note.message && note.message !== note.title ? (
-                        <span className="row-sub">{note.message}</span>
+                        <span className="row-sub">
+                          <KeepRefs text={note.message} />
+                        </span>
                       ) : null}
                       <time className="note-meta" dateTime={note.created_at}>
                         {formatTime(note.created_at)}
                       </time>
                     </span>
                     <span className="row-actions">
-                      {note.action_url ? (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-ink"
-                          onClick={() => void open(note)}
-                        >
-                          Aç<span className="sr-only">: {note.title}</span>
-                        </button>
-                      ) : null}
                       {!note.is_read ? (
                         <button
                           type="button"
-                          className="btn btn-sm"
+                          className="btn btn-sm btn-quiet"
                           disabled={read.isPending && read.variables === note.id}
                           onClick={() => read.mutate(note.id)}
                         >
                           Oxundu<span className="sr-only">: {note.title}</span>
+                        </button>
+                      ) : null}
+                      {note.action_url ? (
+                        <button
+                          type="button"
+                          className={note.is_read ? "btn btn-sm" : "btn btn-sm btn-ink"}
+                          onClick={() => void open(note)}
+                        >
+                          Aç<span className="sr-only">: {note.title}</span>
                         </button>
                       ) : null}
                     </span>

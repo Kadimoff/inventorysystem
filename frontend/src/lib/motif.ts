@@ -34,17 +34,31 @@ export function goelSize(k: number) {
 export function goelKnots(seed: string, k = 6): Knot[] {
   const rand = rng(seed || "innovation-hub");
   const half = k + 2;
-  const rings: Array<Ink | null> = Array.from({ length: k + 1 }, () => null);
-  rings[k] = "indigo";
-  rings[0] = "madder";
-  for (let d = 1; d <= k - 2; d++) {
-    const r = rand();
-    rings[d] = r < 0.42 ? null : r < 0.78 ? "indigo" : "madder";
-    if (rings[d] && rings[d] === rings[d - 1]) rings[d] = null;
-  }
+  // Identity first, so one record keeps one face at every size: the
+  // features are drawn before anything that depends on k, and the inner
+  // rings come from a fixed ten-step table that is sampled to the radius
+  // (the pattern scales instead of changing).
   const cross = rand() > 0.35;
   const hooks = rand() > 0.25;
   const corners = rand() > 0.4;
+  const RING_STEPS = 10;
+  const table: Array<Ink | null> = ["madder"];
+  for (let i = 1; i < RING_STEPS; i++) {
+    const r = rand();
+    const ink: Ink | null = r < 0.42 ? null : r < 0.78 ? "indigo" : "madder";
+    table.push(ink && ink === table[i - 1] ? null : ink);
+  }
+  const rings: Array<Ink | null> = Array.from({ length: k + 1 }, () => null);
+  rings[k] = "indigo";
+  rings[0] = "madder";
+  let previousStep = 0;
+  for (let d = 1; d <= k - 2; d++) {
+    const step = Math.min(RING_STEPS - 1, Math.max(1, Math.round((d / k) * (RING_STEPS - 1))));
+    // a step already used by the ring inside leaves a gap, so rings never fuse
+    rings[d] = step === previousStep ? null : table[step];
+    if (rings[d] && rings[d] === rings[d - 1]) rings[d] = null;
+    previousStep = step;
+  }
 
   const cells = new Map<string, Knot>();
   const put = (u: number, v: number, ink: Ink) => {

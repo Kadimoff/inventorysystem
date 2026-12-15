@@ -1473,7 +1473,8 @@ a.mini-row:hover {
   --cols: 10px minmax(0, 1fr) 10.5rem;
 }
 .note-row .row-actions {
-  justify-content: flex-start;
+  /* "Aç" always closes the row at the right edge; ink only while unread */
+  justify-content: flex-end;
 }
 
 /* profile: skills as a small ledger */
@@ -1795,6 +1796,9 @@ a.mini-row:focus-visible {
 .skill-list,
 .facts-tight {
   background: var(--paper);
+  /* the solid sheet closes with a rule, so it reads as a sheet, not a cut-off */
+  padding-bottom: var(--s-4);
+  border-bottom: 1px solid var(--rule);
 }
 .empty {
   background: var(--paper);

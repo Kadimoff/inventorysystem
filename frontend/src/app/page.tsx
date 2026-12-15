@@ -436,7 +436,7 @@ export default function Home() {
 
         {spotlight ? (
           <section className="wrap section-tight" aria-labelledby="spotlight-title">
-            <div className="spotlight">
+            <div className="spotlight" data-media={spotlight.media_url ? "image" : "none"}>
               <div className="stack">
                 <h2 id="spotlight-title">{spotlight.title}</h2>
                 {spotlight.summary ? <p className="lead">{spotlight.summary}</p> : null}
