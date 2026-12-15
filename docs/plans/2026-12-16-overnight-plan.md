@@ -71,6 +71,9 @@ Cron: sessiya daxili, hər 20 dəqiqədən bir (`7,27,47 1-8 * * *`), 08:40-dan 
 | 11 | E-müraciət statusu dəyişəndə tələbəyə email bildirişi (in-app artıq var) | Claude | ✅ on_commit, `STUDENT_APPLICATION_EMAILS` |
 | 12 | Frontend E2E (`frontend/e2e`): redizayndan sonra 12/18 test sınıb → selektorlar + e-müraciət spec-i | QA agent | 🔄 |
 | 13 | Kiçik backend düzəlişləri: bildiriş başlıqları (status · nömrə), seed balansı service layer-dən, QA skriptində DATABASE_URL qoruması, API sənədi (e-müraciət + elanlar) | Claude | ✅ |
+| 14 | İstifadəçi rəyi (02:41): giriş səhifəsindəki xallar anlaşılmır → interaktiv "dəzgah" (Loom): kursor xana-xana iz, göl fırlanır və yerinə oturur, düyün-yol nümunəsi | Claude | ✅ `12d7eb3` |
+| 15 | Bütün daxili portal səhifələri tam dizayn + sakit animasiyalar (reduced-motion) | Inner-pages agent | 🔄 |
+| 16 | Public detal səhifələri (xəbər/tədbir/elan/proqram detalı) yoxlama və cilalama | Claude | ⏳ |
 | 9 | Yekun: testlər, commit, push, CODEX_HANDOFF, Obsidian, səhər hesabatı | Claude | ⏳ |
 
 ## Dizayn istiqaməti (qərar)
@@ -87,3 +90,4 @@ Xalça eskizi — kvadrat dəftər üzərində xalçaçının eskizi. İki mür�
 - 02:10 — Django admin boşluqları bağlandı (agy; OTP hash gizlədilib, sayğaclar read-only); testlər 140/140, 13 admin səhifəsi 200.
 - 02:25 — finish review: 1-ci raund `fix` (8 maddə) → batch `770c9fe` → 2-ci raund `fix` (login mobil + regressiya) → `54cb3cc` → son verdikt `ship`. Documenter DESIGN.md yazır. Backend agent 2: stok bütövlüyü baqları.
 - 02:45 — DESIGN.md `8a40300`; stok bütövlüyü `a2dec6f` (159 test); email `e260198`; başlıqlar `6a0b630`; seed `4894dde`; QA skripti `152558b`; API sənədi. QA agenti E2E-ni redizayna uyğunlaşdırır (12/18 sınıq idi).
+- 02:55 — İstifadəçi oyandı: login motivini başa düşmədi, animasiya və bütün daxili səhifələrin dizaynını istədi. Loom `12d7eb3`. Daxili səhifələr agentə verildi; QA agenti E2E üzərində davam edir.
