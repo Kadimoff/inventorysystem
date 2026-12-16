@@ -186,7 +186,7 @@ export default function ResourcesPage() {
             {products.isPending ? (
               <LoadingRows rows={4} />
             ) : products.error ? (
-              <PageError error={products.error} />
+              <PageError error={products.error} onRetry={() => void products.refetch()} />
             ) : products.data?.data.length ? (
               <div className="catalog-table">
                 <div className="ledger-head" aria-hidden="true">
@@ -392,7 +392,7 @@ export default function ResourcesPage() {
           {requests.isPending ? (
             <LoadingRows rows={3} />
           ) : requests.error ? (
-            <PageError error={requests.error} />
+            <PageError error={requests.error} onRetry={() => void requests.refetch()} />
           ) : requestRows.length ? (
             <div className="req-table">
               <div className="ledger-head" aria-hidden="true">

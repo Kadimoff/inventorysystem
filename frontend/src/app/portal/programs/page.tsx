@@ -38,7 +38,7 @@ export default function ProgramsPage() {
         {programs.isPending ? (
           <LoadingRows rows={3} />
         ) : programs.error ? (
-          <PageError error={programs.error} />
+          <PageError error={programs.error} onRetry={() => void programs.refetch()} />
         ) : open.length ? (
           <OpenProgramLedger programs={open} start={start} detail />
         ) : (
@@ -58,7 +58,7 @@ export default function ProgramsPage() {
         {apps.isPending ? (
           <LoadingRows rows={2} />
         ) : apps.error ? (
-          <PageError error={apps.error} />
+          <PageError error={apps.error} onRetry={() => void apps.refetch()} />
         ) : myApps.length ? (
           <RecordTable rows={myApps} showReference={false} />
         ) : (

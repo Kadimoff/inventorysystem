@@ -296,7 +296,7 @@ export default function Home() {
           {boot.isLoading ? (
             <LoadingRows rows={2} />
           ) : boot.error ? (
-            <PageError error={boot.error} />
+            <PageError error={boot.error} onRetry={() => void boot.refetch()} />
           ) : (
             <ProgramLedger programs={programs} />
           )}

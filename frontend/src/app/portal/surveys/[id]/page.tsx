@@ -89,7 +89,7 @@ export default function SurveyPage() {
     return (
       <div className="portal-page">
         <PortalTop title="Sorğu" actions={back} />
-        <PageError error={query.error} />
+        <PageError error={query.error} onRetry={() => void query.refetch()} />
       </div>
     );
 

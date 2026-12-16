@@ -1,4 +1,5 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, RotateCcw, WifiOff } from "lucide-react";
+import { ApiClientError, NETWORK_ERROR } from "@/lib/api";
 
 export type Tone = "done" | "live" | "turn" | "stop" | "draft";
 
@@ -65,17 +66,36 @@ export function Status({
   );
 }
 
-export function PageError({ error }: { error: unknown }) {
+export function PageError({
+  error,
+  onRetry,
+}: {
+  error: unknown;
+  /** re-run the failed load; shown as "Yenidən cəhd et" */
+  onRetry?: () => void;
+}) {
+  const offline =
+    error instanceof ApiClientError && error.code === NETWORK_ERROR;
   return (
-    <div className="notice" data-tone="stop" role="alert">
-      <AlertTriangle size={20} aria-hidden="true" />
+    <div className="notice page-error" data-tone="stop" role="alert">
+      {offline ? (
+        <WifiOff size={20} aria-hidden="true" />
+      ) : (
+        <AlertTriangle size={20} aria-hidden="true" />
+      )}
       <div>
-        <strong>Məlumat yüklənmədi</strong>
+        <strong>{offline ? "Bağlantı yoxdur" : "Məlumat yüklənmədi"}</strong>
         <p>
           {error instanceof Error
             ? error.message
             : "Bağlantını yoxlayıb səhifəni yeniləyin."}
         </p>
+        {onRetry ? (
+          <button type="button" className="btn btn-sm" onClick={onRetry}>
+            <RotateCcw size={16} aria-hidden="true" />
+            Yenidən cəhd et
+          </button>
+        ) : null}
       </div>
     </div>
   );

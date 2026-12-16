@@ -76,7 +76,7 @@ export default function NotificationsPage() {
       {query.isPending ? (
         <LoadingRows rows={4} />
       ) : query.error ? (
-        <PageError error={query.error} />
+        <PageError error={query.error} onRetry={() => void query.refetch()} />
       ) : rows.length ? (
         <div className="note-days">
           {days.map((day) => (

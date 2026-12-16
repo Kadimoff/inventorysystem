@@ -220,7 +220,7 @@ function Teams() {
       {teams.isPending ? (
         <LoadingRows rows={3} />
       ) : teams.error ? (
-        <PageError error={teams.error} />
+        <PageError error={teams.error} onRetry={() => void teams.refetch()} />
       ) : (
         <Section id="mine" title="Mənim komandalarım" count={mine.length}>
           {mine.length ? (

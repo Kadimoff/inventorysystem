@@ -23,6 +23,25 @@ export class ApiClientError extends Error {
   }
 }
 
+export const NETWORK_ERROR = "network_error";
+
+/** fetch() itself failed: offline, DNS, the server not answering, CORS. */
+function networkError() {
+  return new ApiClientError(
+    "Serverə qoşulmaq mümkün olmadı. İnternet bağlantınızı yoxlayıb yenidən cəhd edin.",
+    NETWORK_ERROR,
+    0,
+  );
+}
+
+function fallbackMessage(status: number) {
+  if (status >= 500)
+    return "Serverdə xəta baş verdi. Bir az sonra yenidən cəhd edin.";
+  if (status === 404) return "Axtarılan məlumat tapılmadı.";
+  if (status === 403) return "Bu məlumata baxmaq üçün icazəniz yoxdur.";
+  return "Sorğu uğursuz oldu.";
+}
+
 export function setAccessToken(token: string) {
   accessToken = token;
 }
@@ -55,11 +74,16 @@ export async function api<T>(
     const csrf = cookie("innovation_csrf");
     if (csrf) headers.set("X-CSRFToken", csrf);
   }
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers,
-    credentials: "include",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers,
+      credentials: "include",
+    });
+  } catch {
+    throw networkError();
+  }
   if (response.status === 401 && retry && !path.startsWith("/auth/")) {
     const refreshed = await refreshSession();
     if (refreshed) return api<T>(path, init, false);
@@ -67,7 +91,7 @@ export async function api<T>(
   const body = (await response.json().catch(() => ({}))) as T & ApiError;
   if (!response.ok)
     throw new ApiClientError(
-      body.error?.message || "Sorğu uğursuz oldu.",
+      body.error?.message || fallbackMessage(response.status),
       body.error?.code,
       response.status,
       body.error?.fields,
@@ -119,19 +143,27 @@ export async function downloadFile(
 ) {
   const headers = new Headers();
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  const response = await fetch(`${API_BASE}${path}`, {
-    headers,
-    credentials: "include",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      headers,
+      credentials: "include",
+    });
+  } catch {
+    throw networkError();
+  }
   if (response.status === 401 && retry && (await refreshSession())) {
     return downloadFile(path, filename, false);
   }
-  if (!response.ok)
+  if (!response.ok) {
+    // the API explains refusals (e.g. a receipt for a draft) in its error body
+    const body = (await response.json().catch(() => ({}))) as ApiError;
     throw new ApiClientError(
-      "Fayl endirilə bilmədi.",
-      "download_failed",
+      body.error?.message || "Fayl endirilə bilmədi.",
+      body.error?.code || "download_failed",
       response.status,
     );
+  }
   const url = URL.createObjectURL(await response.blob());
   const anchor = document.createElement("a");
   anchor.href = url;

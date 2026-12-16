@@ -77,7 +77,7 @@ export default function TeamPage() {
     return (
       <div className="portal-page">
         <PortalTop title="Komanda" actions={back} />
-        <PageError error={query.error} />
+        <PageError error={query.error} onRetry={() => void query.refetch()} />
       </div>
     );
 

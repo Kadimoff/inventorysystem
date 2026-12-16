@@ -72,7 +72,7 @@ function NewApplication() {
       {loading ? (
         <LoadingRows rows={5} />
       ) : categories.error ? (
-        <PageError error={categories.error} />
+        <PageError error={categories.error} onRetry={() => void categories.refetch()} />
       ) : (
         <Wizard
           categories={categories.data ?? []}

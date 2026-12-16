@@ -255,7 +255,7 @@ export default function Dashboard() {
           {programs.isPending ? (
             <LoadingRows rows={2} />
           ) : programs.error ? (
-            <PageError error={programs.error} />
+            <PageError error={programs.error} onRetry={() => void programs.refetch()} />
           ) : open.length ? (
             <OpenProgramLedger programs={open} start={start} />
           ) : (
@@ -281,7 +281,7 @@ export default function Dashboard() {
           {notes.isPending ? (
             <LoadingRows rows={3} />
           ) : notes.error ? (
-            <PageError error={notes.error} />
+            <PageError error={notes.error} onRetry={() => void notes.refetch()} />
           ) : notes.data?.data.length ? (
             <ul className="mini-list">
               {notes.data.data.map((note) => (

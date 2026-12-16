@@ -68,7 +68,7 @@ export default function ProfilePage() {
       {me.isPending ? (
         <LoadingRows rows={4} />
       ) : me.error || !profile ? (
-        <PageError error={me.error} />
+        <PageError error={me.error} onRetry={() => void me.refetch()} />
       ) : (
         <div className="p-split">
           <div className="p-col">

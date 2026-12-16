@@ -71,7 +71,7 @@ function ApplicationDetail() {
           title="Müraciət"
           actions={<BackLink />}
         />
-        <PageError error={query.error} />
+        <PageError error={query.error} onRetry={() => void query.refetch()} />
       </div>
     );
   const just = params.get("just");

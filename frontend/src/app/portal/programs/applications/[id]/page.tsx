@@ -47,7 +47,7 @@ export default function ProgramApplicationPage() {
     return (
       <div className="portal-page">
         <PortalTop title="Proqram müraciəti" actions={<BackLink />} />
-        <PageError error={query.error} />
+        <PageError error={query.error} onRetry={() => void query.refetch()} />
       </div>
     );
   return <Editor key={app.id} app={app} />;

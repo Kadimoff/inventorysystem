@@ -79,7 +79,7 @@ export default function SurveysPage() {
       {query.isPending ? (
         <LoadingRows rows={3} />
       ) : query.error ? (
-        <PageError error={query.error} />
+        <PageError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <>
           <Section id="open" title="Cavab gözləyən" count={open.length}>

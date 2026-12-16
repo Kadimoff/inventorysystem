@@ -136,7 +136,7 @@ function Ideas() {
       {ideas.isPending ? (
         <LoadingRows rows={4} />
       ) : ideas.error ? (
-        <PageError error={ideas.error} />
+        <PageError error={ideas.error} onRetry={() => void ideas.refetch()} />
       ) : (
         <>
           <Section id="mine" title="Mənim və komandamın ideyaları" count={mine.length}>

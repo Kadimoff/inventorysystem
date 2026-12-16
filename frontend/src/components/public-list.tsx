@@ -522,7 +522,7 @@ export function PublicList({ kind }: { kind: PublicKind }) {
 
   let body: React.ReactNode;
   if (query.error) {
-    body = <PageError error={query.error} />;
+    body = <PageError error={query.error} onRetry={() => void query.refetch()} />;
   } else if (query.isPending) {
     body = <LoadingRows rows={4} />;
   } else if (!items.length && searching) {
