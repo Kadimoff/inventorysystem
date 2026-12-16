@@ -81,7 +81,7 @@ Cron: sessiya daxili, hər 20 dəqiqədən bir (`7,27,47 1-8 * * *`), 08:40-dan 
 | 21 | TTO dashboard KPI kartları müvafiq inbox tabına keçid | Claude | ✅ `8df05a7` |
 | 22 | Təzə gözlə dizayn tənqidi (home/login/register/portal/proqram, 1440+390) → tapıntıları düzəlt | Critique agent → Claude | ✅ `4c37dde` + hero hizası və tədbir tag-ı; mobil login-də göl qəsdən yoxdur (forma birinci). E2E 22/22 production build-ə qarşı |
 | 23 | Gecənin backend kodunun correctness review-u (qeydiyyat servisi, e-müraciət email, handover, XFF) → düzəlt | Review agent → Claude | ✅ `7f10f26` 4 real baq + 2 qeydiyyat düzəlişi, 197 test OK (açıq: toplu təsdiqdə sinxron email → növbə lazımdır) |
-| 9 | Yekun: testlər, commit, push, CODEX_HANDOFF, Obsidian, səhər hesabatı | Claude | ⏳ |
+| 9 | Yekun: testlər, commit, push, CODEX_HANDOFF, Obsidian, səhər hesabatı | Claude | ✅ 04:10 — 197 backend test, E2E 22/22, tsc/lint təmiz |
 
 ## Dizayn istiqaməti (qərar)
 Xalça eskizi — kvadrat dəftər üzərində xalçaçının eskizi. İki mürəkkəb: indiqo və qırmızı (madder), zəfəran yalnız "növbə səndədir" vəziyyəti üçün. Şriftlər: Unbounded (başlıq) + Onest (mətn). Müraciət statusu = "düyün izi" (knot track). Kontrakt: `frontend/.impeccable/surfaces/src-app-page-tsx.md`.
@@ -105,3 +105,4 @@ Xalça eskizi — kvadrat dəftər üzərində xalçaçının eskizi. İki mür�
 - 03:55 — E2E 22/22 son UI-yə qarşı. Frontend production rejiminə keçdi (standalone, 124MB). Növbəti: TTO dashboard-da qeydiyyat axını yoxlaması.
 - 03:55 — Kod review (`7f10f26`) və dizayn tənqidi (`4c37dde`) düzəlişləri push. Production rebuild. E2E son yoxlaması gedir.
 - 04:05 — E2E 22/22 (production build). Hero göl content sütununa, tədbir tag-ı tarixin yanına. Rebuild + push.
+- 04:10 — Yekun yoxlama keçdi. CODEX_HANDOFF §13 və Obsidian jurnalı yazıldı. Cron silindi, səhər hesabatı.
