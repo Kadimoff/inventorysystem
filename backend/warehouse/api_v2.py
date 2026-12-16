@@ -9,6 +9,7 @@ import json
 import re
 import secrets
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 
 from django.conf import settings
@@ -20,7 +21,8 @@ from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum, Value
+from django.db.models.functions import Coalesce
 from django.http import FileResponse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -272,8 +274,17 @@ def _serialize_news(request, item, *, detail=False):
     }
 
 
-def _serialize_program(request, program, student=None):
-    own = program.applications.filter(student=student).first() if student else None
+def _own_applications(student, programs):
+    """``{program_id: application}`` of the student's own applications, in one query."""
+    rows = ProgramApplication.objects.filter(student=student, program__in=[p.id for p in programs])
+    return {row.program_id: row for row in rows}
+
+
+def _serialize_program(request, program, student=None, *, own_applications=None):
+    if own_applications is not None:
+        own = own_applications.get(program.id)
+    else:
+        own = program.applications.filter(student=student).first() if student else None
     return {
         'id': program.id,
         'slug': program.slug,
@@ -345,7 +356,9 @@ def _serialize_team(request, team, *, detail=False):
         'logo_url': _absolute_url(request, team.logo),
         'color_hex': team.color_hex,
         'is_active': team.is_active,
-        'member_count': memberships.count(),
+        'member_count': (
+            team.active_member_count if hasattr(team, 'active_member_count') else memberships.count()
+        ),
     }
     if detail:
         data['members'] = [
@@ -391,8 +404,12 @@ def health(request):
 @permission_classes([AllowAny])
 def public_bootstrap(request):
     spotlight = HomeSpotlight.objects.filter(is_active=True).order_by('-updated_at').first()
-    news = NewsItem.objects.filter(is_published=True, content_type=NewsItem.ContentType.NEWS)[:4]
-    events = NewsItem.objects.filter(is_published=True, content_type=NewsItem.ContentType.EVENT)[:4]
+    news = NewsItem.objects.filter(
+        is_published=True, content_type=NewsItem.ContentType.NEWS,
+    ).select_related('category')[:4]
+    events = NewsItem.objects.filter(
+        is_published=True, content_type=NewsItem.ContentType.EVENT,
+    ).select_related('category')[:4]
     # Same ordering as the news/events lists: pinned (priority) first, then newest.
     announcements = NewsItem.objects.filter(
         is_published=True, content_type=NewsItem.ContentType.ANNOUNCEMENT,
@@ -861,7 +878,9 @@ def teams(request):
     student, error = _approved_student(request)
     if error:
         return error
-    qs = Team.objects.filter(is_active=True).select_related('category')
+    qs = Team.objects.filter(is_active=True).select_related('category').annotate(
+        active_member_count=Count('memberships', filter=Q(memberships__is_active=True)),
+    )
     q = (request.query_params.get('q') or '').strip()
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(description__icontains=q) | Q(industry__icontains=q))
@@ -994,7 +1013,10 @@ def idea_submit(request, pk):
 
 
 def _availability(product):
-    total = product.balances.aggregate(total=Sum('quantity'))['total'] or 0
+    total = getattr(product, 'stock_total', None)
+    if total is None:
+        total = product.balances.aggregate(total=Sum('quantity'))['total']
+    total = total or 0
     if total <= 0:
         return 'unavailable'
     if product.min_stock and total <= product.min_stock:
@@ -1019,7 +1041,9 @@ def products(request):
     student, error = _approved_student(request)
     if error:
         return error
-    qs = Product.objects.filter(is_active=True).select_related('category').prefetch_related('balances')
+    qs = Product.objects.filter(is_active=True).select_related('category').annotate(
+        stock_total=Coalesce(Sum('balances__quantity'), Value(Decimal('0'))),
+    )
     q = (request.query_params.get('q') or '').strip()
     if q:
         query = Q(name__icontains=q) | Q(sku__icontains=q)
@@ -1123,7 +1147,9 @@ def portal_programs(request):
         return error
     qs = IncubationProgram.objects.exclude(status=IncubationProgram.Status.DRAFT)
     rows, meta = _pagination(request, qs)
-    return _ok([_serialize_program(request, row, student) for row in rows], meta=meta)
+    rows = list(rows)
+    own = _own_applications(student, rows)
+    return _ok([_serialize_program(request, row, student, own_applications=own) for row in rows], meta=meta)
 
 
 def _serialize_application(row):
@@ -1565,15 +1591,22 @@ def surveys(request):
     if error:
         return error
     qs = Survey.objects.filter(status=Survey.Status.ACTIVE).select_related('program')
+    admitted = set(ProgramApplication.objects.filter(
+        student=student, status=ProgramApplication.Status.APPROVED,
+    ).values_list('program_id', flat=True))
+    answered = set(SurveyResponse.objects.filter(
+        respondent=request.user, survey__status=Survey.Status.ACTIVE,
+    ).values_list('survey_id', flat=True))
     data = []
     for row in qs:
-        if not _survey_allowed(row, student):
+        # same rule as _survey_allowed: open surveys, or the programs the student was admitted to
+        if row.program_id and row.program_id not in admitted:
             continue
         data.append({
             'id': row.id, 'title': row.title, 'description': row.description,
             'program': row.program.name if row.program else '',
             'deadline': row.deadline.isoformat() if row.deadline else None,
-            'completed': row.responses.filter(respondent=request.user).exists(),
+            'completed': row.id in answered,
         })
     return _ok(data)
 
