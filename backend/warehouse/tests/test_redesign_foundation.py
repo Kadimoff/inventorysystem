@@ -104,14 +104,18 @@ class StudentProgramIdeaTests(TestCase):
         self.admin = User.objects.create_user('admin2', password='pass')
         self.admin.groups.add(admin_group)
 
-    def test_student_can_apply_once_and_admin_can_review(self):
+    def test_student_applies_through_the_portal_and_admin_can_review(self):
         program = IncubationProgram.objects.create(name='İnkubasiya', status=IncubationProgram.Status.ACTIVE)
+        # Portal accounts are API-only: the server-rendered programme pages (which
+        # list every applicant) are closed to them; the portal applies via /api/v2/.
         self.client.force_login(self.student_user)
         response = self.client.post(f'/programs/{program.pk}/apply/', {'motivation': 'Layihəmi inkişaf etdirmək istəyirəm.'})
-        self.assertEqual(response.status_code, 302)
-        application = ProgramApplication.objects.get(program=program, student=self.student)
-        duplicate = self.client.post(f'/programs/{program.pk}/apply/', {'motivation': 'Təkrar'})
-        self.assertIn('duplicate', duplicate.url)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.client.get(f'/programs/{program.pk}/').status_code, 403)
+        self.assertFalse(ProgramApplication.objects.filter(program=program).exists())
+        application = ProgramApplication.objects.create(
+            program=program, student=self.student, motivation='Layihəmi inkişaf etdirmək istəyirəm.',
+        )
         self.client.force_login(self.admin)
         response = self.client.post(
             f'/programs/{program.pk}/applications/{application.pk}/review/',

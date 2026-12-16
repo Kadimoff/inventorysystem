@@ -26,9 +26,21 @@ WEB_SECTION_PATH_PREFIXES = (
     ('/announcements-admin/', 'announcements_admin'),
     ('/applications/', 'applications'),
     ('/tto/', 'applications'),
+    ('/programs/', 'programs'),
+    ('/surveys/', 'surveys'),
     ('/audit/', 'audit'),
     ('/users/', 'users'),
     ('/settings/', 'settings'),
+)
+
+
+# Operator pages outside the section matrix that guard themselves in the view
+# (superuser / Admin only). Any other route that maps to no section is refused
+# to everyone but superusers, so a new page cannot ship unguarded by accident;
+# tests/test_section_guard.py fails until a new route is classified here.
+SELF_GUARDED_PATH_PREFIXES = (
+    '/admin-timer/',
+    '/content-admin/',
 )
 
 
@@ -47,11 +59,14 @@ class ExceptionLoggingMiddleware(MiddlewareMixin):
         if path.startswith('/admin/') or path.startswith('/api/') or path.startswith('/static/') or path.startswith('/media/'):
             return None
         section = _section_for_path(path)
-        if not section:
-            return None
         user = getattr(request, 'user', None)
         if not user or not user.is_authenticated:
-            return None
+            return None  # the view's login_required sends them to log in
+        if not section:
+            if path.startswith(SELF_GUARDED_PATH_PREFIXES) or user.is_superuser:
+                return None
+            # fail closed: an unclassified operator route is not open to every role
+            return HttpResponseForbidden('Bu bölmə üçün icazə yoxdur.')
         # Portal accounts are API-only.  The server-rendered operator surface is
         # intentionally reserved for root/staff accounts.
         student_pdf_download = path.startswith('/students/') and path.endswith('/export/pdf/')
