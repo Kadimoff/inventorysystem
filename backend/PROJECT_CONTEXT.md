@@ -2,8 +2,9 @@
 
 ## Stack
 - Django 4.2 (Python 3.12)
-- PostgreSQL database
-- Server-rendered templates (no SPA)
+- PostgreSQL database (the only supported engine; SQLite is not supported)
+- Operator panel: server-rendered Django templates
+- Student portal: a separate Next.js app in `../frontend/`, talking only to `/api/v2/` (JWT access token + refresh cookie)
 - Static assets in `static/`, uploads in `media/`
 
 ## Core Apps & Folders
@@ -39,6 +40,9 @@
 
 ## Where to Change What
 - Data/logic: `warehouse/views.py`, `warehouse/services.py`, `warehouse/models.py`
+- Portal API: `warehouse/api_v2.py` (+ `api_v2_urls.py`, `api_errors.py`)
+- Review flows: `warehouse/registrations.py`, `warehouse/student_applications.py`
+- Portal UI: `../frontend/src/` (design contract: `../frontend/DESIGN.md`)
 - Forms: `warehouse/forms.py`
 - UI: `warehouse/templates/warehouse/*.html`
 - Global layout and styles: `templates/base.html`

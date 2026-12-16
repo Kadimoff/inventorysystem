@@ -230,3 +230,20 @@ runner əvvəlcə ayrıca `inventory_qa` DB yaradır və normal DB-də seed etmi
 - Pixel-level visual regression və geniş assistive-technology manual testi bu
   auditə daxil deyil.
 - Real Gmail inbox təsdiqi credential düzələnə qədər tamamlanmayıb.
+
+## Status (2026-12-16)
+
+Bu audit tarixi sənəddir; aşağıdakı cədvəl tapıntıların bugünkü vəziyyətini göstərir.
+
+| Tapıntı | Vəziyyət |
+|---|---|
+| QA-001 GraphQL CSRF | Aktual deyil: GraphQL silinib, köhnə yollar 404 qaytarır (E2E: "removed v1/DRF/GraphQL surfaces return 404") |
+| QA-002 Məhsul sorğusu | Düzəlib: enum-lar kiçik hərflə (`"short" \| "semester"`). E2E: "inventory product request can be submitted" |
+| QA-003 Proqram qaralaması | Düzəlib. E2E: "program draft can be created and withdrawn" |
+| QA-004 Cihaz tipi | Düzəlib: `TrackingMode = "device" \| "stock"` (auditdəki `device \| quantity` yazılışı səhv idi). E2E: "inventory device tracking mode is represented as a device" |
+| QA-005 Operator axtarışı | Düzəlib (`2828ca0`). E2E: "operator editable product live search includes input values" |
+| QA-006 Qeydiyyat label-ları | Düzəlib: hər sahədə `<label htmlFor>`. E2E: "registration fields have programmatic accessible labels" |
+| QA-007 Real email | Açıq: `.env.local`-dakı Gmail app password rədd edilir; yeni password lazımdır. Bildiriş məktubları artıq sorğunu saxlamır (`mail_outbox`) |
+
+Son yoxlama: backend 216 test OK, E2E chromium-desktop 22/22 (production build).
+

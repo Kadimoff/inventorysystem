@@ -6,13 +6,15 @@ Məqsəd: layihənin strukturunu pozmadan, minimal risklə inkişaf etdirmək.
 ## 1) Layihə məqsədi
 - ADNSU Startup & TTO üçün inventar idarəetmə sistemi.
 - Məhsul stokunun izlənməsi, komandaya təhvil, qayıdış, defekt qeydiyyatı, çıxarış/export.
-- UI server-rendered Django template-dir.
+- Operator paneli server-rendered Django template-dir.
+- Tələbə portalı ayrıca Next.js tətbiqidir (`frontend/`) və backend-ə yalnız `/api/v2/` ilə qoşulur (JWT + `innovation_refresh` cookie).
 
 ## 2) Texniki stack
 - Python 3.12
 - Django 4.2
-- SQLite (`db.sqlite3`)
+- PostgreSQL — yeganə dəstəklənən DB (SQLite dəstəklənmir). Bağlantı: `.env.local`-dakı `DATABASE_URL` və ya `DB_*`; `config/settings.py` `.env` və `.env.local`-u özü oxuyur
 - Tək əsas app: `warehouse`
+- Frontend: Next.js 16 + React 19, plain CSS, `output: "standalone"`; dizayn müqaviləsi `frontend/DESIGN.md`
 - Uploadlar: `media/`
 - Statik fayllar: `static/`
 
@@ -25,6 +27,9 @@ Məqsəd: layihənin strukturunu pozmadan, minimal risklə inkişaf etdirmək.
 - `templates/base.html`: global layout/side menu
 - `PROJECT_CONTEXT.md`: qısa arxitektura qeydləri
 - `AGENTS.md`: dəyişiklik intizamı və təhlükəsizlik qaydaları
+- `warehouse/api_v2.py`, `warehouse/api_v2_urls.py`: portal API-si (`/api/v2/`); xəta forması `warehouse/api_errors.py`
+- Servis qatı: `warehouse/services.py` (stok), `registrations.py` (qeydiyyat təsdiqi), `student_applications.py` (e-müraciətlər), `mail_outbox.py` (bildiriş məktubları)
+- `frontend/src/`: portal səhifələri; `frontend/e2e/`: Playwright testləri
 
 ## 4) Domain modeli (əsas)
 - `Product`, `InventoryBalance`, `StockMovement`
@@ -60,23 +65,38 @@ Məqsəd: layihənin strukturunu pozmadan, minimal risklə inkişaf etdirmək.
 ## 8) Logikaya toxunanda diqqət
 - Minimal, nöqtə dəyişiklik et; refactor etmə.
 - Data fayllarını səbəbsiz dəyişmə:
-  - `db.sqlite3`, `media/`, `logs/`, `tmp_imports/`
+  - `media/`, `private_media/`, `logs/`, `tmp_imports/`, `backups/`
+  - `.env.local` (sirlər; heç vaxt commit olunmur)
 - Mövcud davranışı qıracaq dəyişiklikdə əvvəlcə təsdiq al.
 
 ## 9) Lokal işə salma
+PostgreSQL işləməlidir (bu maşında: `inventory-pg` konteyneri, port 55441) və `.env.local` ona baxmalıdır.
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements.txt
 python manage.py migrate
-python manage.py runserver
+python manage.py runserver 127.0.0.1:8000
+
+cd ../frontend
+npm ci
+npm run dev                      # inkişaf (çox RAM yeyir)
+npm run build && npm run start   # production standalone (yüngül)
 ```
+Brauzerdə `http://localhost:3000` açın: auth cookie-ləri hosta bağlıdır, `127.0.0.1` ilə qarışdırmayın.
 
 ## 10) Yoxlama komandaları
 ```bash
+cd backend
 python manage.py check
-python checker.py
+python manage.py makemigrations --check --dry-run
+python manage.py test warehouse --parallel 2
+
+cd ../frontend
+npm run lint && npm run typecheck
+QA_PORTAL_URL=http://localhost:3000 QA_BACKEND_URL=http://localhost:8000 npx playwright test --project=chromium-desktop
 ```
+`seed_qa_audit` QA parollarını sıfırlayır: yalnız ayrıca QA bazasında işlədin.
 
 ## 11) Codex üçün işlək "başlanğıc prompt" (copy-paste)
 ```text
