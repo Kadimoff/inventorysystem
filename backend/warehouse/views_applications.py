@@ -63,7 +63,10 @@ REGISTRATION_DECISIONS = {
     'approve': RegistrationRequest.Status.APPROVED,
     'reject': RegistrationRequest.Status.REJECTED,
 }
-INBOX_RETURN_KEYS = ('status', 'category', 'priority', 'q', 'page')
+INBOX_RETURN_KEYS = ('status', 'category', 'priority', 'waiting', 'assignee', 'q', 'page')
+FILTER_KEYS = ('tab', 'status', 'category', 'priority', 'waiting', 'assignee', 'q')
+WAITING_CHOICES = {str(days): f'{days} gündən çox gözləyir' for days in application_service.WAITING_THRESHOLDS}
+ASSIGNEE_CHOICES = {'me': 'Mənə təyin olunub', 'none': 'Təyin olunmayıb'}
 
 
 def _is_portal_student(user):
@@ -142,6 +145,12 @@ def _electronic_queryset(params):
         qs = qs.filter(category=params['category'])
     if params['priority'] in StudentApplication.Priority.values:
         qs = qs.filter(priority=params['priority'])
+    if params.get('waiting') in WAITING_CHOICES:
+        qs = application_service.waiting_longer_than(qs, int(params['waiting']))
+    if params.get('assignee') == 'me':
+        qs = qs.filter(assigned_to_id=params.get('viewer_id'))
+    elif params.get('assignee') == 'none':
+        qs = qs.filter(assigned_to__isnull=True)
     q = params['q']
     if q:
         qs = qs.filter(
@@ -169,6 +178,7 @@ def _electronic_row(row):
         'priority_label': row.get_priority_display(),
         'assignee': _staff_display(row.assigned_to),
         'created_at': row.submitted_at or row.created_at,
+        'waiting_days': application_service.waiting_days(row),
         'links': [{'url': f'/applications/{row.id}/', 'label': 'Bax'}],
     }
 
@@ -373,8 +383,35 @@ def _inbox_params(request):
         'status': (request.GET.get('status') or '').strip(),
         'category': (request.GET.get('category') or '').strip(),
         'priority': (request.GET.get('priority') or '').strip(),
+        'waiting': _choice(request.GET.get('waiting'), WAITING_CHOICES) if tab == 'electronic' else '',
+        'assignee': _choice(request.GET.get('assignee'), ASSIGNEE_CHOICES) if tab == 'electronic' else '',
         'q': (request.GET.get('q') or '').strip()[:120],
+        'viewer_id': request.user.id,
     }
+
+
+def _choice(raw, choices):
+    value = (raw or '').strip()
+    return value if value in choices else ''
+
+
+def _queue_chips(params):
+    """Electronic tab: "waiting too long" and "assigned to" shortcuts, counted under the other filters."""
+    if params['tab'] != 'electronic':
+        return []
+    base = {key: params[key] for key in FILTER_KEYS}
+    unqueued = {**params, 'waiting': '', 'assignee': ''}
+    chips = []
+    for key, choices in (('waiting', WAITING_CHOICES), ('assignee', ASSIGNEE_CHOICES)):
+        for value, label in choices.items():
+            chips.append({
+                'value': f'{key}={value}',
+                'label': label,
+                'count': _electronic_queryset({**unqueued, key: value}).count(),
+                'active': params[key] == value,
+                'url': '?' + _query_string({**base, 'status': '', 'waiting': '', 'assignee': '', key: value}),
+            })
+    return chips
 
 
 def _query_string(params, **overrides):
@@ -408,7 +445,7 @@ def applications_inbox(request):
         {'value': value, 'label': label, 'pending': pending.get(value, 0), 'url': f'?tab={value}'}
         for value, label in TABS
     ]
-    filter_params = {key: params[key] for key in ('tab', 'status', 'category', 'priority', 'q')}
+    filter_params = {key: params[key] for key in FILTER_KEYS}
     context = {
         'active_page': 'applications',
         'params': params,
@@ -423,6 +460,10 @@ def applications_inbox(request):
         'category_label': config['category_label'],
         'column_label': config['column_label'],
         'priorities': StudentApplication.Priority.choices if params['tab'] == 'electronic' else [],
+        'queue_chips': _queue_chips(params),
+        'waiting_choices': WAITING_CHOICES.items() if params['tab'] == 'electronic' else [],
+        'assignee_choices': ASSIGNEE_CHOICES.items() if params['tab'] == 'electronic' else [],
+        'queue_clear_query': _query_string(filter_params, waiting='', assignee='', page=''),
         'pending_total': sum(pending.values()),
         'pending': pending,
         'status_query': _query_string(filter_params, status='', page=''),

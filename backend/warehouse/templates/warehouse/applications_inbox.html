@@ -15,6 +15,19 @@
   .ap-status-chips a { padding:5px 12px; border-radius:999px; border:1px solid var(--line); font-size:12px; font-weight:600; color:var(--muted-strong); text-decoration:none; }
   .ap-status-chips a:hover, .ap-status-chips a.active { background:var(--accent-soft); border-color:var(--accent); color:var(--ink); }
   .ap-status-chips strong { margin-left:4px; }
+  .ap-queue { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .ap-queue-label { font-size:12px; color:var(--muted); margin-right:2px; }
+  .ap-queue a { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; border:1px solid var(--line); font-size:12px; font-weight:600; color:var(--muted-strong); text-decoration:none; }
+  .ap-queue a:hover, .ap-queue a.active { border-color:var(--accent); background:var(--accent-soft); color:var(--ink); }
+  .ap-queue a.urgent strong { color:#b42318; }
+  .ap-queue a.clear { border-style:dashed; }
+  .ap-wait { display:inline-block; margin-top:4px; padding:1px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#f3f4f6; color:#4b5563; }
+  .ap-wait.warn { background:#fef3c7; color:#92400e; }
+  .ap-wait.late { background:#fee2e2; color:#b42318; }
+  html[data-ui-theme="dark"] .ap-wait { background:rgba(255,255,255,.06); color:#c6d2cd; }
+  html[data-ui-theme="dark"] .ap-wait.warn { background:rgba(146,64,14,.22); color:#fbbf24; }
+  html[data-ui-theme="dark"] .ap-wait.late, html[data-ui-theme="dark"] .ap-queue a.urgent strong { color:#fca5a5; }
+  html[data-ui-theme="dark"] .ap-wait.late { background:rgba(180,35,24,.22); }
   .ap-table-wrap { overflow-x:auto; }
   .ap-table td { vertical-align:top; }
   .ap-table td small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
@@ -81,6 +94,8 @@
 
 <form method="get" class="modern-card ap-filters">
   <input type="hidden" name="tab" value="{{ params.tab }}" />
+  {% if params.waiting %}<input type="hidden" name="waiting" value="{{ params.waiting }}" />{% endif %}
+  {% if params.assignee %}<input type="hidden" name="assignee" value="{{ params.assignee }}" />{% endif %}
   <input type="search" name="q" value="{{ params.q }}" placeholder="{% if params.tab == 'electronic' %}Referans, başlıq, ad və ya email{% else %}Ad, email və ya açar söz{% endif %}" aria-label="Axtarış" />
   <select name="status" aria-label="Status">
     <option value="">Bütün statuslar</option>
@@ -107,6 +122,16 @@
   <button class="btn-outline" type="submit">Filtr et</button>
   <a class="btn-outline" href="?tab={{ params.tab }}">Təmizlə</a>
 </form>
+
+{% if queue_chips %}
+<div class="ap-queue" role="group" aria-label="Növbə">
+  <span class="ap-queue-label">Növbə:</span>
+  {% for chip in queue_chips %}
+    <a href="{{ chip.url }}" class="{% if chip.active %}active{% endif %}{% if chip.value == 'waiting=7' and chip.count %} urgent{% endif %}"{% if chip.active %} aria-current="true"{% endif %}>{{ chip.label }}<strong>{{ chip.count }}</strong></a>
+  {% endfor %}
+  {% if params.waiting or params.assignee %}<a class="clear" href="?{{ queue_clear_query }}">Növbəni sıfırla</a>{% endif %}
+</div>
+{% endif %}
 
 <div class="ap-status-chips">
   <a href="?{{ status_query }}" class="{% if not params.status %}active{% endif %}">Hamısı<strong>{{ all_count }}</strong></a>
@@ -141,7 +166,12 @@
             <td><span class="ap-priority-{{ row.priority }}">{{ row.priority_label }}</span></td>
             <td>{{ row.assignee|default:"—" }}</td>
           {% endif %}
-          <td style="white-space:nowrap;">{{ row.created_at|date:"d.m.Y H:i" }}</td>
+          <td style="white-space:nowrap;">
+            {{ row.created_at|date:"d.m.Y H:i" }}
+            {% if row.waiting_days is not None %}
+              <span class="ap-wait{% if row.waiting_days >= 7 %} late{% elif row.waiting_days >= 3 %} warn{% endif %}" title="Göndəriləndən bəri ofisin cavabını gözləyir">{{ row.waiting_days }} gün</span>
+            {% endif %}
+          </td>
           <td>
             <div class="ap-links">
               {% for link in row.links %}

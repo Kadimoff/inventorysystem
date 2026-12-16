@@ -121,6 +121,8 @@
   .qty-pill.qty-zero { color: #334155; background: #eef2f6; border-color: #dde3ea; }
 
   .sla-badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .sla-badges .sla-link { text-decoration: none; }
+  .sla-badges .sla-link:hover { text-decoration: underline; }
 
   /* ── Pipeline & Quality Lists ── */
   .mini-list { display: grid; gap: 8px; }
@@ -336,8 +338,8 @@
           SLA · Ən çox gözləyən müraciətlər
         </h3>
         <div class="sla-badges">
-          <span class="qty-pill {% if sla_over_3_days > 0 %}qty-warn{% else %}qty-zero{% endif %}">&gt; 3 gün: {{ sla_over_3_days }}</span>
-          <span class="qty-pill {% if sla_over_7_days > 0 %}qty-neg{% else %}qty-zero{% endif %}">&gt; 7 gün: {{ sla_over_7_days }}</span>
+          <a class="qty-pill sla-link {% if sla_over_3_days > 0 %}qty-warn{% else %}qty-zero{% endif %}" href="/applications/?tab=electronic&amp;waiting=3" title="Bu müraciətləri inbox-da aç">&gt; 3 gün: {{ sla_over_3_days }}</a>
+          <a class="qty-pill sla-link {% if sla_over_7_days > 0 %}qty-neg{% else %}qty-zero{% endif %}" href="/applications/?tab=electronic&amp;waiting=7" title="Bu müraciətləri inbox-da aç">&gt; 7 gün: {{ sla_over_7_days }}</a>
         </div>
       </div>
       {% if oldest_waiting %}

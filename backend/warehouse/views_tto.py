@@ -18,6 +18,7 @@ from .models import (
     Team,
     TeamRequest,
 )
+from . import student_applications as application_service
 from .permissions import role_flags
 
 
@@ -175,14 +176,9 @@ def tto_dashboard(request):
     waiting_apps_qs = StudentApplication.objects.filter(
         status__in=[StudentApplication.Status.SUBMITTED, StudentApplication.Status.IN_REVIEW]
     )
-    sla_over_3_days = waiting_apps_qs.filter(
-        submitted_at__isnull=False,
-        submitted_at__lt=now - timedelta(days=3),
-    ).count()
-    sla_over_7_days = waiting_apps_qs.filter(
-        submitted_at__isnull=False,
-        submitted_at__lt=now - timedelta(days=7),
-    ).count()
+    # same definition as the inbox's "waiting" filter the badges link to
+    sla_over_3_days = application_service.waiting_longer_than(StudentApplication.objects.all(), 3, now).count()
+    sla_over_7_days = application_service.waiting_longer_than(StudentApplication.objects.all(), 7, now).count()
 
     oldest_waiting_qs = (
         waiting_apps_qs

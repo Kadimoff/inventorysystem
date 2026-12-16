@@ -6,6 +6,7 @@ notifications and audit records stay consistent.
 """
 
 import logging
+from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
@@ -318,6 +319,25 @@ def staff_visible(queryset):
     thrown away, and its text and attachment must not surface in the inbox.
     """
     return queryset.exclude(status=Status.DRAFT).exclude(status=Status.WITHDRAWN, submitted_at__isnull=True)
+
+
+# The office owes an answer while an application is submitted or in review
+# (needs_info waits on the student). The inbox and the TTO dashboard measure
+# the wait from submission, in whole days.
+WAITING_THRESHOLDS = (3, 7)
+
+
+def waiting_days(application, now=None):
+    """Whole days the application has waited for the office, or None if it is not waiting."""
+    if application.status not in PENDING_STATUSES or not application.submitted_at:
+        return None
+    return max(0, ((now or timezone.now()) - application.submitted_at).days)
+
+
+def waiting_longer_than(queryset, days, now=None):
+    """Applications the office has left unanswered for more than ``days`` days."""
+    cutoff = (now or timezone.now()) - timedelta(days=days)
+    return queryset.filter(status__in=PENDING_STATUSES, submitted_at__isnull=False, submitted_at__lt=cutoff)
 
 
 def is_staff_visible(application):
