@@ -101,6 +101,7 @@ from .services import (
     check_inventory_consistency,
 )
 from .audit import log_action, create_notification
+from . import product_requests as product_request_service
 from . import registrations as registration_service
 from .permissions import (
     MANAGEABLE_ROLES,
@@ -2363,41 +2364,17 @@ def teams_list(request):
                 return redirect('/teams/?status=request_error')
 
         if action == 'update_product_request_status':
-            request_id = request.POST.get('product_request_id')
-            status_value = (request.POST.get('product_request_status') or '').strip()
-            review_note = (request.POST.get('product_request_review_note') or '').strip()
-            product_request = ProductRequest.objects.filter(pk=request_id).first()
-            if not product_request:
+            try:
+                product_request_service.set_status(
+                    request.POST.get('product_request_id'),
+                    actor=request.user,
+                    status=(request.POST.get('product_request_status') or '').strip(),
+                    note=request.POST.get('product_request_review_note') or '',
+                )
+            except ProductRequest.DoesNotExist:
                 return redirect('/teams/?status=product_request_missing')
-
-            valid_statuses = {choice for choice, _ in ProductRequest.Status.choices}
-            if status_value not in valid_statuses:
+            except product_request_service.ProductRequestReviewError:
                 return redirect('/teams/?status=product_request_status_invalid')
-
-            now = timezone.now()
-            if status_value == ProductRequest.Status.PENDING:
-                product_request.status = ProductRequest.Status.PENDING
-                product_request.reviewed_by = None
-                product_request.reviewed_at = None
-                product_request.review_note = ''
-                product_request.save(update_fields=['status', 'reviewed_by', 'reviewed_at', 'review_note'])
-            else:
-                product_request.status = status_value
-                product_request.reviewed_by = request.user
-                product_request.reviewed_at = now
-                product_request.review_note = review_note
-                product_request.save(update_fields=['status', 'reviewed_by', 'reviewed_at', 'review_note'])
-
-            log_action(
-                request.user,
-                'product.request.status_update',
-                product_request,
-                changes={
-                    'product_request_id': product_request.id,
-                    'status': product_request.status,
-                    'review_note': product_request.review_note,
-                },
-            )
             return redirect('/teams/?status=product_request_updated')
 
         if action == 'add_category':
@@ -3167,49 +3144,17 @@ def ideas_list(request):
                 return redirect('/ideas/?status=request_error')
 
         if action == 'update_product_request_status':
-            request_id = request.POST.get('product_request_id')
-            status_value = (request.POST.get('product_request_status') or '').strip()
-            review_note = (request.POST.get('product_request_review_note') or '').strip()
-            product_request = ProductRequest.objects.filter(pk=request_id).first()
-            if not product_request:
-                return redirect('/ideas/?status=product_request_missing')
-
-            valid_statuses = {choice for choice, _ in ProductRequest.Status.choices}
-            if status_value not in valid_statuses:
-                return redirect('/ideas/?status=product_request_status_invalid')
-
-            now = timezone.now()
-            if status_value == ProductRequest.Status.PENDING:
-                product_request.status = ProductRequest.Status.PENDING
-                product_request.reviewed_by = None
-                product_request.reviewed_at = None
-                product_request.review_note = ''
-                product_request.save(update_fields=['status', 'reviewed_by', 'reviewed_at', 'review_note'])
-            else:
-                product_request.status = status_value
-                product_request.reviewed_by = request.user
-                product_request.reviewed_at = now
-                product_request.review_note = review_note
-                product_request.save(update_fields=['status', 'reviewed_by', 'reviewed_at', 'review_note'])
-
-            log_action(
-                request.user,
-                'product.request.status_update',
-                product_request,
-                changes={
-                    'product_request_id': product_request.id,
-                    'status': product_request.status,
-                    'review_note': product_request.review_note,
-                },
-            )
-            if product_request.requested_by:
-                create_notification(
-                    f'Məhsul sorğusu #{product_request.id}: {product_request.get_status_display()}. {product_request.review_note}'.strip(),
-                    recipient=product_request.requested_by,
-                    title='Məhsul sorğusu yeniləndi',
-                    notification_type='product_request',
-                    action_url='/portal/resources',
+            try:
+                product_request_service.set_status(
+                    request.POST.get('product_request_id'),
+                    actor=request.user,
+                    status=(request.POST.get('product_request_status') or '').strip(),
+                    note=request.POST.get('product_request_review_note') or '',
                 )
+            except ProductRequest.DoesNotExist:
+                return redirect('/ideas/?status=product_request_missing')
+            except product_request_service.ProductRequestReviewError:
+                return redirect('/ideas/?status=product_request_status_invalid')
             return redirect('/ideas/?status=product_request_updated')
 
         if action == 'delete_product_request':
@@ -3243,20 +3188,16 @@ def ideas_list(request):
                 if status_value not in valid_statuses:
                     return redirect('/ideas/?status=product_request_status_invalid')
 
-                if status_value == ProductRequest.Status.PENDING:
-                    updated_count = queryset.update(
-                        status=ProductRequest.Status.PENDING,
-                        reviewed_by=None,
-                        reviewed_at=None,
-                        review_note='',
-                    )
-                else:
-                    updated_count = queryset.update(
-                        status=status_value,
-                        reviewed_by=request.user,
-                        reviewed_at=timezone.now(),
-                        review_note=review_note,
-                    )
+                # one row at a time through the service: each requester is told, each row audited
+                updated_count = 0
+                for request_id in sorted(queryset.values_list('id', flat=True)):
+                    try:
+                        product_request_service.set_status(
+                            request_id, actor=request.user, status=status_value, note=review_note,
+                        )
+                    except ProductRequest.DoesNotExist:
+                        continue  # deleted by someone else meanwhile
+                    updated_count += 1
                 log_action(
                     request.user,
                     'product.request.bulk_status_update',
