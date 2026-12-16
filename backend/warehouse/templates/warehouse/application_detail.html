@@ -57,6 +57,7 @@
   </div>
   <div class="command-actions">
     {% if attachment_name %}<a class="btn-outline" href="/applications/{{ application.pk }}/attachment/">Faylı yüklə</a>{% endif %}
+    {% if application.submitted_at %}<a class="btn-outline" href="/applications/{{ application.pk }}/receipt/">PDF qəbz</a>{% endif %}
     <a class="btn-outline" href="/applications/">← Müraciətlər</a>
   </div>
 </div>

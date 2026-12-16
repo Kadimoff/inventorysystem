@@ -107,6 +107,7 @@ urlpatterns = [
         name='application_registration_review',
     ),
     path('applications/<int:pk>/attachment/', views_applications.application_attachment, name='application_attachment'),
+    path('applications/<int:pk>/receipt/', views_applications.application_receipt, name='application_receipt'),
 
     # Surveys
     path('surveys/', views.surveys_list, name='surveys_list'),

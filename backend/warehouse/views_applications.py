@@ -13,11 +13,12 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.http import FileResponse, Http404, HttpResponseForbidden, QueryDict
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from . import application_receipts
 from . import registrations as registration_service
 from . import student_applications as application_service
 from .csv_utils import csv_response
@@ -597,6 +598,17 @@ def application_attachment(request, pk):
         raise Http404
     filename = application.attachment_name or Path(application.attachment.name).name
     return FileResponse(handle, as_attachment=True, filename=filename)
+
+
+@section_required(SECTION)
+def application_receipt(request, pk):
+    """The same PDF receipt the student downloads from the portal."""
+    application = _get_reviewable(pk)
+    if not application_receipts.can_issue(application):
+        raise Http404
+    response = HttpResponse(application_receipts.render(application), content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="{application_receipts.filename(application)}"'
+    return response
 
 
 @section_required(SECTION)

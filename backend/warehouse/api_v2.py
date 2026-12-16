@@ -23,7 +23,7 @@ from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q, Sum, Value
 from django.db.models.functions import Coalesce
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponse
 from django.utils import timezone
 from django.utils.text import slugify
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -68,6 +68,7 @@ from .models import (
     TeamRequest,
 )
 from .permissions import ROLE_STUDENT
+from . import application_receipts
 from . import student_applications as application_service
 
 
@@ -1573,6 +1574,24 @@ def student_application_attachment(request, pk):
         return _error('not_found', 'Fayl tapılmadı.', status=404)
     filename = row.attachment_name or Path(row.attachment.name).name
     return FileResponse(handle, as_attachment=True, filename=filename)
+
+
+@api_view(['GET'])
+@authentication_classes(JWT_AUTH)
+@permission_classes([IsAuthenticated])
+def student_application_receipt(request, pk):
+    """The PDF receipt of the student's own submitted application."""
+    student, error = _approved_student(request)
+    if error:
+        return error
+    row = StudentApplication.objects.filter(pk=pk, student=student).select_related('student', 'team').first()
+    if not row:
+        return _error('not_found', 'Müraciət tapılmadı.', status=404)
+    if not application_receipts.can_issue(row):
+        return _error('not_submitted', 'Qəbz müraciət göndəriləndən sonra yaranır.', status=409)
+    response = HttpResponse(application_receipts.render(row), content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="{application_receipts.filename(row)}"'
+    return response
 
 
 def _survey_allowed(survey, student):

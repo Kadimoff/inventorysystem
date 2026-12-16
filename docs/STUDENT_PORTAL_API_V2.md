@@ -57,6 +57,7 @@ Tələbənin Startap və TTO ofisinə göndərdiyi elektron müraciət. Hər mü
 | POST | `/me/applications/{id}/submit/` | `draft`/`needs_info` → `submitted`. Başlıq və ya təsvir boşdursa `application_incomplete` |
 | POST | `/me/applications/{id}/withdraw/` | İxtiyari `note` (≤2000 simvol). Bağlı statusda `409 invalid_transition` |
 | GET | `/me/applications/{id}/attachment/` | Faylı yalnız sahibi endirə bilir (`private_media/`-dan, public URL yoxdur) |
+| GET | `/me/applications/{id}/receipt/` | Göndərilmiş müraciətin PDF qəbzi (yalnız sahib; qaralama → `409 not_submitted`). Ofis eyni PDF-i `/applications/{id}/receipt/` ünvanından yükləyir |
 
 Statuslar: `draft`, `submitted`, `in_review`, `needs_info`, `approved`, `rejected`, `completed`, `withdrawn`. Cavab obyektinin açarları:
 

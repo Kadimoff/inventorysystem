@@ -50,6 +50,7 @@ urlpatterns = [
     path('me/applications/<int:pk>/submit/', api_v2.student_application_submit, name='api_v2_student_application_submit'),
     path('me/applications/<int:pk>/withdraw/', api_v2.student_application_withdraw, name='api_v2_student_application_withdraw'),
     path('me/applications/<int:pk>/attachment/', api_v2.student_application_attachment, name='api_v2_student_application_attachment'),
+    path('me/applications/<int:pk>/receipt/', api_v2.student_application_receipt, name='api_v2_student_application_receipt'),
     path('surveys/', api_v2.surveys, name='api_v2_surveys'),
     path('surveys/<int:pk>/', api_v2.survey_detail, name='api_v2_survey_detail'),
     path('notifications/', api_v2.notifications, name='api_v2_notifications'),

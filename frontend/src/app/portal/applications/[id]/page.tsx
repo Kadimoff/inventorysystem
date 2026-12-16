@@ -340,6 +340,27 @@ function Record({
               <dd>{formatDateTime(app.created_at)}</dd>
               <dt>Göndərilib</dt>
               <dd>{formatDateTime(app.submitted_at, "Hələ göndərilməyib")}</dd>
+              {app.submitted_at ? (
+                <>
+                  <dt>Qəbz</dt>
+                  <dd>
+                    <button
+                      type="button"
+                      className="link-button"
+                      onClick={() => {
+                        setDownloadError("");
+                        downloadFile(
+                          `/me/applications/${app.id}/receipt/`,
+                          `${app.reference}.pdf`,
+                        ).catch((error) => setDownloadError(errorText(error)));
+                      }}
+                    >
+                      <Download size={16} aria-hidden="true" />
+                      <span>PDF qəbzi yüklə</span>
+                    </button>
+                  </dd>
+                </>
+              ) : null}
               <dt>Baxılıb</dt>
               <dd>{formatDateTime(app.reviewed_at, "Hələ baxılmayıb")}</dd>
               {app.closed_at ? (

@@ -49,6 +49,7 @@ from .forms import (
 )
 from .importers import load_dataframe, import_products_from_dataframe, guess_mapping, columns_signature
 from .spreadsheets import write_xlsx
+from . import pdf_fonts
 from .models import (
     InventoryBalance,
     Product,
@@ -1114,19 +1115,7 @@ def _extract_report_pdf_response(rows, totals, product_count):
     except ImportError:
         return HttpResponse('reportlab is required for pdf export', status=500)
 
-    font_name = 'Helvetica'
-    font_candidates = [
-        '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
-        '/usr/share/fonts/dejavu/DejaVuSans.ttf',
-    ]
-    for font_path in font_candidates:
-        if Path(font_path).exists():
-            try:
-                pdfmetrics.registerFont(TTFont('DejaVuSans', font_path))
-                font_name = 'DejaVuSans'
-                break
-            except Exception:
-                pass
+    font_name, _bold = pdf_fonts.register()
 
     buffer = BytesIO()
     doc = SimpleDocTemplate(
@@ -2961,15 +2950,7 @@ def _student_pdf_response(*, student=None, students=None):
         from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
     except ImportError:
         return HttpResponse('reportlab is required for pdf export', status=500)
-    font_name = 'Helvetica'
-    for font_path in ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/dejavu/DejaVuSans.ttf']:
-        if Path(font_path).exists():
-            try:
-                pdfmetrics.registerFont(TTFont('StudentDejaVu', font_path))
-                font_name = 'StudentDejaVu'
-                break
-            except Exception:
-                pass
+    font_name, _bold = pdf_fonts.register()
     buffer = BytesIO()
     is_all = students is not None
     doc = SimpleDocTemplate(
