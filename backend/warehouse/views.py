@@ -48,6 +48,7 @@ from .forms import (
     ProgramApplicationForm,
 )
 from .importers import load_dataframe, import_products_from_dataframe, guess_mapping, columns_signature
+from .spreadsheets import write_xlsx
 from .models import (
     InventoryBalance,
     Product,
@@ -723,7 +724,7 @@ def operations(request):
                         'sheet_name': sheet_name,
                         'sheet_names': sheet_names,
                         'columns': columns,
-                        'rows': df.head(10).values.tolist(),
+                        'rows': df.preview(10),
                         'mapping': mapping,
                         'mapping_name': mapping_name,
                         'mapping_source': mapping_source,
@@ -845,11 +846,6 @@ def archive_movements(request):
     if not qs.exists():
         return redirect('/settings/?archive=empty')
 
-    try:
-        import pandas as pd
-    except ImportError:
-        return redirect('/settings/?archive=error')
-
     rows = []
     for mv in qs:
         rows.append({
@@ -868,9 +864,7 @@ def archive_movements(request):
     file_name = f'movement_archive_{timestamp}.xlsx'
     file_path = settings.ARCHIVE_DIR / file_name
 
-    df = pd.DataFrame(rows)
-    with pd.ExcelWriter(file_path, engine='openpyxl') as writer:
-        df.to_excel(writer, index=False, sheet_name='movements')
+    write_xlsx(file_path, sheet_name='movements', rows=rows)
 
     archive = MovementArchive.objects.create(
         file_name=file_name,
@@ -892,11 +886,6 @@ def download_archive(request, archive_id):
 
 @login_required
 def export_products_excel(request):
-    try:
-        import pandas as pd
-    except ImportError:
-        return HttpResponse('pandas is required for export', status=500)
-
     balances = InventoryBalance.objects.select_related('product', 'location').order_by('product__name')
     rows = []
     for bal in balances:
@@ -926,11 +915,8 @@ def export_products_excel(request):
     if not rows:
         rows = [{'sku': '', 'name': '', 'unit': '', 'price': '', 'category': '', 'location': '', 'quantity': ''}]
 
-    df = pd.DataFrame(rows)
     buffer = BytesIO()
-    with pd.ExcelWriter(buffer, engine='openpyxl') as writer:
-        df.to_excel(writer, index=False, sheet_name='products')
-
+    write_xlsx(buffer, sheet_name='products', rows=rows)
     buffer.seek(0)
     response = HttpResponse(
         buffer.getvalue(),
@@ -942,15 +928,8 @@ def export_products_excel(request):
 
 @login_required
 def export_template(request):
-    try:
-        import pandas as pd
-    except ImportError:
-        return HttpResponse('pandas is required for export', status=500)
-
-    df = pd.DataFrame(columns=['sku', 'name', 'unit', 'quantity'])
     buffer = BytesIO()
-    with pd.ExcelWriter(buffer, engine='openpyxl') as writer:
-        df.to_excel(writer, index=False, sheet_name='template')
+    write_xlsx(buffer, sheet_name='template', rows=[], columns=['sku', 'name', 'unit', 'quantity'])
     buffer.seek(0)
     response = HttpResponse(
         buffer.getvalue(),
@@ -1078,11 +1057,6 @@ def _build_extract_report():
 
 
 def _extract_report_excel_response(rows, totals):
-    try:
-        import pandas as pd
-    except ImportError:
-        return HttpResponse('pandas is required for excel export', status=500)
-
     data = []
     for idx, row in enumerate(rows, start=1):
         data.append({
@@ -1117,10 +1091,8 @@ def _extract_report_excel_response(rows, totals):
         'Yekun cəm (AZN)': f"{to_decimal(totals['defect_value'], Decimal('0')):.2f}",
     })
 
-    df = pd.DataFrame(data)
     buffer = BytesIO()
-    with pd.ExcelWriter(buffer, engine='openpyxl') as writer:
-        df.to_excel(writer, index=False, sheet_name='extract')
+    write_xlsx(buffer, sheet_name='extract', rows=data)
     buffer.seek(0)
     response = HttpResponse(
         buffer.getvalue(),

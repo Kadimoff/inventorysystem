@@ -1,6 +1,14 @@
+"""Bulk product import from Excel (.xlsx) and CSV.
+
+Reads with openpyxl and the csv module (pandas was ~110 MB for this alone).
+A sheet becomes a ``Table``: the rows under its detected header, keyed by the
+header labels, each with its spreadsheet row number for error messages.
+"""
+
+import csv
+import io
 from decimal import Decimal
 import re
-from django.core.exceptions import ImproperlyConfigured
 
 from .services import get_or_create_location, set_balance, apply_movement, upsert_product, to_decimal
 from .models import StockMovement, Product
@@ -52,19 +60,52 @@ def _is_ordinal_column(col_label):
     return name in {'no', '#', 'bənd', '№', 'no.', 'bənd.'}
 
 
-def _detect_header_row(df_raw, max_rows=30):
-    import pandas as pd
+class Table:
+    """One sheet: ``columns`` (header labels) and its data rows."""
 
+    def __init__(self, columns, rows, row_numbers):
+        self.columns = list(columns)
+        self._rows = rows
+        self._row_numbers = row_numbers
+
+    def __len__(self):
+        return len(self._rows)
+
+    def iterrows(self):
+        """Yield ``(spreadsheet row number, {column: value})``."""
+        for number, values in zip(self._row_numbers, self._rows):
+            yield number, dict(zip(self.columns, values))
+
+    def preview(self, limit=10):
+        return [list(values) for values in self._rows[:limit]]
+
+
+def _cell(value):
+    return '' if value is None else value
+
+
+def _is_empty_row(values):
+    return all(value is None or (isinstance(value, str) and not value.strip()) for value in values)
+
+
+def _table_below_header(raw_rows, header_idx, header):
+    width = len(header)
+    rows, numbers = [], []
+    for offset, values in enumerate(raw_rows[header_idx + 1:], start=header_idx + 2):
+        if _is_empty_row(values):
+            continue
+        values = list(values)[:width]
+        values += [None] * (width - len(values))
+        rows.append([_cell(value) for value in values])
+        numbers.append(offset)
+    return Table(header, rows, numbers)
+
+
+def _detect_header_row(raw_rows, max_rows=30):
     best_candidate = None
     best_score = -1
-    for idx in range(min(max_rows, len(df_raw))):
-        row = df_raw.iloc[idx].tolist()
-        cells = []
-        for cell in row:
-            if cell is None or (isinstance(cell, float) and pd.isna(cell)):
-                cells.append('')
-            else:
-                cells.append(str(cell).strip())
+    for idx in range(min(max_rows, len(raw_rows))):
+        cells = ['' if cell is None else str(cell).strip() for cell in raw_rows[idx]]
         if not any(cells):
             continue
         mapping = _normalize_columns(cells)
@@ -81,15 +122,16 @@ def _detect_header_row(df_raw, max_rows=30):
 
 
 def _extract_numeric(value):
-    if value is None:
+    if value is None or isinstance(value, bool):
         return None
     if isinstance(value, Decimal):
         return value
     if isinstance(value, (int, float)):
         return Decimal(str(value))
     text = str(value)
-    cleaned = re.sub(r'[^0-9,\\.\\-\\+\\s]', '', text).strip()
-    if not cleaned or not re.search(r'\\d', cleaned):
+    # "10 m", "3,40", "1 200,50" -> the number; words alone -> None
+    cleaned = re.sub(r'[^0-9,.\-+\s]', '', text).strip()
+    if not cleaned or not re.search(r'\d', cleaned):
         return None
     parsed = to_decimal(cleaned, None)
     return parsed
@@ -105,43 +147,50 @@ def _normalize_sku(value):
             return str(int(value))
         return str(value)
     text = str(value).strip()
-    if re.match(r'^\\d+[\\.,]0+$', text):
-        text = re.sub(r'[\\.,]0+$', '', text)
+    if re.match(r'^\d+[.,]0+$', text):
+        text = re.sub(r'[.,]0+$', '', text)
     return text
 
 
-def load_dataframe(uploaded_file, filename=None):
+def _read_csv_rows(uploaded_file):
+    data = uploaded_file.read()
+    text = data.decode('utf-8-sig') if isinstance(data, bytes) else data
+    return [row for row in csv.reader(io.StringIO(text))]
+
+
+def _read_xlsx_sheets(uploaded_file):
+    from openpyxl import load_workbook
+
+    book = load_workbook(uploaded_file, read_only=True, data_only=True)
     try:
-        import pandas as pd
-    except ImportError as exc:
-        raise ImproperlyConfigured('pandas is required for Excel/CSV import') from exc
+        return [(sheet.title, [list(row) for row in sheet.iter_rows(values_only=True)]) for sheet in book.worksheets]
+    finally:
+        book.close()
 
+
+def load_dataframe(uploaded_file, filename=None):
+    """Return ``[(sheet name, Table), ...]`` for every sheet with a recognisable header."""
     name = filename or getattr(uploaded_file, 'name', '')
-    tables = []
+    if name.lower().endswith('.xls'):
+        raise ValueError('Köhnə .xls formatı dəstəklənmir: faylı Excel-də .xlsx kimi saxlayıb yenidən yükləyin.')
     if name.lower().endswith('.csv'):
-        try:
-            df = pd.read_csv(uploaded_file)
-            if len(_normalize_columns(df.columns)) < 2:
-                raise ValueError('missing header')
-            tables.append(('csv', df.fillna('')))
-        except Exception:
-            df_raw = pd.read_csv(uploaded_file, header=None)
-            header_idx, header = _detect_header_row(df_raw)
-            if header is not None:
-                df = df_raw.iloc[header_idx + 1 :].copy()
-                df.columns = header
-                tables.append(('csv', df.fillna('')))
+        sheets = [('csv', _read_csv_rows(uploaded_file))]
     else:
-        sheets = pd.read_excel(uploaded_file, sheet_name=None, header=None)
-        for sheet_name, df_raw in sheets.items():
-            header_idx, header = _detect_header_row(df_raw)
-            if header is None:
-                continue
-            df = df_raw.iloc[header_idx + 1 :].copy()
-            df.columns = header
-            df = df.dropna(how='all')
-            tables.append((sheet_name, df.fillna('')))
+        sheets = _read_xlsx_sheets(uploaded_file)
 
+    tables = []
+    for sheet_name, raw_rows in sheets:
+        first = next((row for row in raw_rows if not _is_empty_row(row)), None)
+        # a header on the first line wins; otherwise look for it below a title
+        if sheet_name == 'csv' and raw_rows and len(_normalize_columns(['' if c is None else str(c).strip() for c in raw_rows[0]])) >= 2:
+            header_idx, header = 0, ['' if c is None else str(c).strip() for c in raw_rows[0]]
+        elif first is None:
+            continue
+        else:
+            header_idx, header = _detect_header_row(raw_rows)
+        if header is None:
+            continue
+        tables.append((sheet_name, _table_below_header(raw_rows, header_idx, header)))
     return tables
 
 
@@ -162,7 +211,7 @@ def import_products_from_dataframe(df, *, user=None, mode='ADJUST', default_loca
         'errors': [],
     }
 
-    for index, row in df.iterrows():
+    for row_number, row in df.iterrows():
         try:
             # Skip empty rows (all mapped fields are blank)
             mapped_values = []
@@ -170,17 +219,7 @@ def import_products_from_dataframe(df, *, user=None, mode='ADJUST', default_loca
                 val = row[col] if col in row else None
                 mapped_values.append(val)
             def _is_blank(v):
-                if v is None:
-                    return True
-                if isinstance(v, str) and v.strip() == '':
-                    return True
-                try:
-                    import pandas as pd
-                    if pd.isna(v):
-                        return True
-                except Exception:
-                    pass
-                return False
+                return v is None or (isinstance(v, str) and v.strip() == '')
             if mapped_values and all(_is_blank(v) for v in mapped_values):
                 continue
 
@@ -190,7 +229,7 @@ def import_products_from_dataframe(df, *, user=None, mode='ADJUST', default_loca
                 raw_sku = ''
             name = str(row[col_map['name']]).strip()
             if not name:
-                stats['errors'].append(f"Row {index + 2}: name is required")
+                stats['errors'].append(f"Row {row_number}: name is required")
                 continue
 
             sku = raw_sku or name
@@ -241,7 +280,7 @@ def import_products_from_dataframe(df, *, user=None, mode='ADJUST', default_loca
             if quantity != '' and quantity is not None:
                 extracted_qty = _extract_numeric(quantity)
                 if extracted_qty is None:
-                    stats['errors'].append(f"Row {index + 2}: quantity is invalid")
+                    stats['errors'].append(f"Row {row_number}: quantity is invalid")
                     continue
                 location = get_or_create_location(location_name)
                 qty = to_decimal(extracted_qty)
@@ -266,6 +305,6 @@ def import_products_from_dataframe(df, *, user=None, mode='ADJUST', default_loca
                 if movement:
                     stats['movements'] += 1
         except Exception as exc:
-            stats['errors'].append(f"Row {index + 2}: {exc}")
+            stats['errors'].append(f"Row {row_number}: {exc}")
 
     return stats

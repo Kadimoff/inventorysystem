@@ -31,7 +31,7 @@ def _location_choices():
 
 
 class ImportForm(forms.Form):
-    file = forms.FileField(widget=forms.ClearableFileInput(attrs={'accept': '.xlsx,.xls,.csv'}))
+    file = forms.FileField(widget=forms.ClearableFileInput(attrs={'accept': '.xlsx,.csv'}))
     default_location = forms.ChoiceField(required=False)
 
     def __init__(self, *args, **kwargs):
