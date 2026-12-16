@@ -14,6 +14,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.text import get_valid_filename
 
+from . import mail_outbox
 from .audit import create_notification, log_action
 from .models import StudentApplication, StudentApplicationEvent
 
@@ -171,7 +172,11 @@ def _record_event(application, *, status_from, status_to, actor, note='', visibl
 
 
 def _email_student(user, *, subject, message, action_url, application_id):
-    """Mirror an in-app notification to the student's email once the transaction commits."""
+    """Mirror an in-app notification to the student's email once the transaction commits.
+
+    SMTP runs off the request (``mail_outbox``): a slow mail server delays the
+    email, never the review.
+    """
     if not getattr(settings, 'STUDENT_APPLICATION_EMAILS', True):
         return
     address = (getattr(user, 'email', '') or '').strip()
@@ -196,7 +201,7 @@ def _email_student(user, *, subject, message, action_url, application_id):
                 extra={'application_id': application_id, 'user_id': user.pk},
             )
 
-    transaction.on_commit(send)
+    mail_outbox.after_commit(send)
 
 
 def _notify_student(application, message, *, title):

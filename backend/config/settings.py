@@ -306,6 +306,9 @@ EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '20'))
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@inventory.local')
 # Mirror student application status changes to the student's email (in-app notice is always sent).
 STUDENT_APPLICATION_EMAILS = _env_bool('STUDENT_APPLICATION_EMAILS', True)
+# Send those notification emails from a background thread so a slow SMTP server
+# never holds a review (or a bulk approval) open. False sends inline.
+NOTIFICATION_MAIL_ASYNC = _env_bool('NOTIFICATION_MAIL_ASYNC', True)
 
 SESSION_COOKIE_SECURE = _env_bool('SESSION_COOKIE_SECURE', not DEBUG)
 CSRF_COOKIE_SECURE = _env_bool('CSRF_COOKIE_SECURE', not DEBUG)

@@ -17,6 +17,7 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 
+from . import mail_outbox
 from .audit import create_notification, log_action
 from .models import RegistrationRequest, Student
 
@@ -61,7 +62,8 @@ def _email_user(user, *, subject, message, action_url, log_extra):
     """Mirror an in-app notice to the user's email once the transaction commits.
 
     Same contract as ``student_applications._email_student``: a mail outage is
-    logged as a warning and never breaks the review.
+    logged as a warning and never breaks the review, and SMTP runs off the
+    request (``mail_outbox``) so a bulk approval does not wait on it per row.
     """
     if not getattr(settings, 'STUDENT_APPLICATION_EMAILS', True):
         return
@@ -83,7 +85,7 @@ def _email_user(user, *, subject, message, action_url, log_extra):
         except Exception:  # mail outage must never break the review
             logger.warning('registration review email failed', exc_info=True, extra=log_extra)
 
-    transaction.on_commit(send)
+    mail_outbox.after_commit(send)
 
 
 def _notify(user, account_status, note, *, log_extra):
