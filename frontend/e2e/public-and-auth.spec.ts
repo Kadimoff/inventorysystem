@@ -101,7 +101,7 @@ test("@mobile public and portal login layouts do not overflow horizontally", asy
     expect(overflow, `${route} horizontal overflow`).toBeLessThanOrEqual(1);
   }
   await loginPortal(page);
-  await expect(page.locator(".mobile-nav")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Mobil naviqasiya" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
