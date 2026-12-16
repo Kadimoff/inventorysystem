@@ -1,0 +1,87 @@
+# Exact versions the test suite runs against. Regenerate after editing requirements.txt:
+#   uv pip freeze --python .venv/bin/python > /tmp/freeze.txt
+#   uv pip compile requirements.txt --python-version 3.12 -c /tmp/freeze.txt -o requirements.lock
+asgiref==3.11.1
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+    #   django
+charset-normalizer==3.4.4
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   reportlab
+django==4.2.28
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+    #   djangorestframework
+    #   djangorestframework-simplejwt
+djangorestframework==3.15.2
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+    #   djangorestframework-simplejwt
+djangorestframework-simplejwt==5.5.1
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+et-xmlfile==2.0.0
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+    #   openpyxl
+gunicorn==23.0.0
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+openpyxl==3.1.5
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+packaging==26.0
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   gunicorn
+pillow==12.1.0
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+    #   reportlab
+psycopg2-binary==2.9.11
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+pyjwt==2.13.0
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   djangorestframework-simplejwt
+python-barcode==0.16.1
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+python-dateutil==2.9.0.post0
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+qrcode==8.2
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+redis==5.2.1
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+reportlab==4.4.4
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+six==1.17.0
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+    #   python-dateutil
+sqlparse==0.5.5
+    # via
+    #   -c /tmp/claude-1000/s/983476328907/scratchpad/venv-freeze.txt
+    #   -r requirements.txt
+    #   django

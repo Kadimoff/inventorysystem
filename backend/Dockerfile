@@ -6,9 +6,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt /app/requirements.txt
+# requirements.lock pins every package (transitive too) to the versions the tests run against
+COPY requirements.txt requirements.lock /app/
 RUN python -m pip install --upgrade pip && \
-    python -m pip install -r /app/requirements.txt
+    python -m pip install -r /app/requirements.lock
 
 COPY . /app
 
