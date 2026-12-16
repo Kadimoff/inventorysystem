@@ -32,6 +32,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from PIL import Image, UnidentifiedImageError
 
+from .api_errors import ApiV2Error, error_response
 from .audit import log_action
 from .client_ip import client_ip
 from .models import (
@@ -81,10 +82,7 @@ def _ok(data=None, *, status=200, meta=None):
 
 
 def _error(code, message, *, status=400, fields=None):
-    return Response(
-        {'error': {'code': code, 'message': message, 'fields': fields or {}}},
-        status=status,
-    )
+    return error_response(code, message, status=status, fields=fields)
 
 
 def _client_ip(request):
@@ -122,12 +120,24 @@ def _approved_student(request):
     return student, None
 
 
-def _pagination(request, queryset):
+def _int_query_param(request, name, default):
+    raw = (request.query_params.get(name) or '').strip()
+    if not raw:
+        return default
     try:
-        limit = max(1, min(int(request.query_params.get('limit', 20)), 100))
-        offset = max(0, int(request.query_params.get('offset', 0)))
-    except (TypeError, ValueError):
-        raise ValueError('limit və offset tam ədəd olmalıdır.')
+        return int(raw)
+    except ValueError:
+        # answered as a 400 in the v2 error shape by api_errors.exception_handler
+        raise ApiV2Error(
+            'validation_error',
+            'limit və offset tam ədəd olmalıdır.',
+            fields={name: ['Tam ədəd olmalıdır.']},
+        ) from None
+
+
+def _pagination(request, queryset):
+    limit = max(1, min(_int_query_param(request, 'limit', 20), 100))
+    offset = max(0, _int_query_param(request, 'offset', 0))
     total = queryset.count()
     return queryset[offset:offset + limit], {'limit': limit, 'offset': offset, 'total': total}
 
@@ -1434,10 +1444,7 @@ def student_applications(request):
         if invalid:
             return _error('validation_error', 'Status filtri yanlışdır.', fields={'status': ['Status filtri yanlışdır.']})
         qs = qs.filter(status__in=statuses)
-    try:
-        rows, meta = _pagination(request, qs)
-    except ValueError as exc:
-        return _error('validation_error', str(exc))
+    rows, meta = _pagination(request, qs)
     return _ok([_serialize_student_application(row) for row in rows], meta=meta)
 
 

@@ -213,6 +213,8 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
+    # ApiV2Error -> {"error": {...}} 400; everything else: DRF default
+    'EXCEPTION_HANDLER': 'warehouse.api_errors.exception_handler',
 }
 
 from datetime import timedelta
