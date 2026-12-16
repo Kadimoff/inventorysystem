@@ -34,6 +34,13 @@ API_V2_CSRF_COOKIE_DOMAIN=.example.com
 - Public: `/public/bootstrap/`, `/public/news/`, `/public/events/`, `/public/programs/`
 - Auth: `/auth/register/otp/*`, `/auth/login/`, `/auth/refresh/`, `/auth/logout/`
 - Password: `/auth/password/forgot/`, `/auth/password/reset/`, `/auth/password/change/`
+
+Auth qaydaları (concurrency testləri `warehouse/tests/test_auth_hardening.py`-dədir):
+
+- Qeydiyyat OTP-si: hər yoxlama bir cəhd xərcləyir, cəhd kod müqayisə olunmazdan əvvəl bir şərtli `UPDATE` ilə yazılır. Paralel sorğular `API_REGISTER_OTP_MAX_ATTEMPTS` limitini keçə bilmir.
+- `forgot`: istifadəçi başına `API_V2_PASSWORD_RESET_COOLDOWN_SECONDS` (60 s) ərzində ən çox bir link göndərilir. Cavab hesab olsa da, olmasa da eynidir. Email commit-dən sonra göndərilir (`mail_outbox`). `debug_reset_url` yalnız `DEBUG` rejimində qaytarılır.
+- `reset`: link sətir kilidi altında "istifadə olundu" kimi işarələnir. Paralel sorğulardan yalnız biri şifrəni dəyişir.
+- `login`: naməlum hesab üçün də şifrə hash-i hesablanır, ona görə cavab müddəti hesabın varlığını bildirmir.
 - Profil: `/me/`, `/me/skills/`, `/dashboard/`
 - Komandalar: `/teams/`, `/teams/{id}/`, `/me/team-requests/`
 - İdeyalar: `/ideas/`, `/ideas/{id}/`, `/ideas/{id}/submit/`

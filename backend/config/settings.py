@@ -235,6 +235,8 @@ API_V2_COOKIE_SECURE = _env_bool('API_V2_COOKIE_SECURE', not DEBUG)
 API_V2_COOKIE_SAMESITE = os.environ.get('API_V2_COOKIE_SAMESITE', 'None' if not DEBUG else 'Lax')
 API_V2_CSRF_COOKIE_DOMAIN = os.environ.get('API_V2_CSRF_COOKIE_DOMAIN') or None
 API_V2_PASSWORD_RESET_TTL_SECONDS = max(int(os.environ.get('API_V2_PASSWORD_RESET_TTL_SECONDS', '1800')), 300)
+# at most one reset link per user in this window (repeated requests are answered the same, nothing is sent)
+API_V2_PASSWORD_RESET_COOLDOWN_SECONDS = max(int(os.environ.get('API_V2_PASSWORD_RESET_COOLDOWN_SECONDS', '60')), 0)
 
 API_RATE_LIMIT_PER_MINUTE = int(os.environ.get('API_RATE_LIMIT_PER_MINUTE', '120'))
 API_RATE_LIMIT_ADMIN_PER_MINUTE = int(os.environ.get('API_RATE_LIMIT_ADMIN_PER_MINUTE', '1000'))

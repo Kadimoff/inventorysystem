@@ -21,7 +21,7 @@ from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q, Sum, Value
+from django.db.models import Count, F, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.http import FileResponse, HttpResponse
 from django.utils import timezone
@@ -69,6 +69,7 @@ from .models import (
 )
 from .permissions import ROLE_STUDENT
 from . import application_receipts
+from . import mail_outbox
 from . import student_applications as application_service
 
 
@@ -542,15 +543,22 @@ def register_otp_verify(request):
         return _error('otp_already_used', 'Bu kod artıq istifadə olunub.')
     if challenge.expires_at <= timezone.now():
         return _error('otp_expired', 'Kodun müddəti bitib.')
-    if challenge.attempts >= settings.API_REGISTER_OTP_MAX_ATTEMPTS:
+    # Each guess spends an attempt in one conditional UPDATE before the code is
+    # compared, so parallel guesses cannot read the same count and all get through.
+    spent = RegistrationOtpChallenge.objects.filter(
+        pk=challenge.pk, attempts__lt=settings.API_REGISTER_OTP_MAX_ATTEMPTS,
+        is_used=False, verified_at__isnull=True,
+    ).update(attempts=F('attempts') + 1)
+    if not spent:
         return _error('otp_attempts_exceeded', 'Cəhd limiti dolub.', status=429)
     otp_hash = hashlib.sha256(f"{settings.SECRET_KEY}:{str(request.data.get('otp', '')).strip()}".encode()).hexdigest()
     if not secrets.compare_digest(challenge.otp_hash, otp_hash):
-        challenge.attempts += 1
-        challenge.save(update_fields=['attempts'])
         return _error('otp_invalid', 'Təsdiq kodu yanlışdır.')
-    challenge.verified_at = timezone.now()
-    challenge.save(update_fields=['verified_at'])
+    verified = RegistrationOtpChallenge.objects.filter(
+        pk=challenge.pk, is_used=False, verified_at__isnull=True,
+    ).update(verified_at=timezone.now())
+    if not verified:
+        return _error('otp_already_used', 'Bu kod artıq istifadə olunub.')
     token = signing.dumps({'challenge_id': challenge.id}, salt=REGISTRATION_SALT, compress=True)
     return _ok({'registration_token': token, 'expires_in': 600})
 
@@ -643,7 +651,9 @@ def login(request):
     if not user:
         student = Student.objects.filter(student_card_number__iexact=identifier).select_related('user').first()
         user = student.user if student else None
-    authenticated = authenticate(request, username=user.username, password=password) if user else None
+    # Unknown identifiers still go through authenticate(): Django's ModelBackend then
+    # hashes the password once anyway, so the response time does not reveal accounts.
+    authenticated = authenticate(request, username=user.username if user else identifier, password=password)
     if not authenticated or authenticated.is_staff or authenticated.is_superuser or not _student(authenticated):
         return _error('authentication_failed', 'Giriş məlumatları yanlışdır.', status=401)
     return _issue_auth(request, authenticated)
@@ -698,24 +708,42 @@ def password_forgot(request):
     if not user:
         student = Student.objects.filter(student_card_number__iexact=identifier).select_related('user').first()
         user = student.user if student else None
-    if user and _student(user) and user.email:
+    if not (user and _student(user) and user.email):
+        return _ok(payload, status=202)
+    now = timezone.now()
+    cooldown = timedelta(seconds=settings.API_V2_PASSWORD_RESET_COOLDOWN_SECONDS)
+    with transaction.atomic():
+        # one link per user per cooldown: repeated requests must not flood the inbox
+        User.objects.select_for_update().filter(pk=user.pk).first()
+        if PasswordResetChallenge.objects.filter(user=user, created_at__gt=now - cooldown).exists():
+            return _ok(payload, status=202)
         raw = secrets.token_urlsafe(48)
         PasswordResetChallenge.objects.create(
             user=user, token_hash=hashlib.sha256(raw.encode()).hexdigest(),
-            expires_at=timezone.now() + timedelta(seconds=settings.API_V2_PASSWORD_RESET_TTL_SECONDS),
+            expires_at=now + timedelta(seconds=settings.API_V2_PASSWORD_RESET_TTL_SECONDS),
             requested_ip=_client_ip(request),
         )
-        url = f'{settings.FRONTEND_PUBLIC_URL}/reset-password?token={raw}'
+    url = f'{settings.FRONTEND_PUBLIC_URL}/reset-password?token={raw}'
+    recipient = user.email
+
+    def send():
+        send_mail(
+            'Innovation Hub şifrə yeniləmə',
+            f'Şifrənizi yeniləmək üçün link:\n{url}\n\nLink 30 dəqiqə və yalnız bir istifadə üçün etibarlıdır.',
+            settings.DEFAULT_FROM_EMAIL, [recipient],
+        )
+
+    if settings.DEBUG:
+        # local development: show the link (the SMTP account may not work there)
         try:
-            send_mail(
-                'Innovation Hub şifrə yeniləmə',
-                f'Şifrənizi yeniləmək üçün link:\n{url}\n\nLink 30 dəqiqə və yalnız bir istifadə üçün etibarlıdır.',
-                settings.DEFAULT_FROM_EMAIL, [user.email],
-            )
+            send()
         except Exception:
-            if settings.DEBUG:
-                payload['debug_reset_url'] = url
-                payload['email_delivery'] = 'debug_fallback'
+            payload['email_delivery'] = 'debug_fallback'
+        payload['debug_reset_url'] = url
+    else:
+        # sent after the response's transaction, off the request thread: the
+        # answer and its timing do not reveal whether the account exists
+        mail_outbox.after_commit(send)
     return _ok(payload, status=202)
 
 
@@ -730,8 +758,9 @@ def _blacklist_user_tokens(user):
 @permission_classes([AllowAny])
 def password_reset(request):
     raw = str(request.data.get('token', ''))
+    token_hash = hashlib.sha256(raw.encode()).hexdigest()
     challenge = PasswordResetChallenge.objects.select_related('user').filter(
-        token_hash=hashlib.sha256(raw.encode()).hexdigest(), used_at__isnull=True, expires_at__gt=timezone.now(),
+        token_hash=token_hash, used_at__isnull=True, expires_at__gt=timezone.now(),
     ).first()
     if not challenge:
         return _error('reset_token_invalid', 'Şifrə yeniləmə linki etibarsızdır və ya müddəti bitib.')
@@ -743,10 +772,15 @@ def password_reset(request):
     except ValidationError as exc:
         return _error('validation_error', 'Şifrə təhlükəsizlik tələblərinə uyğun deyil.', fields={'password': list(exc.messages)})
     with transaction.atomic():
+        # spend the link first, under a row lock: of parallel requests with one
+        # link, exactly one sets the password
+        spent = PasswordResetChallenge.objects.filter(
+            pk=challenge.pk, used_at__isnull=True, expires_at__gt=timezone.now(),
+        ).update(used_at=timezone.now())
+        if not spent:
+            return _error('reset_token_invalid', 'Şifrə yeniləmə linki etibarsızdır və ya müddəti bitib.')
         challenge.user.set_password(password)
         challenge.user.save(update_fields=['password'])
-        challenge.used_at = timezone.now()
-        challenge.save(update_fields=['used_at'])
         PasswordResetChallenge.objects.filter(user=challenge.user, used_at__isnull=True).exclude(pk=challenge.pk).delete()
         _blacklist_user_tokens(challenge.user)
     send_mail('Innovation Hub şifrəniz yeniləndi', 'Hesabınızın şifrəsi uğurla yeniləndi.', settings.DEFAULT_FROM_EMAIL, [challenge.user.email], fail_silently=True)

@@ -216,11 +216,12 @@ class ApiV2PortalTests(TestCase):
     def test_forgot_password_link_is_one_time_and_invalidates_old_password(self):
         student, _token, _completed = self._approved_login()
         mail.outbox.clear()
-        forgot = self.client.post(
-            '/api/v2/auth/password/forgot/',
-            {'identifier': student.email},
-            content_type='application/json',
-        )
+        with self.captureOnCommitCallbacks(execute=True):  # the link is mailed after commit
+            forgot = self.client.post(
+                '/api/v2/auth/password/forgot/',
+                {'identifier': student.email},
+                content_type='application/json',
+            )
         self.assertEqual(forgot.status_code, 202)
         reset_url = mail.outbox[0].body.splitlines()[1]
         token = parse_qs(urlparse(reset_url).query)['token'][0]
