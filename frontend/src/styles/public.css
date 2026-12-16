@@ -213,7 +213,8 @@
 .pub-lead-date {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  /* the status tag reads beside the date, not dangling from its foot */
+  align-items: center;
   gap: var(--s-4);
 }
 

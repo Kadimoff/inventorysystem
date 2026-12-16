@@ -1234,7 +1234,9 @@ button.ledger-row:hover {
 }
 
 .hero .medallion-field {
-  grid-column: 3 / 5;
+  /* the paper already runs edge to edge; the göls keep to the content column
+     so their arms and the legend line up with the page's right edge */
+  grid-column: 3;
 }
 
 .hero-copy .lead {
@@ -1397,8 +1399,8 @@ button.ledger-row:hover {
   position: absolute;
   z-index: 1;
   left: var(--s-5);
+  right: 0;
   bottom: var(--s-5);
-  width: min(calc(100% - 2 * var(--s-5)), 420px);
   display: flex;
   justify-content: space-between;
   gap: var(--s-3);

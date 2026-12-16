@@ -79,8 +79,8 @@ Cron: sessiya daxili, hər 20 dəqiqədən bir (`7,27,47 1-8 * * *`), 08:40-dan 
 | 19 | Yaddaş: earlyoom `next dev`-i öldürür → Turbopack yaddaş limiti (env), agentlərin brauzer işləri ardıcıl; səhər üçün production server (`next build` + `next start`) | Claude | ✅ standalone build, 124MB RSS (dev ~1.2GB), supervisor `keep_frontend_prod.sh` |
 | 20 | QA tapıntıları: X-Forwarded-For saxtalaşdırılaraq rate limit-dən qaçmaq (TRUSTED_PROXY_COUNT) + runserver-də PostgreSQL bağlantı sızması (CONN_MAX_AGE=0 debug-da) | Claude | ✅ `b649ce6` 187 test OK + settings commit |
 | 21 | TTO dashboard KPI kartları müvafiq inbox tabına keçid | Claude | ✅ `8df05a7` |
-| 22 | Təzə gözlə dizayn tənqidi (home/login/register/portal/proqram, 1440+390) → tapıntıları düzəlt | Critique agent → Claude | 🔄 |
-| 23 | Gecənin backend kodunun correctness review-u (qeydiyyat servisi, e-müraciət email, handover, XFF) → düzəlt | Review agent → Claude | 🔄 |
+| 22 | Təzə gözlə dizayn tənqidi (home/login/register/portal/proqram, 1440+390) → tapıntıları düzəlt | Critique agent → Claude | ✅ `4c37dde` + hero hizası və tədbir tag-ı; mobil login-də göl qəsdən yoxdur (forma birinci). E2E 22/22 production build-ə qarşı |
+| 23 | Gecənin backend kodunun correctness review-u (qeydiyyat servisi, e-müraciət email, handover, XFF) → düzəlt | Review agent → Claude | ✅ `7f10f26` 4 real baq + 2 qeydiyyat düzəlişi, 197 test OK (açıq: toplu təsdiqdə sinxron email → növbə lazımdır) |
 | 9 | Yekun: testlər, commit, push, CODEX_HANDOFF, Obsidian, səhər hesabatı | Claude | ⏳ |
 
 ## Dizayn istiqaməti (qərar)
@@ -103,3 +103,5 @@ Xalça eskizi — kvadrat dəftər üzərində xalçaçının eskizi. İki mür�
 - 03:30 — XFF spoofing düzəldi (`b649ce6`), dev-də DB bağlantı sızması düzəldi. Inner-pages agentinə 03:45-ə qədər bitirmə xahişi göndərildi.
 - 03:40 — Inner pages (`2f17a97`) + səhifə boyu tor/Loom (`cfaa078`) push. QA agenti son UI-yə qarşı E2E selektorlarını yoxlayır.
 - 03:55 — E2E 22/22 son UI-yə qarşı. Frontend production rejiminə keçdi (standalone, 124MB). Növbəti: TTO dashboard-da qeydiyyat axını yoxlaması.
+- 03:55 — Kod review (`7f10f26`) və dizayn tənqidi (`4c37dde`) düzəlişləri push. Production rebuild. E2E son yoxlaması gedir.
+- 04:05 — E2E 22/22 (production build). Hero göl content sütununa, tədbir tag-ı tarixin yanına. Rebuild + push.
