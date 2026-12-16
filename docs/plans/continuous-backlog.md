@@ -18,10 +18,10 @@ Sahibin tapşırığı: "crone job qur, dayanmadan işlə, geliştir". Cron hər
 | 3 | **Müraciətin PDF qəbzi.** Tələbə portalda MRC nömrəli müraciətinin rəsmi PDF-ini yükləyir. Operator də eyni PDF-i ala bilir | API endpoint, sahiblik yoxlaması (başqasının PDF-i 404), portal düyməsi, test | ✅ Qəbz həm portalda, həm ofisdə eynidir. Yalnız tələbənin görə biləcəyi məlumat daxildir: daxili qeyd, prioritet, məsul şəxs və gizli tarixçə yoxdur. Eyni işdə köhnə baq düzəldi: bütün PDF-lərdə "ə" hərfi çıxmırdı, Noto Sans layihəyə əlavə olundu. 8 test |
 | 4 | **Müraciətlərin Excel ixracı.** Inbox-un cari süzgəcləri ilə `.xlsx` hesabat çıxarılır (TTO hesabatları üçün) | `spreadsheets.write_xlsx`, süzgəc testi, icazə testi | ✅ CSV ixracı artıq var idi. İndi o da növbə filtrlərinə (`waiting`, `assignee`) tabedir və test olunur. Ayrıca Excel lazım deyil |
 | 5 | **Təyinat: "Mənə təyin olunanlar".** Inbox-da müraciət işçiyə təyin olunur, süzgəc ilə tapılır, audit yazılır | Test: təyinat, süzgəc, audit | ✅ Müraciəti işçiyə təyin etmək artıq var idi. Əlavə olundu: "Mənə təyin olunub" və "Təyin olunmayıb" filtrləri (#2 ilə birlikdə) |
-| 6 | **a11y: bütün portal və public route-ları axe ilə yoxlanır.** E2E-də indi yalnız dashboard yoxlanır | Ciddi pozuntu qalmır, E2E testi bütün route-ları gəzir | ⏳ |
+| 6 | **a11y: bütün portal və public route-ları axe ilə yoxlanır.** E2E-də indi yalnız dashboard yoxlanır | Ciddi pozuntu qalmır, E2E testi bütün route-ları gəzir | ✅ axe bütün qaydalarla, kontrast daxil, 28 route-da yoxlandı: pozuntu 0. Yoxlamanın işlədiyi qəsdən yerləşdirilmiş səhvlərlə sınandı. `e2e/accessibility.spec.ts`: desktop-da 2, mobildə 1 test. Tapıntı: 404 səhifəsi Next.js-in öz səhifəsidir (ingiliscə, `<main>` yoxdur), #9-a aid edildi. Ana səhifədə 22 kontrast elementi "incomplete" çıxır: piksel fon üzərindədir, avtomatik yoxlamaq olmur |
 | 7 | **E2E Firefox və mobil layihələri.** İndiyə qədər yalnız `chromium-desktop` işlədilib | Hər iki layihə yaşıldır və ya düşən testin səbəbi düzəldilib | ⏳ |
 | 8 | **v2 auth təhlükəsizlik auditi.** OTP brute force, şifrə bərpası token-inin təkrar istifadəsi, refresh cookie rotasiyası. Tapıntılar testlə düzəldilir | Hər tapıntıya test + düzəliş, və ya "problem yoxdur" sübutu | ⏳ |
-| 9 | **Frontend xəta halları.** API çökəndə və ya şəbəkə olmayanda səhifələr dostcasına xəta göstərir; 404 və 500 səhifələri dizayn sistemindədir | Vizual yoxlama və mesajlar | ⏳ |
+| 9 | **Frontend xəta halları.** API çökəndə və ya şəbəkə olmayanda səhifələr dostcasına xəta göstərir; 404 və 500 səhifələri dizayn sistemindədir (indi Next.js-in ingiliscə default 404-ü çıxır, `<main>` landmark-ı yoxdur) | Vizual yoxlama və mesajlar | ⏳ |
 | 10 | **Operator dashboard sorğu sayı.** Dashboard view ölçülür, N+1 düzəldilir | `assertNumQueries` həddi | ⏳ |
 
 ## Tapıntı dövrü (backlog boşalanda)
@@ -35,3 +35,4 @@ Növbə ilə biri işlədilir, tapılanlar yuxarıdakı cədvələ yeni ⏳ sət
 - 2026-12-16: #1 bitdi — `test_api_v2_query_counts` (17 test), 5 N+1 düzəldi; suite 264 OK.
 - 2026-12-16: #2, #4, #5 bitdi — inbox-da gözləmə və təyinat növbəsi, TTO SLA keçidləri; `test_inbox_waiting` (7 test).
 - 2026-12-16: #3 bitdi — müraciətin PDF qəbzi; PDF şrift baqı (ə) düzəldi.
+- 2026-12-16: #6 bitdi — bütün route-larda axe 0 pozuntu, daimi E2E testi.

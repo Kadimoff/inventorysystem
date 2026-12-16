@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import {
   createProgram,
@@ -243,11 +242,4 @@ test("survey, notification, profile, skills and PDF flows work", async ({ page, 
   await page.getByRole("button", { name: "PDF kimi endir" }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/\.pdf$/);
-});
-
-test("portal dashboard has no serious automated accessibility violations", async ({ page }) => {
-  await page.goto("/portal/dashboard");
-  const results = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
-  const serious = results.violations.filter((item) => ["serious", "critical"].includes(item.impact || ""));
-  expect(serious).toEqual([]);
 });
