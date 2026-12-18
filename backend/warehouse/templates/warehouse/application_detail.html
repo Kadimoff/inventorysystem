@@ -11,7 +11,11 @@
   .ad-status.needs_info { background:#ffedd5; color:#9a3412; }
   .ad-status.approved, .ad-status.completed { background:#e8f6ee; color:#15803d; }
   .ad-status.rejected { background:#fee2e2; color:#b42318; }
-  .ad-status.withdrawn { background:#f3f4f6; color:#6b7280; }
+  .ad-status.withdrawn, .ad-status.cancelled, .ad-status.no_show { background:#f3f4f6; color:#6b7280; }
+  .ad-status.in_progress { background:#ede9fe; color:#5b21b6; }
+  .ad-list { margin:0; padding-left:18px; display:grid; gap:4px; }
+  .ad-times { display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:8px; }
+  .ad-times input { width:100%; }
   .ad-text { white-space:pre-wrap; font-weight:400; line-height:1.55; }
   .ad-stack { display:grid; gap:16px; align-content:start; min-width:0; }
   .ad-stack .modern-card { min-width:0; }
@@ -38,6 +42,7 @@
   html[data-ui-theme="dark"] .ad-status.needs_info { background:rgba(154,52,18,.22); color:#fdba74; }
   html[data-ui-theme="dark"] .ad-status.approved, html[data-ui-theme="dark"] .ad-status.completed { background:rgba(22,100,70,.22); color:#5ee8a8; }
   html[data-ui-theme="dark"] .ad-status.rejected { background:rgba(180,35,24,.22); color:#fca5a5; }
+  html[data-ui-theme="dark"] .ad-status.in_progress { background:rgba(91,33,182,.25); color:#c4b5fd; }
   html[data-ui-theme="dark"] .ad-flash.success { background:rgba(22,100,70,.22); color:#5ee8a8; border-color:transparent; }
   html[data-ui-theme="dark"] .ad-flash.error { background:rgba(180,35,24,.22); color:#fca5a5; border-color:transparent; }
 </style>
@@ -74,7 +79,17 @@
         <div class="data-row"><dt>Kateqoriya</dt><dd>{{ application.get_category_display }}</dd></div>
         <div class="data-row"><dt>Təsvir</dt><dd class="ad-text">{{ application.description|default:"—" }}</dd></div>
         <div class="data-row"><dt>Gözlənilən nəticə</dt><dd class="ad-text">{{ application.expected_outcome|default:"—" }}</dd></div>
+        {% if reservation %}
+        <div class="data-row"><dt>Məkan</dt><dd>{{ reservation.center.name }}</dd></div>
+        <div class="data-row"><dt>Məqsəd</dt><dd>{{ reservation.get_purpose_display }}</dd></div>
+        <div class="data-row"><dt>Layihənin məqsədi</dt><dd class="ad-text">{{ reservation.objective|default:"—" }}</dd></div>
+        <div class="data-row"><dt>Format</dt><dd>{{ reservation.get_mode_display }}{% if reservation.team_name %} · {{ reservation.team_name }} ({{ reservation.team_size }} nəfər){% endif %}</dd></div>
+        {% if reservation_members %}<div class="data-row"><dt>Üzvlər</dt><dd><ol class="ad-list">{% for member in reservation_members %}<li>{{ member.full_name }}{% if member.is_leader %} <span class="soft-chip">Rəhbər</span>{% endif %}{% if member.contact %} · {{ member.contact }}{% endif %}</li>{% endfor %}</ol></dd></div>{% endif %}
+        {% if reservation.project_link %}<div class="data-row"><dt>Layihə linki</dt><dd><a href="{{ reservation.project_link }}" rel="noopener noreferrer" target="_blank">{{ reservation.project_link }}</a></dd></div>{% endif %}
+        <div class="data-row"><dt>Texniki hazırlıq</dt><dd>Təcrübə: {{ reservation.get_experience_display }} · Dəstək: {{ reservation.get_support_need_display }}</dd></div>
+        {% else %}
         <div class="data-row"><dt>Komanda</dt><dd>{% if application.team %}<a href="/teams/{{ application.team_id }}/">{{ application.team.name }}</a>{% else %}Fərdi{% endif %}</dd></div>
+        {% endif %}
         <div class="data-row"><dt>Əlavə fayl</dt><dd>{% if attachment_name %}<a href="/applications/{{ application.pk }}/attachment/">{{ attachment_name }}</a>{% else %}—{% endif %}</dd></div>
         <div class="data-row"><dt>Göndərilib</dt><dd>{{ application.submitted_at|date:"d.m.Y H:i"|default:"—" }}</dd></div>
         <div class="data-row"><dt>Son baxış</dt><dd>{{ application.reviewed_at|date:"d.m.Y H:i"|default:"—" }}</dd></div>
@@ -82,6 +97,19 @@
         {% if application.response_note %}<div class="data-row"><dt>Tələbəyə cavab</dt><dd class="ad-text">{{ application.response_note }}</dd></div>{% endif %}
       </dl>
     </section>
+
+    {% if reservation %}
+    <section class="modern-card">
+      <h3>Resurslar və vaxt</h3>
+      <dl class="data-list">
+        <div class="data-row"><dt>Resurslar</dt><dd>{% if reservation_items %}<ul class="ad-list">{% for item in reservation_items %}<li>{% if item.work_area %}{{ item.work_area.name }} · {{ item.quantity }} yer{% else %}{{ item.product.name }} · {{ item.quantity }} {{ item.product.unit|default:"ədəd" }}{% if item.product.tracking_mode == 'device' %} <span class="soft-chip">Cihaz</span>{% endif %}{% if item.product.training_required %} <span class="soft-chip">Təlim tələb olunur</span>{% endif %}{% endif %}</li>{% endfor %}</ul>{% else %}—{% endif %}</dd></div>
+        {% if reservation.other_needs %}<div class="data-row"><dt>Digər ehtiyac</dt><dd class="ad-text">{{ reservation.other_needs }}</dd></div>{% endif %}
+        <div class="data-row"><dt>İstənən vaxt</dt><dd><ul class="ad-list">{% for slot in reservation_slots %}<li>{{ slot.get_kind_display }}: {{ slot.start_at|date:"d.m.Y H:i" }}–{{ slot.end_at|date:"H:i" }}</li>{% empty %}<li>—</li>{% endfor %}</ul></dd></div>
+        <div class="data-row"><dt>Təsdiqlənmiş vaxt</dt><dd>{% if reservation.approved_start_at %}{{ reservation.approved_start_at|date:"d.m.Y H:i" }}–{{ reservation.approved_end_at|date:"H:i" }}{% else %}—{% endif %}</dd></div>
+        <div class="data-row"><dt>Razılıqlar</dt><dd>Qaydalar və şəxsi məlumat · versiya {{ reservation.consent_version }} · {{ reservation.rules_accepted_at|date:"d.m.Y H:i" }}</dd></div>
+      </dl>
+    </section>
+    {% endif %}
 
     <section class="modern-card">
       <h3>Tarixçə</h3>
@@ -103,6 +131,20 @@
   </div>
 
   <div class="ad-stack">
+    {% if reservation %}
+    <section class="modern-card">
+      <h3>Müraciətçi</h3>
+      <dl class="data-list">
+        <div class="data-row"><dt>Ad Soyad</dt><dd>{{ reservation.full_name }}{% if not student %} <span class="soft-chip">Hesabsız</span>{% endif %}</dd></div>
+        <div class="data-row"><dt>Email</dt><dd><a href="mailto:{{ reservation.email }}">{{ reservation.email }}</a>{% if reservation.email_verified_at %} <span class="soft-chip">Təsdiqlənib</span>{% endif %}</dd></div>
+        <div class="data-row"><dt>Telefon</dt><dd><a href="tel:{{ reservation.phone }}">{{ reservation.phone }}</a></dd></div>
+        <div class="data-row"><dt>Kateqoriya</dt><dd>{{ reservation.get_participant_category_display }}{% if reservation.affiliation %} · {{ reservation.affiliation }}{% endif %}</dd></div>
+        {% if reservation.faculty or reservation.program %}<div class="data-row"><dt>Akademik</dt><dd>{{ reservation.faculty }}{% if reservation.program %} · {{ reservation.program }}{% endif %}{% if reservation.course %} · {{ reservation.course }}-cü kurs{% endif %}{% if reservation.group_number %} · {{ reservation.group_number }}{% endif %}</dd></div>{% endif %}
+      </dl>
+    </section>
+    {% endif %}
+
+    {% if student %}
     <section class="modern-card">
       <h3>Tələbə</h3>
       <dl class="data-list">
@@ -117,6 +159,7 @@
         {% if memberships %}<div class="data-row"><dt>Komandalar</dt><dd><div class="chip-row">{% for m in memberships %}<a class="soft-chip" href="/teams/{{ m.team_id }}/">{{ m.team.name }}{% if m.role %} · {{ m.role.name }}{% endif %}</a>{% endfor %}</div></dd></div>{% endif %}
       </dl>
     </section>
+    {% endif %}
 
     <section class="modern-card">
       <h3>Baxış</h3>
@@ -132,6 +175,17 @@
           </select>
           {% if is_final %}<input type="hidden" name="status" value="{{ application.status }}" /><div class="ad-hint">Bu müraciət bağlıdır, status dəyişdirilə bilməz.</div>{% endif %}
         </div>
+        {% if reservation %}
+        <div class="ad-field">
+          <span class="ad-label" id="ad-times-label" style="display:block;font-weight:600;font-size:13px;margin:0 0 5px;">Təsdiqlənmiş vaxt</span>
+          <div class="ad-times" role="group" aria-labelledby="ad-times-label">
+            <input type="date" name="approved_date" value="{{ approved_date }}" aria-label="Tarix" />
+            <input type="time" name="approved_start" value="{{ approved_start }}" aria-label="Başlama" />
+            <input type="time" name="approved_end" value="{{ approved_end }}" aria-label="Bitmə" />
+          </div>
+          <div class="ad-hint">Təsdiq üçün məcburidir (Bakı vaxtı). Əvvəlcədən müraciətçinin üstün tutduğu vaxt yazılıb; təsdiqlənmiş rezervasiyada dəyişsəniz, müraciətçiyə bildiriş gedir.</div>
+        </div>
+        {% endif %}
         <div class="ad-field">
           <label for="ad-response">Tələbəyə cavab</label>
           <textarea id="ad-response" name="response_note" rows="4" placeholder="Tələbə bu qeydi portalda görəcək və bildiriş alacaq.">{{ application.response_note }}</textarea>

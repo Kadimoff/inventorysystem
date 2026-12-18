@@ -5,6 +5,7 @@ full review screen and CSV export for electronic applications
 (``StudentApplication``).  Kept out of ``views.py`` on purpose.
 """
 
+from datetime import datetime
 from functools import wraps
 from pathlib import Path
 from urllib.parse import urlencode
@@ -23,6 +24,7 @@ from . import registrations as registration_service
 from . import student_applications as application_service
 from .csv_utils import csv_response
 from .models import (
+    Center,
     IncubationProgram,
     ProductRequest,
     ProgramApplication,
@@ -38,6 +40,7 @@ PAGE_SIZE = 30
 
 TABS = [
     ('electronic', 'Elektron müraciətlər'),
+    ('reservation', 'Rezervasiyalar'),
     ('program', 'Proqram müraciətləri'),
     ('registration', 'Qeydiyyat sorğuları'),
     ('product', 'Məhsul sorğuları'),
@@ -64,6 +67,8 @@ REGISTRATION_DECISIONS = {
     'approve': RegistrationRequest.Status.APPROVED,
     'reject': RegistrationRequest.Status.REJECTED,
 }
+# Tabs listing ``StudentApplication`` rows (queues, priorities, assignees apply to both).
+APPLICATION_TABS = {'electronic', 'reservation'}
 INBOX_RETURN_KEYS = ('status', 'category', 'priority', 'waiting', 'assignee', 'q', 'page')
 FILTER_KEYS = ('tab', 'status', 'category', 'priority', 'waiting', 'assignee', 'q')
 WAITING_CHOICES = {str(days): f'{days} gündən çox gözləyir' for days in application_service.WAITING_THRESHOLDS}
@@ -99,6 +104,9 @@ def pending_application_counts():
     return {
         'electronic': StudentApplication.objects.filter(
             status__in=application_service.PENDING_STATUSES,
+        ).exclude(category=StudentApplication.Category.RESERVATION).count(),
+        'reservation': StudentApplication.objects.filter(
+            status__in=application_service.PENDING_STATUSES, category=StudentApplication.Category.RESERVATION,
         ).count(),
         'program': ProgramApplication.objects.filter(status=ProgramApplication.Status.PENDING).count(),
         'registration': RegistrationRequest.objects.filter(status=RegistrationRequest.Status.PENDING).count(),
@@ -142,8 +150,15 @@ def _electronic_queryset(params):
     qs = application_service.staff_visible(StudentApplication.objects.all()).select_related(
         'student', 'team', 'assigned_to',
     )
-    if params['category'] in StudentApplication.Category.values:
-        qs = qs.filter(category=params['category'])
+    if params['tab'] == 'reservation':
+        # the category filter of this tab is the space (center slug)
+        qs = qs.filter(category=StudentApplication.Category.RESERVATION).select_related('reservation__center')
+        if params['category']:
+            qs = qs.filter(reservation__center__slug=params['category'])
+    else:
+        qs = qs.exclude(category=StudentApplication.Category.RESERVATION)
+        if params['category'] in StudentApplication.Category.values:
+            qs = qs.filter(category=params['category'])
     if params['priority'] in StudentApplication.Priority.values:
         qs = qs.filter(priority=params['priority'])
     if params.get('waiting') in WAITING_CHOICES:
@@ -161,6 +176,8 @@ def _electronic_queryset(params):
             | Q(student__email__icontains=q)
             | Q(student__student_card_number__icontains=q)
             | Q(contact_email__icontains=q)
+            | Q(reservation__full_name__icontains=q)
+            | Q(reservation__team_name__icontains=q)
         )
     return qs.order_by('-created_at', '-id')
 
@@ -182,6 +199,17 @@ def _electronic_row(row):
         'waiting_days': application_service.waiting_days(row),
         'links': [{'url': f'/applications/{row.id}/', 'label': 'Bax'}],
     }
+
+
+def _reservation_row(row):
+    data = _electronic_row(row)
+    details = getattr(row, 'reservation', None)
+    if details is not None:
+        data['person'] = details.full_name
+        data['email'] = details.email
+        center = details.center.short_name or details.center.name
+        data['category'] = f'{center} · {details.get_mode_display()}'
+    return data
 
 
 def _program_queryset(params):
@@ -356,6 +384,15 @@ def _kind_config(tab):
             'category_label': 'Müddət',
             'column_label': 'Müddət',
         }
+    if tab == 'reservation':
+        return {
+            'queryset': _electronic_queryset,
+            'row': _reservation_row,
+            'statuses': [c for c in StudentApplication.Status.choices if c[0] != StudentApplication.Status.DRAFT],
+            'categories': list(Center.objects.values_list('slug', 'name')),
+            'category_label': 'Məkan',
+            'column_label': 'Məkan',
+        }
     if tab == 'team':
         return {
             'queryset': _team_queryset,
@@ -384,8 +421,8 @@ def _inbox_params(request):
         'status': (request.GET.get('status') or '').strip(),
         'category': (request.GET.get('category') or '').strip(),
         'priority': (request.GET.get('priority') or '').strip(),
-        'waiting': _choice(request.GET.get('waiting'), WAITING_CHOICES) if tab == 'electronic' else '',
-        'assignee': _choice(request.GET.get('assignee'), ASSIGNEE_CHOICES) if tab == 'electronic' else '',
+        'waiting': _choice(request.GET.get('waiting'), WAITING_CHOICES) if tab in APPLICATION_TABS else '',
+        'assignee': _choice(request.GET.get('assignee'), ASSIGNEE_CHOICES) if tab in APPLICATION_TABS else '',
         'q': (request.GET.get('q') or '').strip()[:120],
         'viewer_id': request.user.id,
     }
@@ -398,7 +435,7 @@ def _choice(raw, choices):
 
 def _queue_chips(params):
     """Electronic tab: "waiting too long" and "assigned to" shortcuts, counted under the other filters."""
-    if params['tab'] != 'electronic':
+    if params['tab'] not in APPLICATION_TABS:
         return []
     base = {key: params[key] for key in FILTER_KEYS}
     unqueued = {**params, 'waiting': '', 'assignee': ''}
@@ -460,16 +497,16 @@ def applications_inbox(request):
         'categories': config['categories'],
         'category_label': config['category_label'],
         'column_label': config['column_label'],
-        'priorities': StudentApplication.Priority.choices if params['tab'] == 'electronic' else [],
+        'priorities': StudentApplication.Priority.choices if params['tab'] in APPLICATION_TABS else [],
         'queue_chips': _queue_chips(params),
-        'waiting_choices': WAITING_CHOICES.items() if params['tab'] == 'electronic' else [],
-        'assignee_choices': ASSIGNEE_CHOICES.items() if params['tab'] == 'electronic' else [],
+        'waiting_choices': WAITING_CHOICES.items() if params['tab'] in APPLICATION_TABS else [],
+        'assignee_choices': ASSIGNEE_CHOICES.items() if params['tab'] in APPLICATION_TABS else [],
         'queue_clear_query': _query_string(filter_params, waiting='', assignee='', page=''),
         'pending_total': sum(pending.values()),
         'pending': pending,
         'status_query': _query_string(filter_params, status='', page=''),
         'page_query': _query_string(filter_params),
-        'export_query': _query_string({k: v for k, v in filter_params.items() if k != 'tab'}),
+        'export_query': _query_string({k: v for k, v in filter_params.items() if k != 'tab' or v == 'reservation'}),
         'can_review': params['tab'] == 'registration' and can_review_registrations(request.user),
         'return_query': _query_string(filter_params, page=page.number if page.number > 1 else ''),
         'flash': REGISTRATION_REVIEW_MESSAGES.get(request.GET.get('reviewed') or '') if params['tab'] == 'registration' else None,
@@ -512,7 +549,9 @@ def registration_review(request, pk):
 
 def _get_reviewable(pk):
     application = get_object_or_404(
-        StudentApplication.objects.select_related('student', 'student__user', 'team', 'assigned_to'),
+        StudentApplication.objects.select_related(
+            'student', 'student__user', 'team', 'assigned_to', 'reservation', 'reservation__center',
+        ),
         pk=pk,
     )
     if not application_service.is_staff_visible(application):
@@ -548,8 +587,44 @@ def application_detail(request, pk):
         'flash_detail': (request.GET.get('detail') or '')[:200] if flash_code == 'invalid_transition' else '',
         'is_final': not allowed,
         'review_version': application_service.review_version(application),
+        **_reservation_context(application),
     }
     return render(request, 'warehouse/application_detail.html', context)
+
+
+def _reservation_context(application):
+    details = getattr(application, 'reservation', None) if application_service.is_reservation(application) else None
+    if details is None:
+        return {'reservation': None}
+    slots = list(details.slots.all())
+    preferred = next((slot for slot in slots if slot.kind == slot.Kind.PREFERRED), slots[0] if slots else None)
+    start = details.approved_start_at or (preferred.start_at if preferred else None)
+    end = details.approved_end_at or (preferred.end_at if preferred else None)
+    start = timezone.localtime(start) if start else None
+    end = timezone.localtime(end) if end else None
+    return {
+        'reservation': details,
+        'reservation_members': list(details.members.all()),
+        'reservation_items': list(details.items.select_related('product', 'work_area')),
+        'reservation_slots': slots,
+        'approved_date': f'{start:%Y-%m-%d}' if start else '',
+        'approved_start': f'{start:%H:%M}' if start else '',
+        'approved_end': f'{end:%H:%M}' if end else '',
+    }
+
+
+def _approved_interval(post):
+    """``(start, end)`` from the review form's date and two times (Baku time), ``None`` if not sent."""
+    day, start, end = (post.get(key, '').strip() for key in ('approved_date', 'approved_start', 'approved_end'))
+    if not (day or start or end):
+        return None
+    try:
+        start_at = datetime.strptime(f'{day} {start}', '%Y-%m-%d %H:%M')
+        end_at = datetime.strptime(f'{day} {end}', '%Y-%m-%d %H:%M')
+    except ValueError:
+        raise application_service.ApplicationTransitionError('Təsdiqlənmiş tarix və saatları tam daxil edin.') from None
+    tz = timezone.get_default_timezone()
+    return timezone.make_aware(start_at, tz), timezone.make_aware(end_at, tz)
 
 
 @section_required(SECTION)
@@ -569,6 +644,7 @@ def application_review(request, pk):
         else:
             assigned_to = None
     try:
+        approved_interval = _approved_interval(request.POST) if application_service.is_reservation(application) else None
         changed = application_service.staff_review(
             application,
             actor=request.user,
@@ -578,6 +654,7 @@ def application_review(request, pk):
             assigned_to=assigned_to,
             internal_note=request.POST.get('internal_note') if 'internal_note' in request.POST else None,
             expected_version=request.POST.get('version') if 'version' in request.POST else None,
+            approved_interval=approved_interval,
             request=request,
         )
     except application_service.ApplicationConflictError:
@@ -614,7 +691,8 @@ def application_receipt(request, pk):
 @section_required(SECTION)
 def applications_export_csv(request):
     params = _inbox_params(request)
-    params['tab'] = 'electronic'
+    if params['tab'] != 'reservation':
+        params['tab'] = 'electronic'
     qs = _electronic_queryset(params)
     if params['status'] in StudentApplication.Status.values and params['status'] != StudentApplication.Status.DRAFT:
         qs = qs.filter(status=params['status'])

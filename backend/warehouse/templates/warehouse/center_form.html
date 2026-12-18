@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}{% if center %}{{ center.name }}{% else %}Yeni məkan{% endif %}{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">{% if center %}{{ center.name }}{% else %}Yeni məkan{% endif %}</h2>
+  <a class="btn-outline" href="/centers/">Geri</a>
+</div>
+
+<div class="card">
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="errorlist" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="grid">
+      {% for field in form %}
+        <div{% if field.name == 'description' or field.name == 'working_hours' %} style="grid-column:1/-1;"{% endif %}>
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label><br/>
+          {{ field }}
+          {% if field.help_text %}<div class="muted" style="font-size:12px;margin-top:4px;">{{ field.help_text }}</div>{% endif %}
+          {% if field.errors %}<div class="errorlist" role="alert">{{ field.errors|join:" " }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div style="margin-top:14px;"><button class="btn" type="submit">Yadda saxla</button></div>
+  </form>
+</div>
+{% endblock %}

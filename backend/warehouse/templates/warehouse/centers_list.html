@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Məkanlar və zonalar{% endblock %}
+
+{% block extra_head %}
+<style>
+  .cz-grid { display:grid; gap:16px; }
+  .cz-head { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+  .cz-meta { color:var(--muted); font-size:13px; margin-top:4px; }
+  .cz-chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .cz-areas { margin-top:14px; display:grid; }
+  .cz-row { display:grid; grid-template-columns:2fr 1.4fr .7fr .5fr 90px; gap:8px; align-items:center; padding:6px 0; border-top:1px solid var(--line); }
+  .cz-row input[type=text], .cz-row input[type=number], .cz-row select { width:100%; }
+  .cz-row.head { font-size:12px; font-weight:700; color:var(--muted); border-top:0; }
+  .cz-row.off > :not(button) { opacity:.55; }
+  @media (max-width:720px) { .cz-row { grid-template-columns:1fr 1fr; } .cz-row.head { display:none; } }
+  .cz-flash { padding:12px 14px; border-radius:12px; margin-bottom:14px; border:1px solid var(--line); background:var(--card); }
+  .cz-flash.error { border-color:#f3c0c0; background:#ffe8e8; color:#942626; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">Məkanlar və zonalar</h2>
+  <a class="btn" href="/centers/new/">Yeni məkan</a>
+</div>
+
+{% if status == 'invalid' %}
+  <div class="cz-flash error" role="alert">Yadda saxlanmadı: {{ request.GET.detail }}</div>
+{% elif status %}
+  <div class="cz-flash" role="status">{% if status == 'created' %}Məkan əlavə olundu.{% elif status == 'updated' %}Məkan yeniləndi.{% elif status == 'area_created' %}Zona əlavə olundu.{% else %}Zona yeniləndi.{% endif %}</div>
+{% endif %}
+
+<div class="cz-grid">
+{% for row in rows %}
+  {% with center=row.center %}
+  <section class="modern-card" id="center-{{ center.pk }}">
+    <div class="cz-head">
+      <div>
+        <h3 style="margin:0;">{{ center.name }}</h3>
+        <div class="cz-meta">{{ center.address|default:"Ünvan yazılmayıb" }}{% if center.room %} · {{ center.room }}{% endif %}{% if center.working_hours %} · {{ center.working_hours|linebreaksbr }}{% endif %}</div>
+        <div class="cz-chips">
+          <span class="soft-chip">{% if center.is_active %}Müraciət qəbul edir{% else %}Bağlıdır{% endif %}</span>
+          <span class="soft-chip">Anbar: {{ center.location.name|default:"bağlanmayıb" }}</span>
+          <span class="soft-chip">{{ row.stock.devices }} cihaz · {{ row.stock.consumables }} sərf materialı</span>
+          <a class="soft-chip" href="/applications/?tab=reservation&amp;category={{ center.slug }}">Rezervasiyalar</a>
+        </div>
+      </div>
+      <a class="btn-outline" href="/centers/{{ center.pk }}/edit/">Düzəliş</a>
+    </div>
+
+    <div class="cz-areas" role="group" aria-label="{{ center.name }}: iş zonaları">
+      <div class="cz-row head" aria-hidden="true"><span>İş zonası</span><span>Növ</span><span>Tutum</span><span>Aktiv</span><span></span></div>
+      {% for area in row.areas %}
+            <form method="post" action="/centers/{{ center.pk }}/areas/{{ area.pk }}/" class="cz-row{% if not area.is_active %} off{% endif %}">
+              {% csrf_token %}
+              <input type="text" name="area-{{ area.pk }}-name" value="{{ area.name }}" aria-label="Zona adı" required maxlength="120" />
+              <select name="area-{{ area.pk }}-kind" aria-label="Növ">{% for value, label in kinds %}<option value="{{ value }}" {% if value == area.kind %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+              <input type="number" name="area-{{ area.pk }}-capacity" value="{{ area.capacity }}" min="1" aria-label="Tutum" />
+              <input type="checkbox" name="area-{{ area.pk }}-is_active" {% if area.is_active %}checked{% endif %} aria-label="Aktiv" />
+              <input type="hidden" name="area-{{ area.pk }}-description" value="{{ area.description }}" />
+              <button class="btn-outline small" type="submit">Saxla</button>
+            </form>
+      {% empty %}
+        <div class="muted" style="padding:6px 0;">Hələ zona yoxdur.</div>
+      {% endfor %}
+            <form method="post" action="/centers/{{ center.pk }}/areas/" class="cz-row">
+              {% csrf_token %}
+              <input type="text" name="new-{{ center.pk }}-name" placeholder="Yeni zona adı" aria-label="Yeni zona adı" required maxlength="120" />
+              <select name="new-{{ center.pk }}-kind" aria-label="Növ">{% for value, label in kinds %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+              <input type="number" name="new-{{ center.pk }}-capacity" value="4" min="1" aria-label="Tutum" />
+              <input type="hidden" name="new-{{ center.pk }}-is_active" value="on" />
+              <span></span>
+              <button class="btn small" type="submit">Əlavə et</button>
+            </form>
+    </div>
+  </section>
+  {% endwith %}
+{% empty %}
+  <div class="card">Məkan yoxdur.</div>
+{% endfor %}
+</div>
+{% endblock %}

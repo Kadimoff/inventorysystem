@@ -34,13 +34,14 @@ CATEGORY_DESCRIPTIONS = {
     StudentApplication.Category.FUNDING: 'Qrant, investisiya və ya digər maliyyələşmə imkanlarına yönləndirmə üçün müraciət.',
     StudentApplication.Category.EVENT_PARTICIPATION: 'Hakaton, müsabiqə, sərgi və ya digər tədbirdə iştirak dəstəyi üçün müraciət.',
     StudentApplication.Category.DOCUMENT_REQUEST: 'Arayış, təsdiq məktubu və ya digər rəsmi sənəd tələbi.',
+    StudentApplication.Category.RESERVATION: 'İnnovasiya məkanında avadanlıq, iş sahəsi və vaxt rezervasiyası (ayrıca forma ilə).',
     StudentApplication.Category.OTHER: 'Yuxarıdakı kateqoriyalara aid olmayan digər müraciətlər.',
 }
 
 STUDENT_EDITABLE_STATUSES = {Status.DRAFT, Status.NEEDS_INFO}
 STUDENT_SUBMITTABLE_STATUSES = {Status.DRAFT, Status.NEEDS_INFO}
 STUDENT_WITHDRAWABLE_STATUSES = {Status.DRAFT, Status.SUBMITTED, Status.IN_REVIEW, Status.NEEDS_INFO}
-CLOSED_STATUSES = {Status.REJECTED, Status.COMPLETED, Status.WITHDRAWN}
+CLOSED_STATUSES = {Status.REJECTED, Status.COMPLETED, Status.WITHDRAWN, Status.CANCELLED, Status.NO_SHOW}
 PENDING_STATUSES = {Status.SUBMITTED, Status.IN_REVIEW}
 
 # Status changes an operator may perform from each status.
@@ -55,6 +56,15 @@ STAFF_TRANSITIONS = {
     Status.WITHDRAWN: set(),
 }
 
+# Reservations follow the SRS status table (NEW→REVIEWING→…; REJECTED/CANCELLED/NO_SHOW/COMPLETED are final).
+RESERVATION_STAFF_TRANSITIONS = {
+    Status.SUBMITTED: {Status.IN_REVIEW, Status.CANCELLED},
+    Status.IN_REVIEW: {Status.NEEDS_INFO, Status.APPROVED, Status.REJECTED, Status.CANCELLED},
+    Status.NEEDS_INFO: {Status.IN_REVIEW, Status.CANCELLED},
+    Status.APPROVED: {Status.IN_PROGRESS, Status.CANCELLED, Status.NO_SHOW},
+    Status.IN_PROGRESS: {Status.COMPLETED, Status.CANCELLED},
+}
+
 STATUS_NOTIFICATION_MESSAGES = {
     Status.SUBMITTED: '{ref} nömrəli müraciətiniz qəbul edildi və baxılmağı gözləyir.',
     Status.IN_REVIEW: '{ref} nömrəli müraciətinizə baxılır.',
@@ -63,6 +73,9 @@ STATUS_NOTIFICATION_MESSAGES = {
     Status.REJECTED: '{ref} nömrəli müraciətiniz rədd edildi.',
     Status.COMPLETED: '{ref} nömrəli müraciətiniz tamamlandı.',
     Status.WITHDRAWN: '{ref} nömrəli müraciətiniz geri çəkildi.',
+    Status.IN_PROGRESS: '{ref} nömrəli müraciət üzrə istifadə başladı.',
+    Status.CANCELLED: '{ref} nömrəli müraciətiniz ləğv edildi.',
+    Status.NO_SHOW: '{ref} nömrəli müraciət üzrə təsdiqlənmiş vaxtda gəlmədiyiniz qeyd edildi.',
 }
 
 ATTACHMENT_MAX_BYTES = 15 * 1024 * 1024
@@ -100,10 +113,16 @@ def category_label(value):
     return value or ''
 
 
+def is_reservation(application):
+    return application.category == StudentApplication.Category.RESERVATION
+
+
 def category_rows():
+    """Categories of the general e-application form; reservations have their own form."""
     return [
         {'value': value, 'label': label, 'description': CATEGORY_DESCRIPTIONS.get(value, '')}
         for value, label in StudentApplication.Category.choices
+        if value != StudentApplication.Category.RESERVATION
     ]
 
 
@@ -120,7 +139,8 @@ def can_student_withdraw(application):
 
 
 def staff_allowed_statuses(application):
-    return STAFF_TRANSITIONS.get(application.status, set())
+    transitions = RESERVATION_STAFF_TRANSITIONS if is_reservation(application) else STAFF_TRANSITIONS
+    return transitions.get(application.status, set())
 
 
 def validate_attachment(upload):
@@ -207,9 +227,16 @@ def _email_student(user, *, subject, message, action_url, application_id):
 
 def _notify_student(application, message, *, title):
     """In-app notice (+ email). ``title`` names what happened and to which reference,
-    so a list of notices stays scannable instead of repeating one generic title."""
+    so a list of notices stays scannable instead of repeating one generic title.
+
+    A reservation sent without an account has no user: it hears by email, with a
+    fresh personal tracking link."""
     user = application.student.user if application.student_id else None
     if not user:
+        if is_reservation(application):
+            from . import reservations
+
+            reservations.notify_guest(application, message, title=title)
         return
     title = f'{title} · {application.reference}'[:160]
     action_url = f'/portal/applications/{application.pk}'
@@ -249,8 +276,11 @@ def _apply_status(application, new_status, *, now):
         application.closed_at = None
 
 
-def record_creation(application, *, actor, request=None):
-    """Timeline + audit for a freshly created application (draft or submitted)."""
+def record_creation(application, *, actor, request=None, notify=True):
+    """Timeline + audit for a freshly created application (draft or submitted).
+
+    ``notify=False`` when the caller sends its own confirmation (a guest reservation's
+    first email carries the tracking link the browser was given)."""
     _record_event(application, status_from='', status_to=application.status, actor=actor)
     log_action(
         actor,
@@ -259,7 +289,7 @@ def record_creation(application, *, actor, request=None):
         changes={'reference': application.reference, 'status': application.status, 'category': application.category},
         request=request,
     )
-    if application.status != Status.DRAFT:
+    if notify and application.status != Status.DRAFT:
         _notify_status(application)
 
 
@@ -267,15 +297,17 @@ def student_submit(application, *, actor, request=None):
     if not can_student_submit(application):
         raise ApplicationTransitionError('Bu statusda müraciəti göndərmək mümkün deyil.')
     previous = application.status
+    # SRS: a reservation completed after NEEDS_INFO goes back to REVIEWING.
+    target = Status.IN_REVIEW if is_reservation(application) and previous == Status.NEEDS_INFO else Status.SUBMITTED
     with transaction.atomic():
-        _apply_status(application, Status.SUBMITTED, now=timezone.now())
+        _apply_status(application, target, now=timezone.now())
         application.save(update_fields=['status', 'submitted_at', 'closed_at', 'updated_at'])
-        _record_event(application, status_from=previous, status_to=Status.SUBMITTED, actor=actor)
+        _record_event(application, status_from=previous, status_to=target, actor=actor)
         log_action(
             actor,
             'student_application.submit',
             application,
-            changes={'status': {'from': previous, 'to': Status.SUBMITTED}},
+            changes={'status': {'from': previous, 'to': target}},
             request=request,
         )
         _notify_status(application)
@@ -356,9 +388,13 @@ def staff_review(
     assigned_to=...,
     internal_note=None,
     expected_version=None,
+    approved_interval=None,
     request=None,
 ):
     """Apply an operator review.  ``assigned_to=...`` (Ellipsis) means "unchanged".
+
+    ``approved_interval`` is ``(start, end)`` for a reservation: required when it is
+    approved, and it may move the time of an already approved one.
 
     The row is re-read under ``select_for_update`` so a student's concurrent
     submit/withdraw/edit (which also lock) cannot interleave, and the transition
@@ -388,6 +424,7 @@ def staff_review(
             priority=priority,
             assigned_to=assigned_to,
             internal_note=internal_note,
+            approved_interval=approved_interval,
             request=request,
         )
     # keep the caller's instance in step with the row
@@ -408,6 +445,7 @@ def _staff_review_locked(
     assigned_to,
     internal_note,
     request,
+    approved_interval=None,
 ):
     previous_status = application.status
     changes = {}
@@ -459,6 +497,15 @@ def _staff_review_locked(
             application.internal_note = internal_note
             update_fields.add('internal_note')
 
+    interval_note = ''
+    details = getattr(application, 'reservation', None) if is_reservation(application) else None
+    if details is not None:
+        interval_note = _apply_approved_interval(
+            details, approved_interval, new_status=new_status, status_changed=status_changed, changes=changes,
+        )
+        if interval_note and not status_changed and new_status == Status.APPROVED:
+            update_fields.add('updated_at')
+
     if status_changed:
         _apply_status(application, new_status, now=now)
         application.reviewed_at = now
@@ -472,6 +519,19 @@ def _staff_review_locked(
         update_fields.add('updated_at')
         application.save(update_fields=sorted(update_fields))
         student_note = application.response_note if note_changed else ''
+        if interval_note:
+            details.save(update_fields=['approved_start_at', 'approved_end_at'])
+            student_note = f'{interval_note} {student_note}'.strip()
+            if not status_changed:
+                _record_event(
+                    application, status_from=previous_status, status_to=previous_status, actor=actor, note=student_note,
+                )
+                _notify_student(
+                    application,
+                    f'{application.reference} nömrəli rezervasiyanın vaxtı dəyişdi. {student_note}',
+                    title='Rezervasiya vaxtı dəyişdi',
+                )
+                note_changed = False
         if status_changed:
             _record_event(
                 application, status_from=previous_status, status_to=new_status, actor=actor, note=student_note,
@@ -497,6 +557,39 @@ def _staff_review_locked(
             )
         log_action(actor, 'student_application.review', application, changes=changes, request=request)
     return sorted(changes.keys())
+
+
+def format_interval(start, end):
+    local_start, local_end = timezone.localtime(start), timezone.localtime(end)
+    if local_start.date() == local_end.date():
+        return f"{local_start:%d.%m.%Y} {local_start:%H:%M}–{local_end:%H:%M}"
+    return f"{local_start:%d.%m.%Y %H:%M} – {local_end:%d.%m.%Y %H:%M}"
+
+
+def _apply_approved_interval(details, interval, *, new_status, status_changed, changes):
+    """Validate/copy the approved time onto ``details``; returns the note for the applicant."""
+    if interval:
+        start, end = interval
+        if not start or not end or end <= start:
+            raise ApplicationTransitionError('Təsdiqlənmiş vaxt düzgün deyil: bitmə başlamadan sonra olmalıdır.')
+        if (start, end) == (details.approved_start_at, details.approved_end_at):
+            interval = None
+        elif not (new_status == Status.APPROVED):
+            raise ApplicationTransitionError('Vaxt yalnız təsdiqlənən və ya təsdiqlənmiş rezervasiya üçün təyin olunur.')
+    if new_status == Status.APPROVED and status_changed and not interval and not details.approved_start_at:
+        raise ApplicationTransitionError('Rezervasiyanı təsdiqləmək üçün təsdiqlənmiş tarix və saatı daxil edin.')
+    if not interval:
+        if new_status == Status.APPROVED and status_changed and details.approved_start_at:
+            return f'Təsdiqlənmiş vaxt: {format_interval(details.approved_start_at, details.approved_end_at)}.'
+        return ''
+    start, end = interval
+    changes['approved_interval'] = {
+        'from': [details.approved_start_at.isoformat() if details.approved_start_at else None,
+                 details.approved_end_at.isoformat() if details.approved_end_at else None],
+        'to': [start.isoformat(), end.isoformat()],
+    }
+    details.approved_start_at, details.approved_end_at = start, end
+    return f'Təsdiqlənmiş vaxt: {format_interval(start, end)}.'
 
 
 def record_admin_status_change(application, *, previous_status, actor, request=None):

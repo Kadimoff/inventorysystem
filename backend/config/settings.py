@@ -229,6 +229,13 @@ SIMPLE_JWT = {
 }
 
 FRONTEND_PUBLIC_URL = os.environ.get('FRONTEND_PUBLIC_URL', 'http://localhost:3000').rstrip('/')
+
+# One Django app serves two operator sites: office.* (TTO dashboard) and inventory.*
+# (warehouse). Hosts listed here get their own navigation; any other host shows both.
+OFFICE_HOSTS = [h.strip().lower() for h in os.environ.get('OFFICE_HOSTS', '').split(',') if h.strip()]
+INVENTORY_HOSTS = [h.strip().lower() for h in os.environ.get('INVENTORY_HOSTS', '').split(',') if h.strip()]
+OFFICE_PUBLIC_URL = os.environ.get('OFFICE_PUBLIC_URL', '').rstrip('/')
+INVENTORY_PUBLIC_URL = os.environ.get('INVENTORY_PUBLIC_URL', '').rstrip('/')
 API_V2_REFRESH_COOKIE_NAME = os.environ.get('API_V2_REFRESH_COOKIE_NAME', 'innovation_refresh')
 API_V2_CSRF_COOKIE_NAME = os.environ.get('API_V2_CSRF_COOKIE_NAME', 'innovation_csrf')
 API_V2_COOKIE_SECURE = _env_bool('API_V2_COOKIE_SECURE', not DEBUG)

@@ -26,6 +26,7 @@ WEB_SECTION_PATH_PREFIXES = (
     ('/announcements-admin/', 'announcements_admin'),
     ('/applications/', 'applications'),
     ('/tto/', 'applications'),
+    ('/centers/', 'applications'),
     ('/programs/', 'programs'),
     ('/surveys/', 'surveys'),
     ('/audit/', 'audit'),

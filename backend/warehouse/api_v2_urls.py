@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import api_v2
+from . import api_v2, api_reservations
 
 
 urlpatterns = [
@@ -45,6 +45,15 @@ urlpatterns = [
     path('me/program-applications/<int:pk>/withdraw/', api_v2.application_withdraw, name='api_v2_application_withdraw'),
     path('me/program-applications/<int:pk>/files/<str:field>/', api_v2.application_file, name='api_v2_application_file'),
     path('application-categories/', api_v2.application_categories, name='api_v2_application_categories'),
+    path('centers/', api_reservations.centers, name='api_v2_centers'),
+    path('centers/<slug:slug>/resources/', api_reservations.center_resources, name='api_v2_center_resources'),
+    path('reservations/', api_reservations.create, name='api_v2_reservations'),
+    path('reservations/email-code/', api_reservations.email_code_request, name='api_v2_reservation_email_code'),
+    path('reservations/email-code/verify/', api_reservations.email_code_verify, name='api_v2_reservation_email_verify'),
+    path('track/resend/', api_reservations.track_resend, name='api_v2_track_resend'),
+    path('track/<str:token>/', api_reservations.track, name='api_v2_track'),
+    path('track/<str:token>/submit/', api_reservations.track_submit, name='api_v2_track_submit'),
+    path('track/<str:token>/withdraw/', api_reservations.track_withdraw, name='api_v2_track_withdraw'),
     path('me/applications/', api_v2.student_applications, name='api_v2_student_applications'),
     path('me/applications/<int:pk>/', api_v2.student_application_detail, name='api_v2_student_application_detail'),
     path('me/applications/<int:pk>/submit/', api_v2.student_application_submit, name='api_v2_student_application_submit'),

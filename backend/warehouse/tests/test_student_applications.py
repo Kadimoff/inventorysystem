@@ -33,7 +33,7 @@ CONTRACT_KEYS = {
     'id', 'reference', 'category', 'category_label', 'title', 'description', 'expected_outcome', 'team',
     'contact_email', 'contact_phone', 'attachment_name', 'status', 'status_label', 'response_note',
     'submitted_at', 'reviewed_at', 'closed_at', 'created_at', 'updated_at', 'timeline',
-    'can_edit', 'can_submit', 'can_withdraw',
+    'can_edit', 'can_submit', 'can_withdraw', 'reservation',
 }
 CONTRACT_CATEGORIES = [
     'startup_support', 'incubation', 'ip_patent', 'tech_transfer', 'prototype_lab',
@@ -510,7 +510,7 @@ class ApplicationsInboxTests(PrivateStorageMixin, TestCase):
                 self.assertContains(response, f'href="{link}"')
                 self.assertEqual(self.client.get(f'/applications/?tab={tab}&status=pending&q=zzz-none').status_code, 200)
         response = self.client.get('/applications/')
-        self.assertEqual(response.context['pending'], {'electronic': 1, 'program': 1, 'registration': 1, 'product': 1, 'team': 1})
+        self.assertEqual(response.context['pending'], {'electronic': 1, 'reservation': 0, 'program': 1, 'registration': 1, 'product': 1, 'team': 1})
 
     def test_access_control(self):
         paths = [

@@ -64,7 +64,18 @@ class ProductForm(forms.ModelForm):
 
     class Meta:
         model = Product
-        fields = ['sku', 'name', 'description', 'category', 'tracking_mode', 'unit', 'price', 'min_stock', 'image', 'is_active']
+        fields = [
+            'sku', 'name', 'description', 'category', 'tracking_mode', 'unit', 'price', 'min_stock', 'image',
+            'reservable', 'training_required', 'usage_instructions', 'is_active',
+        ]
+        labels = {
+            'reservable': 'Rezervasiya kataloqunda göstər',
+            'training_required': 'İstifadədən əvvəl təlim tələb olunur',
+            'usage_instructions': 'İstifadə qaydası',
+        }
+        widgets = {
+            'usage_instructions': forms.Textarea(attrs={'rows': 3, 'placeholder': 'Rezervasiya formunda müraciətçiyə göstərilir.'}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

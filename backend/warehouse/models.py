@@ -216,6 +216,11 @@ class Product(models.Model):
     image = models.ImageField(upload_to='products/', blank=True, null=True)
     barcode_token = models.CharField(max_length=32, unique=True, blank=True, null=True)
     tracking_mode = models.CharField(max_length=12, choices=TrackingMode.choices, default=TrackingMode.STOCK)
+    # Reservation catalog: a DEVICE is booked by time, a STOCK item is requested by quantity.
+    training_required = models.BooleanField(default=False)
+    usage_instructions = models.TextField(blank=True)
+    # Infrastructure (routers, storage, screens) stays in stock but out of the reservation catalog.
+    reservable = models.BooleanField(default=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
@@ -1112,6 +1117,7 @@ class StudentApplication(models.Model):
         FUNDING = 'funding', 'Maliyyələşmə / qrant'
         EVENT_PARTICIPATION = 'event_participation', 'Tədbirdə iştirak'
         DOCUMENT_REQUEST = 'document_request', 'Sənəd / arayış sorğusu'
+        RESERVATION = 'reservation', 'Məkan və avadanlıq rezervasiyası'
         OTHER = 'other', 'Digər'
 
     class Status(models.TextChoices):
@@ -1121,8 +1127,11 @@ class StudentApplication(models.Model):
         NEEDS_INFO = 'needs_info', 'Əlavə məlumat tələb olunur'
         APPROVED = 'approved', 'Təsdiqləndi'
         REJECTED = 'rejected', 'Rədd edildi'
+        IN_PROGRESS = 'in_progress', 'İstifadədə'
         COMPLETED = 'completed', 'Tamamlandı'
         WITHDRAWN = 'withdrawn', 'Geri çəkildi'
+        CANCELLED = 'cancelled', 'Ləğv edildi'
+        NO_SHOW = 'no_show', 'Gəlmədi'
 
     class Priority(models.TextChoices):
         LOW = 'low', 'Aşağı'
@@ -1130,7 +1139,10 @@ class StudentApplication(models.Model):
         HIGH = 'high', 'Yüksək'
 
     reference = models.CharField(max_length=20, unique=True, editable=False)
-    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='student_applications')
+    # Empty for a reservation sent without an account (``ReservationDetails`` holds the applicant).
+    student = models.ForeignKey(
+        Student, null=True, blank=True, on_delete=models.CASCADE, related_name='student_applications',
+    )
     team = models.ForeignKey(
         Team, null=True, blank=True, on_delete=models.SET_NULL, related_name='student_applications',
     )
@@ -1193,6 +1205,203 @@ class StudentApplication(models.Model):
         with transaction.atomic():
             self.reference = self.allocate_reference()
             return super().save(*args, **kwargs)
+
+
+class Center(models.Model):
+    """An innovation space people apply to (SRS 4.1); its stock is an inventory ``Location``."""
+
+    name = models.CharField(max_length=160, unique=True)
+    slug = models.SlugField(max_length=80, unique=True)
+    short_name = models.CharField(max_length=60, blank=True)
+    description = models.TextField(blank=True)
+    address = models.CharField(max_length=255, blank=True)
+    room = models.CharField(max_length=120, blank=True)
+    contact_email = models.EmailField(blank=True)
+    contact_phone = models.CharField(max_length=40, blank=True)
+    working_hours = models.TextField(blank=True)
+    image = models.ImageField(upload_to='centers/', blank=True, null=True)
+    location = models.OneToOneField(
+        Location, null=True, blank=True, on_delete=models.SET_NULL, related_name='center',
+    )
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['sort_order', 'name']
+
+    def __str__(self):
+        return self.name
+
+
+class WorkArea(models.Model):
+    class Kind(models.TextChoices):
+        TEAM_DESK = 'team_desk', 'Komanda masası'
+        MEETING = 'meeting', 'İclas zonası'
+        WORKSHOP = 'workshop', 'Emalatxana / iş zonası'
+        OTHER = 'other', 'Digər'
+
+    center = models.ForeignKey(Center, on_delete=models.CASCADE, related_name='work_areas')
+    name = models.CharField(max_length=160)
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.TEAM_DESK)
+    capacity = models.PositiveSmallIntegerField(default=1)
+    description = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['center', 'name']
+        constraints = [
+            models.UniqueConstraint(fields=['center', 'name'], name='unique_work_area_name_per_center'),
+            models.CheckConstraint(check=models.Q(capacity__gte=1), name='work_area_capacity_positive'),
+        ]
+
+    def __str__(self):
+        return f'{self.name} ({self.center})'
+
+
+class ReservationDetails(models.Model):
+    """The space/equipment request behind a ``reservation`` application (SRS 3)."""
+
+    class Mode(models.TextChoices):
+        INDIVIDUAL = 'individual', 'Fərdi'
+        TEAM = 'team', 'Komanda'
+
+    class Purpose(models.TextChoices):
+        EQUIPMENT = 'equipment', 'Avadanlıqdan istifadə'
+        TEAM_WORK = 'team_work', 'Komanda işi'
+        PROTOTYPE = 'prototype', 'Prototip hazırlamaq'
+        PROJECT = 'project', 'Layihə üzərində iş'
+        SUPPORT = 'support', 'Mentor / texniki dəstək'
+
+    class ParticipantCategory(models.TextChoices):
+        STUDENT = 'student', 'Tələbə'
+        STAFF = 'staff', 'Əməkdaş'
+        OTHER = 'other', 'Digər'
+
+    class Experience(models.TextChoices):
+        NONE = 'none', 'Yoxdur'
+        BASIC = 'basic', 'İlkin'
+        EXPERIENCED = 'experienced', 'Təcrübəli'
+
+    class Support(models.TextChoices):
+        NONE = 'none', 'Lazım deyil'
+        BRIEFING = 'briefing', 'İlkin təlimat'
+        SPECIALIST = 'specialist', 'Mütəxəssis dəstəyi'
+
+    application = models.OneToOneField(StudentApplication, on_delete=models.CASCADE, related_name='reservation')
+    center = models.ForeignKey(Center, on_delete=models.PROTECT, related_name='reservations')
+    mode = models.CharField(max_length=12, choices=Mode.choices, default=Mode.INDIVIDUAL)
+    purpose = models.CharField(max_length=20, choices=Purpose.choices)
+    participant_category = models.CharField(max_length=12, choices=ParticipantCategory.choices)
+    full_name = models.CharField(max_length=200)
+    email = models.EmailField()
+    email_verified_at = models.DateTimeField(null=True, blank=True)
+    phone = models.CharField(max_length=40)
+    affiliation = models.CharField(max_length=200, blank=True)
+    faculty = models.CharField(max_length=160, blank=True)
+    program = models.CharField(max_length=180, blank=True)
+    course = models.PositiveSmallIntegerField(null=True, blank=True)
+    group_number = models.CharField(max_length=80, blank=True)
+    team_name = models.CharField(max_length=160, blank=True)
+    team_size = models.PositiveSmallIntegerField(null=True, blank=True)
+    objective = models.TextField(blank=True)
+    project_link = models.URLField(max_length=500, blank=True)
+    other_needs = models.TextField(blank=True)
+    experience = models.CharField(max_length=12, choices=Experience.choices, default=Experience.NONE)
+    support_need = models.CharField(max_length=12, choices=Support.choices, default=Support.NONE)
+    consent_version = models.CharField(max_length=20)
+    rules_accepted_at = models.DateTimeField()
+    privacy_accepted_at = models.DateTimeField()
+    approved_start_at = models.DateTimeField(null=True, blank=True)
+    approved_end_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['center', 'mode'])]
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(approved_start_at__isnull=True) | models.Q(approved_end_at__gt=models.F('approved_start_at')),
+                name='reservation_approved_interval_valid',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.application_id} · {self.center}'
+
+
+class ReservationMember(models.Model):
+    details = models.ForeignKey(ReservationDetails, on_delete=models.CASCADE, related_name='members')
+    full_name = models.CharField(max_length=200)
+    contact = models.CharField(max_length=200, blank=True)
+    is_leader = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-is_leader', 'id']
+
+
+class ReservationItem(models.Model):
+    """One requested resource: an inventory product (device or consumable) or a work area."""
+
+    details = models.ForeignKey(ReservationDetails, on_delete=models.CASCADE, related_name='items')
+    product = models.ForeignKey(Product, null=True, blank=True, on_delete=models.PROTECT, related_name='reservation_items')
+    work_area = models.ForeignKey(WorkArea, null=True, blank=True, on_delete=models.PROTECT, related_name='reservation_items')
+    quantity = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ['id']
+        constraints = [
+            models.CheckConstraint(
+                check=(models.Q(product__isnull=False, work_area__isnull=True)
+                       | models.Q(product__isnull=True, work_area__isnull=False)),
+                name='reservation_item_one_resource',
+            ),
+            models.CheckConstraint(check=models.Q(quantity__gte=1), name='reservation_item_quantity_positive'),
+        ]
+
+
+class RequestedSlot(models.Model):
+    class Kind(models.TextChoices):
+        PREFERRED = 'preferred', 'Üstün tutulan'
+        ALTERNATIVE = 'alternative', 'Alternativ'
+        EXTRA = 'extra', 'Əlavə interval'
+
+    details = models.ForeignKey(ReservationDetails, on_delete=models.CASCADE, related_name='slots')
+    kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.PREFERRED)
+    start_at = models.DateTimeField()
+    end_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ['start_at', 'id']
+        constraints = [
+            models.CheckConstraint(check=models.Q(end_at__gt=models.F('start_at')), name='requested_slot_valid'),
+        ]
+
+
+class ApplicationEmailChallenge(models.Model):
+    """Email proof for a reservation sent without an account (SRS 2: e-poçtun doğrulanması)."""
+
+    email = models.EmailField()
+    otp_hash = models.CharField(max_length=64)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    expires_at = models.DateTimeField()
+    verified_at = models.DateTimeField(null=True, blank=True)
+    used_at = models.DateTimeField(null=True, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['email', 'created_at'])]
+
+
+class ApplicationTrackingToken(models.Model):
+    """Personal, expiring link to one application; only the SHA-256 of the token is kept."""
+
+    application = models.ForeignKey(StudentApplication, on_delete=models.CASCADE, related_name='tracking_tokens')
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
 
 
 class StudentApplicationEvent(models.Model):

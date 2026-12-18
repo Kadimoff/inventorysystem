@@ -88,8 +88,9 @@
         {{ form.category }}
       </div>
       <div>
-        <label>İzləmə növü</label><br/>
+        <label for="{{ form.tracking_mode.id_for_label }}">İzləmə növü</label><br/>
         {{ form.tracking_mode }}
+        <div class="muted" style="margin-top:4px;font-size:12px;">Cihaz saatla rezerv olunur, stok məhsulu miqdarla istənilir.</div>
       </div>
       <div>
         <label>Ölçü vahidi</label><br/>
@@ -121,6 +122,18 @@
     <div style="margin-top:12px;">
       <label>Məhsulun təsviri</label><br/>
       {{ form.description }}
+    </div>
+    <div style="margin-top:12px;">
+      <label for="{{ form.usage_instructions.id_for_label }}">{{ form.usage_instructions.label }}</label><br/>
+      {{ form.usage_instructions }}
+    </div>
+    <div style="margin-top:12px;">
+      <label for="{{ form.reservable.id_for_label }}">{{ form.reservable.label }}</label>
+      {{ form.reservable }}
+    </div>
+    <div style="margin-top:12px;">
+      <label for="{{ form.training_required.id_for_label }}">{{ form.training_required.label }}</label>
+      {{ form.training_required }}
     </div>
     <div style="margin-top:12px;">
       <label>{{ form.is_active.label }}</label>

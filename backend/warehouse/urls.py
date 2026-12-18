@@ -2,6 +2,7 @@ from django.urls import path, re_path
 from . import views
 from . import views_announcements
 from . import views_applications
+from . import views_centers
 from . import views_tto
 from . import views_students_export
 
@@ -98,6 +99,11 @@ urlpatterns = [
     # Applications inbox (all student request kinds)
     path('tto/', views_tto.tto_dashboard, name='tto_dashboard'),
     path('applications/', views_applications.applications_inbox, name='applications_inbox'),
+    path('centers/', views_centers.centers_list, name='centers_list'),
+    path('centers/new/', views_centers.center_form, name='center_create'),
+    path('centers/<int:pk>/edit/', views_centers.center_form, name='center_edit'),
+    path('centers/<int:center_pk>/areas/', views_centers.work_area_save, name='work_area_create'),
+    path('centers/<int:center_pk>/areas/<int:pk>/', views_centers.work_area_save, name='work_area_edit'),
     path('applications/export/csv/', views_applications.applications_export_csv, name='applications_export_csv'),
     path('applications/<int:pk>/', views_applications.application_detail, name='application_detail'),
     path('applications/<int:pk>/review/', views_applications.application_review, name='application_review'),

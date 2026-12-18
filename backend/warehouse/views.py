@@ -362,6 +362,10 @@ def dashboard(request):
     flags = role_flags(request.user)
     if flags.get('is_student') and not flags.get('is_admin') and not flags.get('is_operator'):
         return student_dashboard(request)
+    from .context_processors import site_mode
+    if site_mode(request) == 'office' and can_access_section(request.user, 'applications'):
+        # office.* opens on the TTO dashboard; the warehouse dashboard lives on inventory.*
+        return redirect('/tto/')
     range_param = request.GET.get('range', '30')
     start_param = request.GET.get('start')
     end_param = request.GET.get('end')

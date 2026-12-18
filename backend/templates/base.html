@@ -933,20 +933,20 @@
         <button id="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="main-side-menu">Menyu</button>
       </div>
       <nav class="side-menu" id="main-side-menu" aria-label="Main sidebar menu">
-        {% if section_access.dashboard %}
+        {% if section_access.dashboard and site.inventory %}
           <a class="side-parent-link single {% if active_page == 'dashboard' %}active{% endif %}" href="/">
             <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
             <span class="side-label">Dashboard</span>
           </a>
         {% endif %}
-        {% if section_access.applications %}
+        {% if section_access.applications and site.office %}
           <a class="side-parent-link single {% if active_page == 'tto_dashboard' %}active{% endif %}" href="/tto/">
             <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>
             <span class="side-label">Startap və TTO paneli</span>
           </a>
         {% endif %}
 
-        {% if section_access.operations or section_access.handover or section_access.products %}
+        {% if site.inventory %}{% if section_access.operations or section_access.handover or section_access.products %}
           <div class="side-group">
             <button class="side-parent-link {% if active_page == 'operations' or active_page == 'handover' or active_page == 'products' %}active{% endif %}" type="button">
               <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
@@ -976,9 +976,11 @@
           </div>
         {% endif %}
 
-        {% if section_access.teams or section_access.students or section_access.ideas or section_access.programs or section_access.surveys or section_access.applications %}
+        {% endif %}
+
+        {% if site.office %}{% if section_access.teams or section_access.students or section_access.ideas or section_access.programs or section_access.surveys or section_access.applications %}
           <div class="side-group">
-            <button class="side-parent-link {% if active_page == 'teams' or active_page == 'students' or active_page == 'ideas' or active_page == 'programs' or active_page == 'surveys' or active_page == 'applications' %}active{% endif %}" type="button">
+            <button class="side-parent-link {% if active_page == 'teams' or active_page == 'students' or active_page == 'ideas' or active_page == 'programs' or active_page == 'surveys' or active_page == 'centers' or active_page == 'applications' %}active{% endif %}" type="button">
               <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
               <span class="side-label">İcma və resurslar</span>
               <svg class="side-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -1016,6 +1018,10 @@
                     <span class="side-badge" title="Gözləyən müraciətlər">{{ applications_pending_count }}</span>
                   {% endif %}
                 </a>
+                <a class="side-link sub {% if active_page == 'centers' %}active{% endif %}" href="/centers/">
+                  <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+                  Məkanlar və zonalar
+                </a>
               {% endif %}
               {% if section_access.surveys %}
                 <a class="side-link sub {% if active_page == 'surveys' %}active{% endif %}" href="/surveys/">
@@ -1027,7 +1033,9 @@
           </div>
         {% endif %}
 
-        {% if section_access.suppliers or section_access.purchases or section_access.extract %}
+        {% endif %}
+
+        {% if site.inventory %}{% if section_access.suppliers or section_access.purchases or section_access.extract %}
           <div class="side-group">
             <button class="side-parent-link {% if active_page == 'suppliers' or active_page == 'purchases' or active_page == 'extract' %}active{% endif %}" type="button">
               <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
@@ -1061,7 +1069,9 @@
           </div>
         {% endif %}
 
-        {% if section_access.notifications or roles.is_admin and section_access.news_admin or roles.is_admin and section_access.events_admin or section_access.announcements_admin %}
+        {% endif %}
+
+        {% if site.office %}{% if section_access.notifications or roles.is_admin and section_access.news_admin or roles.is_admin and section_access.events_admin or section_access.announcements_admin %}
           <div class="side-group">
             <button class="side-parent-link {% if active_page == 'notifications' or active_page == 'news_admin' or active_page == 'events_admin' or active_page == 'content_admin' or active_page == 'announcements_admin' %}active{% endif %}" type="button">
               <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -1092,6 +1102,20 @@
               {% endif %}
             </div>
           </div>
+        {% endif %}
+
+        {% endif %}
+
+        {% if site.mode == 'office' and site.inventory_url %}
+          <a class="side-parent-link single" href="{{ site.inventory_url }}/">
+            <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            <span class="side-label">İnventar sistemi ↗</span>
+          </a>
+        {% elif site.mode == 'inventory' and site.office_url and section_access.applications %}
+          <a class="side-parent-link single" href="{{ site.office_url }}/tto/">
+            <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>
+            <span class="side-label">TTO ofisi ↗</span>
+          </a>
         {% endif %}
 
         {% if roles.is_admin and section_access.audit or roles.is_admin and section_access.users or roles.is_admin and section_access.settings %}
@@ -1130,7 +1154,7 @@
         <div class="topbar">
           <div class="actions">
             <a class="btn-outline back-btn" href="/" data-back="1">← Geri</a>
-            {% if section_access.products %}
+            {% if section_access.products and site.inventory %}
               {% if roles.is_admin or roles.is_operator %}
                 <a class="btn" href="/products/new/">Yeni Məhsul</a>
               {% endif %}

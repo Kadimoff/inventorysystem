@@ -71,6 +71,7 @@ from .permissions import ROLE_STUDENT
 from . import application_receipts
 from . import mail_outbox
 from . import student_applications as application_service
+from . import reservations
 
 
 JWT_AUTH = [JWTAuthentication]
@@ -1382,11 +1383,19 @@ def _serialize_student_application(row):
         'can_edit': application_service.can_student_edit(row),
         'can_submit': application_service.can_student_submit(row),
         'can_withdraw': application_service.can_student_withdraw(row),
+        'reservation': (
+            reservations.serialize_details(row.reservation)
+            if row.category == StudentApplication.Category.RESERVATION and hasattr(row, 'reservation') else None
+        ),
     }
 
 
 def _student_application_queryset(student):
-    return StudentApplication.objects.filter(student=student).select_related('team').prefetch_related('events')
+    return (
+        StudentApplication.objects.filter(student=student)
+        .select_related('team', 'reservation', 'reservation__center')
+        .prefetch_related('events')
+    )
 
 
 # Columns a student's edit may write; status, review and assignment are the office's.
@@ -1409,6 +1418,10 @@ def _apply_student_application_fields(row, data, files, student, *, creating):
         category = str(data.get('category') or '').strip()
         if category not in StudentApplication.Category.values:
             return {'category': ['Kateqoriya seçin.']}, 'validation_error'
+        reservation = StudentApplication.Category.RESERVATION
+        if (category == reservation) != (not creating and row.category == reservation):
+            # a reservation has its own form and rows (ReservationDetails); it is never made or unmade here
+            return {'category': ['Rezervasiya müraciəti ayrıca forma ilə göndərilir.']}, 'validation_error'
         row.category = category
     if creating or 'title' in data:
         title = str(data.get('title') or '').strip()

@@ -1,3 +1,5 @@
+from django.conf import settings
+
 from .permissions import (
     WEB_SECTION_DEFINITIONS,
     can_access_section,
@@ -6,12 +8,32 @@ from .permissions import (
 from .models import Notification, Student
 
 
+def site_mode(request):
+    """'office' or 'inventory' on the configured hosts, '' (both sites) anywhere else."""
+    try:
+        host = request.get_host().split(':', 1)[0].lower()
+    except Exception:
+        return ''
+    if host in getattr(settings, 'OFFICE_HOSTS', ()):
+        return 'office'
+    if host in getattr(settings, 'INVENTORY_HOSTS', ()):
+        return 'inventory'
+    return ''
+
+
 def roles(request):
     context = {
         'roles': {},
         'section_access': {},
         'current_student': None,
         'applications_pending_count': 0,
+        'site': {
+            'mode': site_mode(request),
+            'office': site_mode(request) != 'inventory',
+            'inventory': site_mode(request) != 'office',
+            'office_url': getattr(settings, 'OFFICE_PUBLIC_URL', ''),
+            'inventory_url': getattr(settings, 'INVENTORY_PUBLIC_URL', ''),
+        },
     }
     if request.user.is_authenticated:
         context['roles'] = role_flags(request.user)
