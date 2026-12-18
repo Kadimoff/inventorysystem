@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/components/providers";
@@ -91,8 +91,8 @@ function SpotlightLink({ href, label }: { href: string; label: string }) {
 
 function SpotlightBlock({ spotlight }: { spotlight: Spotlight }) {
   return (
-    <section className="wrap section-after-band" aria-labelledby="spotlight-title">
-      <article className="spotlight" data-media={spotlight.media_url ? "image" : "none"}>
+    <section id="spotlight" className="wrap section-after-band" aria-labelledby="spotlight-title">
+      <article className="spotlight">
         <div className="spotlight-copy">
           {spotlight.eyebrow ? (
             <span className="tag" data-tone="live">{spotlight.eyebrow}</span>
@@ -106,22 +106,6 @@ function SpotlightBlock({ spotlight }: { spotlight: Spotlight }) {
             </div>
           ) : null}
         </div>
-        {spotlight.media_url ? (
-          // posters carry their own text and small print: shown whole, opened full size on click
-          <a
-            className="spotlight-media"
-            href={spotlight.media_url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <RemoteImage
-              src={spotlight.media_url}
-              alt=""
-              sizes="(max-width: 1024px) 100vw, 40vw"
-            />
-            <span className="sr-only">Şəkli tam ölçüdə aç (yeni pəncərədə)</span>
-          </a>
-        ) : null}
       </article>
     </section>
   );
@@ -305,34 +289,55 @@ export default function Home() {
             </p>
             <StartApplication categories={cats} />
           </div>
-          <figure
-            className="medallion-field"
-            aria-label={
-              programs.length
-                ? `Açıq proqramlar: ${programs.map((program) => program.name).join(", ")}`
-                : "Hazırda açıq proqram yoxdur"
-            }
-          >
-            {boot.isLoading ? null : (
-              <CartoonField seeds={programs.map((program) => program.slug)} />
-            )}
-            <figcaption className="medallion-legend">
-              {boot.isLoading ? (
-                <span>Proqramlar yüklənir…</span>
-              ) : nearest ? (
-                <>
-                  <Link href={`/programs/${nearest.slug}`}>
-                    <strong>{nearest.name}</strong>
-                  </Link>
-                  <span className="num">
-                    {deadlineLabel(nearest.application_deadline)}
-                  </span>
-                </>
-              ) : (
-                <span>Açıq proqram yoxdur</span>
+          {spotlight?.media_url ? (
+            // the current campaign's poster is the first thing seen (user, 2026-12-18)
+            <figure className="hero-poster">
+              <a href={spotlight.media_url} target="_blank" rel="noopener noreferrer">
+                <RemoteImage
+                  src={spotlight.media_url}
+                  alt={`${spotlight.title}: afişa`}
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                  priority
+                />
+                <span className="sr-only"> (tam ölçüdə, yeni pəncərədə)</span>
+              </a>
+              <figcaption>
+                {spotlight.eyebrow ? <strong>{spotlight.eyebrow}</strong> : null}
+                <a href="#spotlight">
+                  Ətraflı <ArrowDown size={15} aria-hidden="true" />
+                </a>
+              </figcaption>
+            </figure>
+          ) : (
+            <figure
+              className="medallion-field"
+              aria-label={
+                programs.length
+                  ? `Açıq proqramlar: ${programs.map((program) => program.name).join(", ")}`
+                  : "Hazırda açıq proqram yoxdur"
+              }
+            >
+              {boot.isLoading ? null : (
+                <CartoonField seeds={programs.map((program) => program.slug)} />
               )}
-            </figcaption>
-          </figure>
+              <figcaption className="medallion-legend">
+                {boot.isLoading ? (
+                  <span>Proqramlar yüklənir…</span>
+                ) : nearest ? (
+                  <>
+                    <Link href={`/programs/${nearest.slug}`}>
+                      <strong>{nearest.name}</strong>
+                    </Link>
+                    <span className="num">
+                      {deadlineLabel(nearest.application_deadline)}
+                    </span>
+                  </>
+                ) : (
+                  <span>Açıq proqram yoxdur</span>
+                )}
+              </figcaption>
+            </figure>
+          )}
         </section>
 
         {spotlight ? <SpotlightBlock spotlight={spotlight} /> : null}
