@@ -1,0 +1,133 @@
+# Production stack on Coolify (169.58.163.254). Only `nginx` gets domains:
+#   https://aziinnovation.com, www., office., inventory.  (see deploy/nginx/aziinnovation.conf)
+# Secrets (POSTGRES_PASSWORD, DJANGO_SECRET_KEY, EMAIL_HOST_PASSWORD) are Coolify environment variables.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
+      DJANGO_DEBUG: "0"
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-aziinnovation.com,www.aziinnovation.com,office.aziinnovation.com,inventory.aziinnovation.com,web,127.0.0.1,localhost}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-https://aziinnovation.com,https://office.aziinnovation.com,https://inventory.aziinnovation.com}
+      DATABASE_URL: postgresql://inventory:${POSTGRES_PASSWORD}@db:5432/inventory
+      DB_CONN_MAX_AGE: "60"
+      DB_ATOMIC_REQUESTS: "1"
+      REDIS_URL: redis://redis:6379/1
+      REDIS_KEY_PREFIX: inventory
+      FRONTEND_PUBLIC_URL: ${FRONTEND_PUBLIC_URL:-https://aziinnovation.com}
+      OFFICE_HOSTS: office.aziinnovation.com
+      INVENTORY_HOSTS: inventory.aziinnovation.com
+      OFFICE_PUBLIC_URL: https://office.aziinnovation.com
+      INVENTORY_PUBLIC_URL: https://inventory.aziinnovation.com
+      API_CORS_ALLOWED_ORIGINS: https://aziinnovation.com
+      API_V2_COOKIE_SECURE: "1"
+      API_V2_COOKIE_SAMESITE: Lax
+      API_RATE_LIMIT_PER_MINUTE: "120"
+      EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
+      EMAIL_HOST: ${EMAIL_HOST:-mail.yuxa.az}
+      EMAIL_PORT: ${EMAIL_PORT:-465}
+      EMAIL_USE_SSL: "1"
+      EMAIL_USE_TLS: "0"
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-no-reply@aziinnovation.com}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_TIMEOUT: "20"
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-ADNSU İnnovasiya <no-reply@aziinnovation.com>}
+      STUDENT_APPLICATION_EMAILS: "1"
+      NOTIFICATION_MAIL_ASYNC: "1"
+      SESSION_COOKIE_SECURE: "1"
+      CSRF_COOKIE_SECURE: "1"
+      # Traefik redirects to https; Django must still answer the portal's internal http calls
+      SECURE_SSL_REDIRECT: "0"
+      SECURE_HSTS_SECONDS: "2592000"
+      USE_X_FORWARDED_PROTO: "1"
+      # Traefik + nginx
+      TRUSTED_PROXY_COUNT: "2"
+      STATIC_ROOT: /app/staticfiles
+      MEDIA_ROOT: /app/media
+      PRIVATE_MEDIA_ROOT: /app/private_media
+      RUN_MIGRATIONS: "1"
+      RUN_COLLECTSTATIC: "1"
+    volumes:
+      - static_files:/app/staticfiles
+      - media_files:/app/media
+      - private_media:/app/private_media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v2/health/', timeout=5)"]
+      interval: 20s
+      timeout: 6s
+      retries: 6
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${PUBLIC_API_BASE_URL:-https://aziinnovation.com/api/v2}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      API_INTERNAL_URL: http://web:8000/api/v2
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 6s
+      retries: 6
+      start_period: 30s
+
+  nginx:
+    build:
+      context: ./deploy/nginx
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    volumes:
+      - static_files:/var/www/static:ro
+      - media_files:/var/www/media:ro
+    depends_on:
+      web:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  static_files:
+  media_files:
+  private_media:

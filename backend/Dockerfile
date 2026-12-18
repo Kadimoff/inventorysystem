@@ -13,7 +13,9 @@ RUN python -m pip install --upgrade pip && \
 
 COPY . /app
 
+# volume mount points exist in the image, so fresh named volumes are owned by appuser
 RUN useradd --create-home --shell /bin/bash appuser && \
+    mkdir -p /app/staticfiles /app/media /app/private_media && \
     chmod +x /app/deploy/entrypoint.sh && \
     chown -R appuser:appuser /app
 
