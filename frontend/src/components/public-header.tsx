@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "./providers";
-import { Band, BrandMark } from "./ui/motif";
+import { ThemeToggle } from "./theme-toggle";
+import { BrandMark } from "./ui/motif";
 
 const NAV = [
   ["/rezervasiya", "Rezervasiya"],
@@ -15,12 +16,12 @@ const NAV = [
   ["/events", "Tədbirlər"],
 ] as const;
 
-export function Brand({ sub = "ASOIU Startap və TTO" }: { sub?: string }) {
+export function Brand({ sub = "Startap və Texnologiya Transferi Ofisi" }: { sub?: string }) {
   return (
-    <Link className="brand" href="/" aria-label="Innovation Hub, ana səhifə">
+    <Link className="brand" href="/" aria-label="ADNSU İnnovasiya Platforması, ana səhifə">
       <BrandMark />
       <span className="brand-name">
-        <strong>Innovation Hub</strong>
+        <strong>ADNSU İnnovasiya</strong>
         <span>{sub}</span>
       </span>
     </Link>
@@ -58,8 +59,10 @@ export function PublicHeader() {
               {label}
             </Link>
           ))}
+          <ThemeToggle variant="menu" />
         </nav>
         <div className="site-actions">
+          <ThemeToggle />
           <Link
             className="btn btn-quiet btn-hide-sm"
             href={user ? "/portal/dashboard" : "/login"}
@@ -106,7 +109,6 @@ export function PublicFooter() {
   const year = new Date().getFullYear();
   return (
     <footer className="site-footer">
-      <Band id="footer" />
       <div className="wrap site-footer-grid">
         <div className="stack">
           <Brand />
@@ -154,8 +156,8 @@ export function PublicFooter() {
         </div>
       </div>
       <div className="wrap site-footer-base">
-        <span>© {year} ASOIU Startap və TTO</span>
-        <span>Innovation Hub tələbə portalı</span>
+        <span>© {year} ADNSU Startap və Texnologiya Transferi Ofisi</span>
+        <span>ADNSU İnnovasiya Platforması</span>
       </div>
     </footer>
   );

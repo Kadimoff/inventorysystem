@@ -11,8 +11,12 @@ import { useEffect, useRef } from "react";
  * cursor drags the field elastically; when the cursor stops (or the button is
  * released) the velocity decays and the field springs back.
  *
- * - WebGL1; without WebGL nothing is drawn and the navy html background shows.
- * - Dark and light palettes (`html[data-theme="light"]` switches to light).
+ * - WebGL1; without WebGL nothing is drawn and the plain html background
+ *   (--background: navy, or the light ground) shows.
+ * - Dark and light palettes: `:root[data-theme="light"]` (theme toggle)
+ *   switches to pale sky / mint / sand blobs on a cool near-white ground.
+ *   The theme is read every frame, and a theme change redraws the static
+ *   frame too, so a switch never needs a reload.
  * - Pauses while the tab is hidden; a single static frame under
  *   prefers-reduced-motion.
  * - DPR capped at 1.5.
@@ -89,14 +93,18 @@ void main() {
   float vig = smoothstep(1.15, 0.25, length(p));
   col *= mix(0.55, 1.0, vig);
 
-  // Light composition: warm cream + soft emerald flow + faint gold.
-  vec3 CREAM = vec3(0.975, 0.972, 0.955);
-  vec3 SAGE  = vec3(0.890, 0.935, 0.855);
-  vec3 light = mix(CREAM, SAGE, f * 0.45);
-  light = mix(light, EMERALD, smoothstep(0.45, 0.95, f) * 0.28);
-  light = mix(light, GOLD * 0.6 + 0.4, pow(1.0 - uv.y, 3.5) * 0.08);
-  light += (EMERALD + 0.25) * glow * 0.22;
-  light *= mix(0.93, 1.0, vig);
+  // Light composition: pale sky, mint and sand blobs on a cool near-white.
+  // Darkest pixel (mint at the vignette edge) stays light enough that, under
+  // the 40% scrim, --text-faint keeps >= 5:1 (globals.css light block).
+  vec3 BASE = vec3(0.958, 0.970, 0.982);
+  vec3 SKY  = vec3(0.855, 0.915, 0.972);
+  vec3 MINT = vec3(0.835, 0.935, 0.885);
+  vec3 SAND = vec3(0.972, 0.935, 0.850);
+  vec3 light = mix(BASE, SKY, smoothstep(0.0, 0.55, f) * 0.75);
+  light = mix(light, MINT, smoothstep(0.45, 0.95, f) * 0.85);
+  light = mix(light, SAND, pow(1.0 - uv.y, 2.5) * 0.45);
+  light = mix(light, MINT, clamp(glow * 0.8, 0.0, 0.6));
+  light *= mix(0.95, 1.0, vig);
   col = mix(light, col, u_dark);
 
   gl_FragColor = vec4(col, 1.0);
@@ -263,6 +271,16 @@ export function ShaderBackground() {
       }, 120);
     };
 
+    // the theme toggle flips <html data-theme>: the animated loop picks it up
+    // on its next frame, the static (reduced-motion) frame is drawn again
+    const themeObserver = new MutationObserver(() => {
+      if (reducedMotion) render(0);
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("mousemove", onMouseMove, { passive: true });
     window.addEventListener("mousedown", onMouseDown);
@@ -274,6 +292,7 @@ export function ShaderBackground() {
       running = false;
       cancelAnimationFrame(rafId);
       window.clearTimeout(resizeTimer);
+      themeObserver.disconnect();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mousedown", onMouseDown);

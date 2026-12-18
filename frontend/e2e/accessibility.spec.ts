@@ -6,12 +6,21 @@ import { QA, expect, loginPortal, test } from "./support";
  * Every public and portal page passes axe with all its rules, colour contrast
  * included: one scan per route, failures listed per route with the offending
  * selectors. (2026-12-16: 0 violations on all 28 routes; keep it that way.)
+ *
+ * Each suite runs twice: in the default dark theme and in the light glass
+ * theme (localStorage "innovation-theme" = "light", set before every
+ * navigation; every scan checks <html data-theme> really switched).
  */
 
 type Finding = { rule: string; impact: string; targets: string[] };
+type Theme = "dark" | "light";
 
-async function scan(page: Page, route: string): Promise<Finding[]> {
+const THEMES: Theme[] = ["dark", "light"];
+
+async function scan(page: Page, route: string, theme: Theme): Promise<Finding[]> {
   await page.goto(route, { waitUntil: "networkidle" });
+  const applied = await page.evaluate(() => document.documentElement.dataset.theme || "dark");
+  expect(applied, `theme on ${route}`).toBe(theme);
   const results = await new AxeBuilder({ page }).analyze();
   return results.violations.map((item) => ({
     rule: item.id,
@@ -20,10 +29,10 @@ async function scan(page: Page, route: string): Promise<Finding[]> {
   }));
 }
 
-async function scanAll(page: Page, routes: string[]) {
+async function scanAll(page: Page, routes: string[], theme: Theme) {
   const failures: Record<string, Finding[]> = {};
   for (const route of routes) {
-    const found = await scan(page, route);
+    const found = await scan(page, route, theme);
     if (found.length) failures[route] = found;
   }
   return failures;
@@ -46,46 +55,55 @@ async function firstLink(page: Page, list: string, pattern: RegExp) {
   return hrefs.find((href) => pattern.test(href));
 }
 
-test("public pages have no automated accessibility violations", async ({ page }) => {
-  test.setTimeout(180_000);
-  const routes = ["/", "/news", "/events", "/announcements", "/programs", "/login", "/register", "/forgot-password", "/reset-password", "/rezervasiya", "/rezervasiya/prototip-lab", "/track/kohne-link"];
-  for (const [list, kind] of [["/news", "news"], ["/events", "events"], ["/announcements", "announcements"], ["/programs", "programs"]]) {
-    const slug = await firstSlug(page, kind);
-    if (slug) routes.push(`${list}/${slug}`);
-  }
-  expect(await scanAll(page, routes)).toEqual({});
-});
+for (const theme of THEMES) {
+  test.describe(`${theme} theme`, () => {
+    test.beforeEach(async ({ page }) => {
+      if (theme === "light")
+        await page.addInitScript(() => localStorage.setItem("innovation-theme", "light"));
+    });
 
-test("portal pages have no automated accessibility violations", async ({ page }) => {
-  test.setTimeout(240_000);
-  await loginPortal(page);
-  await expect(page).toHaveURL(/\/portal\//);
-  const routes = [
-    "/portal/dashboard", "/portal/applications", "/portal/applications/new", "/portal/programs",
-    "/portal/teams", "/portal/ideas", "/portal/resources", "/portal/surveys", "/portal/notifications",
-    "/portal/profile", "/portal/account",
-  ];
-  for (const [list, pattern] of [
-    ["/portal/applications", /^\/portal\/applications\/\d+$/],
-    ["/portal/programs", /^\/portal\/programs\/applications\/\d+$/],
-    ["/portal/teams", /^\/portal\/teams\/\d+$/],
-    ["/portal/surveys", /^\/portal\/surveys\/\d+$/],
-  ] as const) {
-    const detail = await firstLink(page, list, pattern);
-    if (detail) routes.push(detail);
-  }
-  expect(await scanAll(page, routes)).toEqual({});
-});
+    test("public pages have no automated accessibility violations", async ({ page }) => {
+      test.setTimeout(180_000);
+      const routes = ["/", "/news", "/events", "/announcements", "/programs", "/login", "/register", "/forgot-password", "/reset-password", "/rezervasiya", "/rezervasiya/prototip-lab", "/track/kohne-link"];
+      for (const [list, kind] of [["/news", "news"], ["/events", "events"], ["/announcements", "announcements"], ["/programs", "programs"]]) {
+        const slug = await firstSlug(page, kind);
+        if (slug) routes.push(`${list}/${slug}`);
+      }
+      expect(await scanAll(page, routes, theme)).toEqual({});
+    });
 
-test("@mobile public and portal pages have no automated accessibility violations", async ({ page }) => {
-  test.setTimeout(240_000);
-  const publicRoutes = ["/", "/news", "/programs", "/login", "/register"];
-  const failures = await scanAll(page, publicRoutes);
-  await loginPortal(page);
-  await expect(page).toHaveURL(/\/portal\//);
-  Object.assign(
-    failures,
-    await scanAll(page, ["/portal/dashboard", "/portal/applications", "/portal/applications/new", "/portal/programs", "/portal/profile"]),
-  );
-  expect(failures).toEqual({});
-});
+    test("portal pages have no automated accessibility violations", async ({ page }) => {
+      test.setTimeout(240_000);
+      await loginPortal(page);
+      await expect(page).toHaveURL(/\/portal\//);
+      const routes = [
+        "/portal/dashboard", "/portal/applications", "/portal/applications/new", "/portal/programs",
+        "/portal/teams", "/portal/ideas", "/portal/resources", "/portal/surveys", "/portal/notifications",
+        "/portal/profile", "/portal/account",
+      ];
+      for (const [list, pattern] of [
+        ["/portal/applications", /^\/portal\/applications\/\d+$/],
+        ["/portal/programs", /^\/portal\/programs\/applications\/\d+$/],
+        ["/portal/teams", /^\/portal\/teams\/\d+$/],
+        ["/portal/surveys", /^\/portal\/surveys\/\d+$/],
+      ] as const) {
+        const detail = await firstLink(page, list, pattern);
+        if (detail) routes.push(detail);
+      }
+      expect(await scanAll(page, routes, theme)).toEqual({});
+    });
+
+    test("@mobile public and portal pages have no automated accessibility violations", async ({ page }) => {
+      test.setTimeout(240_000);
+      const publicRoutes = ["/", "/news", "/programs", "/login", "/register"];
+      const failures = await scanAll(page, publicRoutes, theme);
+      await loginPortal(page);
+      await expect(page).toHaveURL(/\/portal\//);
+      Object.assign(
+        failures,
+        await scanAll(page, ["/portal/dashboard", "/portal/applications", "/portal/applications/new", "/portal/programs", "/portal/profile"], theme),
+      );
+      expect(failures).toEqual({});
+    });
+  });
+}

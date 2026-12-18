@@ -1,0 +1,35 @@
+/* ==========================================================================
+   Light glass theme: fixes for colours the page stylesheets write literally.
+
+   Almost everything follows the role tokens re-mapped in globals.css
+   (:root[data-theme="light"]). This file only corrects the few dark-only
+   literals in home.css / portal.css and the hero's gradient text, so those
+   stylesheets stay untouched. Imported by app/layout.tsx after the others;
+   the [data-theme="light"] prefix outranks the original rule wherever it
+   loads (home.css and reserve.css load later, with their pages).
+   ========================================================================== */
+
+/* hero headline word: the dark stops (L 0.62–0.82) wash out on the light
+   ground; these keep >= 4:1 on the page and on glass (large text needs 3:1) */
+[data-theme="light"] .animated-gradient-text {
+  background-image: linear-gradient(
+    100deg,
+    oklch(0.48 0.12 162),
+    oklch(0.52 0.13 158),
+    oklch(0.54 0.12 72),
+    oklch(0.5 0.12 165)
+  );
+}
+
+/* home.css .start-option: 10% white hover fill is invisible on white glass
+   (unchecked only: the checked option keeps its emerald fill) */
+[data-theme="light"] .start-option:hover input:not(:checked) + span {
+  background: var(--tint-strong);
+}
+
+/* portal.css .sticky-actions: black upward shadow reads as a smudge on light */
+[data-theme="light"] .sticky-actions {
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 -12px 32px -16px oklch(0.3 0.05 255 / 24%);
+}

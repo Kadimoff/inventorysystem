@@ -8,7 +8,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/components/providers";
 import { PublicFooter, PublicHeader } from "@/components/public-header";
-import { Band, CartoonField, Goel } from "@/components/ui/motif";
+import { CartoonField, Goel } from "@/components/ui/motif";
 import { KnotTrack } from "@/components/ui/knot-track";
 import { Empty, LoadingRows, PageError } from "@/components/status";
 import { RemoteImage } from "@/components/remote-image";
@@ -323,8 +323,6 @@ export default function Home() {
             </figcaption>
           </figure>
         </section>
-
-        <Band id="hero" />
 
         {spotlight ? <SpotlightBlock spotlight={spotlight} /> : null}
 

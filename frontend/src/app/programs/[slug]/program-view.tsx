@@ -10,7 +10,6 @@ import {
 } from "@/components/public-detail";
 import { PublicFooter, PublicHeader } from "@/components/public-header";
 import { Cover, fitTitle } from "@/components/public-list";
-import { Band } from "@/components/ui/motif";
 import { api } from "@/lib/api";
 import { deadlineLabel, formatDateTime } from "@/lib/format";
 import {
@@ -112,7 +111,7 @@ export function ProgramView({ slug }: { slug: string }) {
                 priority
               />
             </section>
-            <Band id="program-detail" className="pub-band" />
+            <div className="pub-band" aria-hidden="true" />
             <div className="wrap pub-detail-grid">
               <div className="pub-detail-main pub-chapters">
                 <section aria-labelledby="program-about">

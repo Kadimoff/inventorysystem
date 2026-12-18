@@ -1,9 +1,11 @@
 /* ==========================================================================
-   Innovation Hub · ASOIU Startap və TTO
+   ADNSU İnnovasiya Platforması · Startap və Texnologiya Transferi Ofisi
    Visual language taken from SSC (Student Startup Community): deep navy,
    emerald primary, soft gold accent, glass surfaces over a WebGL shader.
-   Dark is the default; the light set stays available behind
-   html[data-theme="light"].
+   Dark is the default; the light glass theme is opt-in through
+   :root[data-theme="light"] (components/theme-toggle.tsx, stored in
+   localStorage "innovation-theme" and applied before first paint by
+   app/layout.tsx). Light fixes for page stylesheets: styles/theme-light.css.
    ========================================================================== */
 
 /* ---------- SSC palette (OKLCH, same values as SSC src/styles.css) ---------- */
@@ -39,6 +41,10 @@
     0 0 0 1px color-mix(in oklch, var(--accent) 28%, transparent),
     0 8px 36px -10px color-mix(in oklch, var(--accent) 50%, transparent);
   --shadow-card: 0 12px 40px -18px oklch(0 0 0 / 60%);
+  /* the sticky site header */
+  --shadow-header: 0 10px 40px -12px oklch(0 0 0 / 45%);
+  /* things that float above the page: toasts, the mobile menu panel */
+  --shadow-pop: 0 18px 40px -16px oklch(0 0 0 / 70%);
 
   /* share of the background colour laid over the shader so body text keeps
      WCAG AA on its brightest emerald band (see components/shader-background.tsx) */
@@ -55,6 +61,8 @@
   --surface-sunk: var(--muted);
   --surface-field: oklch(1 0 0 / 4%);
   --tint: oklch(1 0 0 / 6%);
+  /* hover fill of outline buttons, skeleton shimmer */
+  --tint-strong: oklch(1 0 0 / 10%);
 
   --action: var(--primary);
   --action-hover: oklch(0.76 0.15 162);
@@ -110,43 +118,57 @@
   color-scheme: dark;
 }
 
-/* SSC light set, kept for later; not shipped (no toggle yet) */
-html[data-theme="light"] {
-  --background: oklch(0.985 0.004 255);
-  --foreground: oklch(0.18 0.03 255);
-  --card: oklch(1 0 0);
-  --primary: oklch(0.55 0.17 162);
+/* ---------- light glass theme ----------
+   Opt-in (theme toggle). Same roles, re-mapped for a light, slightly cool
+   ground: frosted white glass, navy text, emerald and gold darkened for text.
+   Measured contrast (worst case = the darkest mint pixel of the light shader
+   under the 40% scrim, with 62% white glass on top):
+     --text 14.6:1, --text-soft 8.1:1, --text-faint 5.3:1 on the page;
+     on glass 16.7 / 9.2 / 6.0; --action-ink 5.2, --turn-ink 5.4,
+     --danger-ink 5.3 (lowest, on the page); --on-action on --action 5.4:1.
+   Knots and fills (--ink, --turn, --danger) keep >= 3:1 against glass. */
+:root[data-theme="light"] {
+  --background: oklch(0.972 0.008 240);
+  --foreground: oklch(0.2 0.035 255);
+  --card: oklch(0.995 0.002 240);
+  --primary: oklch(0.5 0.12 162);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.012 255);
-  --secondary-foreground: oklch(0.27 0.04 255);
-  --muted: oklch(0.965 0.008 255);
-  --muted-foreground: oklch(0.5 0.025 255);
-  --accent: oklch(0.78 0.14 80);
-  --accent-foreground: oklch(0.22 0.05 84);
-  --destructive: oklch(0.58 0.22 27);
-  --border: oklch(0.9 0.014 255);
-  --input: var(--border);
-  --glass-bg: oklch(1 0 0 / 55%);
-  --glass-border: oklch(1 0 0 / 60%);
-  --glass-blur: 16px;
-  --glass-highlight: oklch(1 0 0 / 70%);
+  --secondary: oklch(0.94 0.012 250);
+  --secondary-foreground: oklch(0.25 0.04 255);
+  --muted: oklch(0.955 0.008 250);
+  --muted-foreground: oklch(0.48 0.025 255);
+  --accent: oklch(0.74 0.15 78);
+  --accent-foreground: oklch(0.25 0.06 70);
+  --destructive: oklch(0.56 0.2 27);
+  --border: oklch(0.2 0.035 255 / 12%);
+  --input: oklch(0.2 0.035 255 / 28%);
+
+  --glass-bg: oklch(1 0 0 / 62%);
+  --glass-border: oklch(0.3 0.04 255 / 13%);
+  --glass-highlight: oklch(1 0 0 / 90%);
   --glow-primary:
     0 0 0 1px color-mix(in oklch, var(--primary) 30%, transparent),
-    0 8px 30px -8px color-mix(in oklch, var(--primary) 45%, transparent);
+    0 8px 26px -10px color-mix(in oklch, var(--primary) 45%, transparent);
   --glow-accent:
-    0 0 0 1px color-mix(in oklch, var(--accent) 30%, transparent),
-    0 8px 30px -8px color-mix(in oklch, var(--accent) 45%, transparent);
-  --shadow-card: 0 12px 40px -18px oklch(0.18 0.03 255 / 30%);
-  --shader-scrim: 35%;
+    0 0 0 1px color-mix(in oklch, var(--accent) 35%, transparent),
+    0 8px 26px -10px color-mix(in oklch, var(--accent) 45%, transparent);
+  --shadow-card:
+    0 1px 2px oklch(0.3 0.04 255 / 6%),
+    0 14px 36px -18px oklch(0.3 0.05 255 / 28%);
+  --shadow-header: 0 8px 30px -16px oklch(0.3 0.05 255 / 22%);
+  --shadow-pop: 0 18px 40px -16px oklch(0.3 0.05 255 / 30%);
+  --shader-scrim: 40%;
 
-  --text-soft: oklch(0.4 0.03 255);
-  --rule-strong: oklch(0.18 0.03 255 / 30%);
-  --surface-field: oklch(1 0 0 / 70%);
-  --tint: oklch(0.18 0.03 255 / 5%);
-  --action-hover: oklch(0.5 0.16 162);
-  --action-ink: oklch(0.45 0.14 162);
-  --turn-ink: oklch(0.45 0.1 70);
-  --danger-ink: oklch(0.5 0.2 27);
+  --text-soft: oklch(0.38 0.03 255);
+  --rule-strong: oklch(0.2 0.035 255 / 28%);
+  --surface-field: oklch(1 0 0 / 72%);
+  --tint: oklch(0.25 0.04 255 / 5%);
+  --tint-strong: oklch(0.25 0.04 255 / 9%);
+  --action-hover: oklch(0.45 0.11 162);
+  --action-ink: oklch(0.47 0.11 162);
+  --turn: oklch(0.63 0.14 70);
+  --turn-ink: oklch(0.48 0.1 65);
+  --danger-ink: oklch(0.5 0.19 27);
 
   color-scheme: light;
 }
@@ -301,7 +323,7 @@ textarea {
   background: var(--glass-bg);
   border-color: var(--glass-border);
   backdrop-filter: blur(var(--glass-blur)) saturate(165%);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 40px -12px oklch(0 0 0 / 45%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-header);
 }
 
 .animated-gradient-text {
@@ -501,7 +523,7 @@ p {
 
 .btn:hover {
   --btn-border: color-mix(in oklch, var(--foreground) 34%, transparent);
-  --btn-bg: oklch(1 0 0 / 10%);
+  --btn-bg: var(--tint-strong);
 }
 
 .btn svg {
@@ -1033,12 +1055,12 @@ button.ledger-row:hover {
   color: var(--text);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 40px -12px oklch(0 0 0 / 70%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-pop);
   animation: rise 360ms var(--ease-out);
 }
 
 .skeleton {
-  background: linear-gradient(90deg, var(--tint) 0%, oklch(1 0 0 / 12%) 50%, var(--tint) 100%);
+  background: linear-gradient(90deg, var(--tint) 0%, var(--tint-strong) 50%, var(--tint) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
   border-radius: var(--radius-sm);
@@ -1157,7 +1179,7 @@ button.ledger-row:hover {
   background: var(--glass-bg);
   border-bottom: 1px solid var(--glass-border);
   backdrop-filter: blur(var(--glass-blur)) saturate(165%);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 40px -12px oklch(0 0 0 / 45%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-header);
 }
 
 .site-header-row {
@@ -1251,11 +1273,35 @@ button.ledger-row:hover {
   display: none;
 }
 
+/* theme toggle (components/theme-toggle.tsx): both faces are in the markup,
+   the current theme shows one, so icon and name are right before hydration */
+.btn.theme-toggle {
+  width: 44px;
+  padding: 0;
+}
+.theme-face {
+  display: contents;
+}
+.theme-face[data-face="light"],
+:root[data-theme="light"] .theme-face[data-face="dark"] {
+  display: none;
+}
+:root[data-theme="light"] .theme-face[data-face="light"] {
+  display: contents;
+}
+/* pushed to the right in rows that space their ends apart */
+.mobile-top .theme-toggle,
+.portal-solo > header .theme-toggle {
+  margin-left: auto;
+}
+/* the mobile-menu row; wide screens use the header icon button */
+.theme-toggle-menu {
+  display: none;
+}
+
+/* the footer continues the page: no rule, no separate sheet */
 .site-footer {
   margin-top: var(--s-9);
-  background: color-mix(in oklch, var(--background) 72%, transparent);
-  border-top: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--glass-blur));
   color: var(--text-soft);
 }
 
@@ -1859,7 +1905,7 @@ button.rail-link {
       .p-section,
       .sticky-actions,
       .pub-cover[data-kind="motif"],
-      .spotlight[data-media="none"]
+      .spotlight
     ) {
     backdrop-filter: none;
   }
@@ -1911,7 +1957,9 @@ button.rail-link {
   }
 }
 
-@media (max-width: 860px) {
+/* five nav links, the theme toggle and two buttons need ~1080px on one row;
+   below that the links fold into the menu */
+@media (max-width: 1080px) {
   .site-nav {
     display: none;
     position: absolute;
@@ -1924,7 +1972,7 @@ button.rail-link {
     padding: var(--s-2) var(--s-4) var(--s-4);
     background: color-mix(in oklch, var(--background) 94%, transparent);
     border-bottom: 1px solid var(--glass-border);
-    box-shadow: 0 18px 40px -16px oklch(0 0 0 / 70%);
+    box-shadow: var(--shadow-pop);
   }
   .site-nav[data-open="true"] {
     display: flex;
@@ -1948,8 +1996,34 @@ button.rail-link {
     margin-left: auto;
     gap: var(--s-1);
   }
+}
+
+@media (max-width: 860px) {
   .site-actions .btn-hide-sm {
     display: none;
+  }
+  /* no room for a fourth control in the header row: the theme toggle
+     moves into the menu as its last row */
+  .site-actions .theme-toggle {
+    display: none;
+  }
+  .theme-toggle-menu {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    width: 100%;
+    padding: var(--s-3) var(--s-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--text-soft);
+    font-weight: 550;
+    text-align: left;
+    cursor: pointer;
+  }
+  .theme-toggle-menu:hover {
+    color: var(--text);
+    background: var(--tint);
   }
 
   .portal {
@@ -2004,6 +2078,14 @@ button.rail-link {
 
 @media (min-width: 861px) {
   .mobile-top {
+    display: none;
+  }
+}
+
+/* the office name under the brand is long: below desktop width the header keeps only
+   "ADNSU İnnovasiya" so the nav, theme toggle and buttons fit on one row */
+@media (max-width: 1240px) {
+  .site-header .brand-name span {
     display: none;
   }
 }

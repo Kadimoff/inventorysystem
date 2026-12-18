@@ -185,6 +185,16 @@
         "name": "focus-ring",
         "value": "0 0 0 3px color-mix(in oklch, var(--ring) 35%, transparent)",
         "purpose": "Focused fields, paired with an emerald border."
+      },
+      {
+        "name": "shadow-header",
+        "value": "0 10px 40px -12px oklch(0 0 0 / 45%)",
+        "purpose": "Sticky site header (--shadow-header); light: 0 8px 30px -16px oklch(0.3 0.05 255 / 22%)."
+      },
+      {
+        "name": "shadow-pop",
+        "value": "0 18px 40px -16px oklch(0 0 0 / 70%)",
+        "purpose": "Toast and the open mobile menu (--shadow-pop); light: soft navy at 30%."
       }
     ],
     "motion": [
@@ -206,7 +216,7 @@
       {
         "name": "shader",
         "value": "WebGL1 fragment shader, u_time * 0.13",
-        "purpose": "The live background; static frame under reduced motion, paused when the tab is hidden."
+        "purpose": "The live background; static frame under reduced motion, paused when the tab is hidden. Dark and light palettes; a theme change redraws without reload."
       },
       {
         "name": "gradient-text-flow",
@@ -279,10 +289,52 @@
       },
       {
         "name": "shader-scrim",
-        "value": "60% of --background over the canvas",
+        "value": "60% of --background over the canvas (light theme: 40%)",
         "purpose": "Keeps text on the shader at WCAG AA (faint text >= 5:1 on the brightest band)."
       }
-    ]
+    ],
+    "lightTheme": {
+      "selector": ":root[data-theme=\"light\"]",
+      "storage": "localStorage \"innovation-theme\" = \"light\" | \"dark\"; applied before first paint by the inline head script (lib/theme.ts)",
+      "toggle": "components/theme-toggle.tsx: Sun/Moon button, name \"Açıq tema\" (dark) / \"Tünd tema\" (light); public header, portal rail foot, portal mobile top, pending header",
+      "themeColor": {
+        "dark": "#050a13",
+        "light": "#f1f7fb"
+      },
+      "tokens": {
+        "--background": "oklch(0.972 0.008 240)",
+        "--foreground": "oklch(0.2 0.035 255)",
+        "--card": "oklch(0.995 0.002 240)",
+        "--primary": "oklch(0.5 0.12 162)",
+        "--primary-foreground": "oklch(0.99 0 0)",
+        "--secondary": "oklch(0.94 0.012 250)",
+        "--secondary-foreground": "oklch(0.25 0.04 255)",
+        "--muted": "oklch(0.955 0.008 250)",
+        "--muted-foreground": "oklch(0.48 0.025 255)",
+        "--accent": "oklch(0.74 0.15 78)",
+        "--accent-foreground": "oklch(0.25 0.06 70)",
+        "--destructive": "oklch(0.56 0.2 27)",
+        "--border": "oklch(0.2 0.035 255 / 12%)",
+        "--input": "oklch(0.2 0.035 255 / 28%)",
+        "--glass-bg": "oklch(1 0 0 / 62%)",
+        "--glass-border": "oklch(0.3 0.04 255 / 13%)",
+        "--glass-highlight": "oklch(1 0 0 / 90%)",
+        "--shader-scrim": "40%",
+        "--text-soft": "oklch(0.38 0.03 255)",
+        "--rule-strong": "oklch(0.2 0.035 255 / 28%)",
+        "--surface-field": "oklch(1 0 0 / 72%)",
+        "--tint": "oklch(0.25 0.04 255 / 5%)",
+        "--tint-strong": "oklch(0.25 0.04 255 / 9%)",
+        "--action-hover": "oklch(0.45 0.11 162)",
+        "--action-ink": "oklch(0.47 0.11 162)",
+        "--turn": "oklch(0.63 0.14 70)",
+        "--turn-ink": "oklch(0.48 0.1 65)",
+        "--danger-ink": "oklch(0.5 0.19 27)"
+      },
+      "shader": "Pale sky, mint and sand blobs on a cool near-white (BASE #f4f7fa, SKY #dae9f8, MINT #d5eee2, SAND #f8eed9), mint glow under the cursor.",
+      "contrast": "Worst case (darkest mint pixel under the scrim; 62% glass on top): text 14.6 / 16.7, soft 8.1 / 9.2, faint 5.3 / 6.0, action-ink 5.2, turn-ink 5.4, danger-ink 5.3; white on --action 5.4:1; knot fills >= 3:1 on glass.",
+      "pageOverrides": "styles/theme-light.css: hero gradient text, home .start-option hover fill, portal .sticky-actions shadow"
+    }
   },
   "components": [
     {
@@ -360,7 +412,7 @@
   ],
   "narrative": {
     "northStar": "SSC night: navy, emerald, gold and glass",
-    "overview": "Innovation Hub uses the visual language of SSC (Student Startup Community), the owner's other product: a deep navy ground, emerald for actions and progress, soft gold for \"your turn\", glass surfaces with hairline borders, and a slow WebGL field of navy, emerald and gold behind everything. Dark is the default and only shipped theme; SSC's light set is kept behind html[data-theme=\"light\"]. The portal's own idea stays inside that language: requests still move knot by knot along the knot track, and records without a picture still carry their göl, drawn in emerald with gold knots.",
+    "overview": "Innovation Hub uses the visual language of SSC (Student Startup Community), the owner's other product: a deep navy ground, emerald for actions and progress, soft gold for \"your turn\", glass surfaces with hairline borders, and a slow WebGL field of navy, emerald and gold behind everything. Dark is the default; a light glass theme (frosted white glass, navy text, darkened emerald and gold, a pale sky/mint/sand shader) is opt-in through the sun/moon toggle. The portal's own idea stays inside that language: requests still move knot by knot along the knot track, and records without a picture still carry their göl, drawn in emerald with gold knots.",
     "keyCharacteristics": [
       "Dark first: navy oklch(0.145 0.022 255) ground, near-white cool text.",
       "Emerald (hue 162) for actions, progress and current state; gold (hue 84) only for \"your turn\"; red only for stop, error and irreversible.",
@@ -368,7 +420,8 @@
       "A live WebGL shader behind everything, dimmed by a 60% navy scrim so text stays AA.",
       "Inter everywhere; hierarchy by weight and negative tracking.",
       "SSC radius family: 10px controls, 16px cards, pills for tags and avatars, 3px knots.",
-      "Knot track and göl marks kept as the portal's own signature, recoloured emerald and gold."
+      "Knot track and göl marks kept as the portal's own signature, recoloured emerald and gold.",
+      "Light glass theme on request: same roles re-mapped under :root[data-theme=\"light\"], audited with axe like the dark one."
     ],
     "rules": [
       {

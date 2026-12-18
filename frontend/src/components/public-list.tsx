@@ -10,7 +10,7 @@ import type { Paginated, PublicItem } from "@/lib/types";
 import { PublicFooter, PublicHeader } from "./public-header";
 import { Empty, LoadingRows, PageError, Status } from "./status";
 import { RemoteImage } from "./remote-image";
-import { Band, Goel } from "./ui/motif";
+import { Goel } from "./ui/motif";
 
 export type PublicKind = "news" | "events" | "announcements";
 
@@ -584,7 +584,7 @@ export function PublicList({ kind }: { kind: PublicKind }) {
             ) : undefined
           }
         />
-        <Band id={`${kind}-head`} className="pub-band" />
+        <div className="pub-band" aria-hidden="true" />
         <div className="wrap pub-body" aria-busy={query.isFetching}>
           {body}
           {query.hasNextPage ? (

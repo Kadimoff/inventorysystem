@@ -21,7 +21,6 @@ import {
   type PublicKind,
   whenLabel,
 } from "./public-list";
-import { Band } from "./ui/motif";
 
 /** Sets the tab title once the record has loaded. */
 export function useDocumentTitle(title?: string) {
@@ -261,7 +260,7 @@ export function PublicDetail({
                 className="wrap pub-related"
                 aria-labelledby="related-title"
               >
-                <Band id={`${kind}-related`} className="pub-band-inline" />
+                <div className="pub-band-inline" aria-hidden="true" />
                 <div className="pub-ledger-head">
                   <h2 id="related-title">{copy.other}</h2>
                   <Link className="link-arrow" href={`/${kind}`}>

@@ -1,6 +1,6 @@
 ---
 name: Innovation Hub
-description: "SSC visual language: deep navy, emerald primary, soft gold accent, glass surfaces over a live WebGL shader. Dark by default."
+description: "SSC visual language: deep navy, emerald primary, soft gold accent, glass surfaces over a live WebGL shader. Dark by default; light glass theme opt-in."
 colors:
   background: "oklch(0.145 0.022 255)"
   foreground: "oklch(0.96 0.012 240)"
@@ -147,7 +147,7 @@ components:
 
 ## Overview
 
-Innovation Hub speaks the same visual language as SSC: a deep navy night, an emerald primary, a soft gold accent, and glass surfaces floating over a slow WebGL field of navy, emerald and gold. Dark is the default and the only shipped theme; SSC's light set is kept in `globals.css` behind `html[data-theme="light"]` for later (not audited yet).
+Innovation Hub speaks the same visual language as SSC: a deep navy night, an emerald primary, a soft gold accent, and glass surfaces floating over a slow WebGL field of navy, emerald and gold. Dark is the default. A light glass theme is opt-in through the sun/moon toggle (see "Light theme" below).
 
 The portal's own idea survives inside that language: every request still moves knot by knot along the knot track, and programs and teams without a picture still get their göl (carpet medallion), now drawn in emerald with gold knots.
 
@@ -156,7 +156,7 @@ The portal's own idea survives inside that language: every request still moves k
 All colour lives in `src/app/globals.css` as CSS custom properties. Two layers:
 
 1. **SSC tokens**, same OKLCH values as SSC `.dark`: `--background`, `--foreground`, `--card`, `--primary` (emerald, hue 162), `--accent` (gold, hue 84), `--secondary`, `--muted`, `--muted-foreground`, `--destructive`, `--border`, `--input`, `--ring`, glass (`--glass-bg`, `--glass-border`, `--glass-blur`, `--glass-highlight`) and glow (`--glow-primary`, `--glow-accent`).
-2. **App roles**, which components read: `--text`, `--text-soft`, `--text-faint`, `--rule`, `--rule-strong`, `--surface`, `--surface-sunk`, `--surface-field`, `--tint`, `--action`, `--action-hover`, `--on-action`, `--action-ink`, `--action-soft`, `--action-tint`, `--ink` (filled knots), `--focus`, `--turn*` (gold: "your turn"), `--danger*` (stop, error, irreversible), `--goel-ink` / `--goel-accent`.
+2. **App roles**, which components read: `--text`, `--text-soft`, `--text-faint`, `--rule`, `--rule-strong`, `--surface`, `--surface-sunk`, `--surface-field`, `--tint`, `--tint-strong` (hover fill, shimmer), `--action`, `--action-hover`, `--on-action`, `--action-ink`, `--action-soft`, `--action-tint`, `--ink` (filled knots), `--focus`, `--turn*` (gold: "your turn"), `--danger*` (stop, error, irreversible), `--goel-ink` / `--goel-accent`.
 
 Rules: neutrals sit on hue ~255 (navy), primary on 162, accent on 84. Tints come from `color-mix(in oklch, …)`. No purple, no generic SaaS blue. Text never uses `--destructive` directly; it uses `--danger-ink`, which keeps AA on navy and glass.
 
@@ -174,6 +174,17 @@ Unchanged from the previous contract: 8px spacing scale (`--s-1` … `--s-10`), 
 - **Scrim**: `.shader-bg::after` lays `--shader-scrim` (60%) of the background colour over the canvas. With it the brightest emerald band of the shader keeps `--text-faint` at ≥ 5:1 and body text at ≥ 11:1. Lowering the scrim breaks AA for secondary text.
 - **Glass**: `.glass-card` / `.glass-header` as in SSC. Applied to `.sheet`, `.p-section` (every portal section), `.notice`, the site header, the portal rail, the auth side panel, the hero göl card, göl covers and the mobile tab bar. Blur drops to 8px under 767px and is switched off under reduced motion.
 - **Glow**: `--glow-primary` on primary buttons and the selected start option; small emerald glows on unread and current markers.
+- **Shadows**: `--shadow-card` (glass cards), `--shadow-header` (sticky site header), `--shadow-pop` (toast, open mobile menu). Black in dark, soft navy in light.
+
+## Light theme
+
+Opt-in, dark stays the default. `components/theme-toggle.tsx` (Sun/Moon, accessible name "Açıq tema" in dark / "Tünd tema" in light) writes `localStorage["innovation-theme"]` and `<html data-theme>`; an inline script from `lib/theme.ts` in the root layout's `<head>` applies the stored choice before first paint and sets `theme-color` (`#050a13` / `#f1f7fb`); viewport `colorScheme` is `dark light`. The toggle sits in the public header actions, the portal rail foot (with a label), the portal mobile top bar and the pending-account header. Both faces are in the markup and CSS shows one, so there is no hydration flash.
+
+- **Tokens**: `:root[data-theme="light"]` in `globals.css` re-maps the same roles; components change nothing. Ground `--background` oklch(0.972 0.008 240) (cool near-white); text `--foreground` oklch(0.2 0.035 255), `--text-soft` oklch(0.38 0.03 255), `--text-faint` oklch(0.48 0.025 255); `--action` oklch(0.5 0.12 162) with white `--on-action`, `--action-hover` oklch(0.45 0.11 162), `--action-ink` oklch(0.47 0.11 162); gold `--accent` oklch(0.74 0.15 78) for fills, `--turn` oklch(0.63 0.14 70) for knots, `--turn-ink` oklch(0.48 0.1 65) for text; `--danger-ink` oklch(0.5 0.19 27).
+- **Frosted glass**: `--glass-bg` 62% white, `--glass-border` 13% navy hairline, `--glass-highlight` 90% white inset top line, `--shadow-card` soft navy drop. Blur stays the dark theme's (18px, 8px on phones, none under reduced motion).
+- **Shader**: same field, light palette (pale sky, mint and sand blobs on near-white, mint glow under the cursor); it reads the theme every frame and a theme change redraws the reduced-motion static frame, so switching needs no reload. `--shader-scrim` is 40%.
+- **Contrast** (worst case: darkest mint pixel under the scrim, 62% glass on top): text 14.6:1, soft 8.1:1, faint 5.3:1 on the page, 16.7 / 9.2 / 6.0 on glass; `--action-ink` 5.2, `--turn-ink` 5.4, `--danger-ink` 5.3; white on `--action` 5.4:1. Knot fills keep ≥ 3:1 on glass.
+- **Page stylesheet fixes**: the few dark-only literals in `home.css` / `portal.css` and the hero gradient text get light corrections in `styles/theme-light.css` (`[data-theme="light"] …` overrides), so those files stay theme-agnostic.
 
 ## Shapes
 
@@ -194,7 +205,8 @@ Do:
 - Read colour only through the app roles; add a role before adding a raw colour.
 - Put secondary text on glass or on the scrimmed shader, never on raw emerald.
 - Keep focus visible: 3px `--focus` (emerald) outline, 2px offset.
-- Check a new surface with `e2e/accessibility.spec.ts` (axe, contrast included).
+- Check a new surface with `e2e/accessibility.spec.ts` (axe, contrast included); it runs every route in both themes.
+- Write shadows and white/black fills through tokens (`--shadow-*`, `--tint*`), not literals, so the light theme follows.
 
 Don't:
 - Don't use purple or generic blue, and don't write white text on emerald (use `--on-action`).

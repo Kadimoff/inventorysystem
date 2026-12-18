@@ -6,7 +6,6 @@ import { ArrowRight, Plus } from "lucide-react";
 import { PortalTop } from "@/components/portal-shell";
 import { useAuth } from "@/components/providers";
 import { LoadingRows, PageError } from "@/components/status";
-import { Band } from "@/components/ui/motif";
 import { KeepRefs } from "@/components/ui/refs";
 import {
   daysUntil,
@@ -240,7 +239,6 @@ export default function Dashboard() {
         )}
       </Section>
 
-      <Band id="dashboard" />
 
       <div className="p-split">
         <Section

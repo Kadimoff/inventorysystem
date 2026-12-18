@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import { PublicFooter, PublicHeader } from "@/components/public-header";
 import { Cover, fitTitle, PageHead } from "@/components/public-list";
 import { Empty, LoadingRows, PageError } from "@/components/status";
-import { Band } from "@/components/ui/motif";
 import { api } from "@/lib/api";
 import type { Paginated } from "@/lib/types";
 import {
@@ -115,7 +114,7 @@ export function ProgramsView() {
           title="Proqramlar"
           lead="Startap və TTO ofisinin proqramları. Qəbulu açıq olanlara son tarixə qədər portaldan müraciət edə bilərsiniz; hər müraciətə ofis cavab verir."
         />
-        <Band id="programs-head" className="pub-band" />
+        <div className="pub-band" aria-hidden="true" />
         <div className="wrap pub-body">
           {error ? (
             <PageError error={error} />

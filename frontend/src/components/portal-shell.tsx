@@ -23,6 +23,7 @@ import { useAuth } from "./providers";
 import { RemoteImage } from "./remote-image";
 import { Brand } from "./public-header";
 import { statusInfo } from "./status";
+import { ThemeToggle } from "./theme-toggle";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; short?: string };
 
@@ -115,6 +116,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       <div className="portal-solo">
         <header className="wrap site-header-row">
           <Brand sub="Tələbə kabineti" />
+          <ThemeToggle />
           <button
             type="button"
             className="btn btn-quiet"
@@ -168,6 +170,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               <span className="faint">{user.email}</span>
             </span>
           </Link>
+          <ThemeToggle variant="rail" />
           <button
             type="button"
             className="rail-link"
@@ -181,6 +184,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       <main id="main" className="portal-main">
         <div className="mobile-top">
           <Brand sub="Tələbə kabineti" />
+          <ThemeToggle />
           <Link href="/portal/profile" aria-label="Profil">
             <Avatar size={34} />
           </Link>
