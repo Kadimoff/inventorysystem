@@ -48,7 +48,7 @@ async function firstLink(page: Page, list: string, pattern: RegExp) {
 
 test("public pages have no automated accessibility violations", async ({ page }) => {
   test.setTimeout(180_000);
-  const routes = ["/", "/news", "/events", "/announcements", "/programs", "/login", "/register", "/forgot-password", "/reset-password"];
+  const routes = ["/", "/news", "/events", "/announcements", "/programs", "/login", "/register", "/forgot-password", "/reset-password", "/rezervasiya", "/rezervasiya/prototip-lab", "/track/kohne-link"];
   for (const [list, kind] of [["/news", "news"], ["/events", "events"], ["/announcements", "announcements"], ["/programs", "programs"]]) {
     const slug = await firstSlug(page, kind);
     if (slug) routes.push(`${list}/${slug}`);

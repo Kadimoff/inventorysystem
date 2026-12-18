@@ -13,6 +13,7 @@ import { PortalTop } from "@/components/portal-shell";
 import { LoadingRows, PageError, Status, statusInfo } from "@/components/status";
 import { KnotTrack } from "@/components/ui/knot-track";
 import { formatDateTime } from "@/lib/format";
+import { formatSlot } from "@/lib/reservations";
 import {
   ApplicationFields,
   applicationBody,
@@ -192,6 +193,51 @@ function Record({
               </div>
             </Section>
           )}
+
+          {app.reservation ? (
+            <Section id="reservation" title="Rezervasiya">
+              <dl className="facts">
+                <dt>Məkan</dt>
+                <dd>{app.reservation.center.name}</dd>
+                <dt>Format</dt>
+                <dd>
+                  {app.reservation.mode_label}
+                  {app.reservation.team_name
+                    ? ` · ${app.reservation.team_name} (${app.reservation.team_size} nəfər)`
+                    : ""}
+                </dd>
+                <dt>Resurslar</dt>
+                <dd>
+                  {app.reservation.items.length
+                    ? app.reservation.items
+                        .map(
+                          (item) =>
+                            `${item.name.replace(/\s+/g, " ")} · ${item.quantity} ${
+                              item.kind === "work_area" ? "yer" : item.unit || "ədəd"
+                            }`,
+                        )
+                        .join("; ")
+                    : "—"}
+                </dd>
+                <dt>İstənən vaxt</dt>
+                <dd>
+                  {app.reservation.slots
+                    .map((slot) => `${slot.kind_label}: ${formatSlot(slot.start_at, slot.end_at)}`)
+                    .join("; ")}
+                </dd>
+                {app.reservation.approved_start_at && app.reservation.approved_end_at ? (
+                  <>
+                    <dt>Təsdiqlənmiş vaxt</dt>
+                    <dd>
+                      <strong>
+                        {formatSlot(app.reservation.approved_start_at, app.reservation.approved_end_at)}
+                      </strong>
+                    </dd>
+                  </>
+                ) : null}
+              </dl>
+            </Section>
+          ) : null}
 
           <Section id="history" title="Tarixçə">
             {events.length ? (

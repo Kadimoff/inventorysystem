@@ -1,3 +1,5 @@
+import type { ReservationDetails } from "./reservations";
+
 export type AccountStatus = "pending" | "approved" | "rejected";
 export type ApiError = {
   error?: { code: string; message: string; fields?: Record<string, string[]> };
@@ -182,6 +184,8 @@ export type StudentApplication = {
   can_edit: boolean;
   can_submit: boolean;
   can_withdraw: boolean;
+  /** set for category "reservation" */
+  reservation?: ReservationDetails | null;
 };
 
 /* ---- public content ---- */

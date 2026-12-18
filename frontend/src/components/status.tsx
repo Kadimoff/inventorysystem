@@ -16,6 +16,9 @@ const STATUS: Record<string, [label: string, tone: Tone]> = {
   waitlisted: ["Gözləmə siyahısı", "turn"],
   withdrawn: ["Geri çəkildi", "draft"],
   completed: ["Tamamlandı", "done"],
+  // reservations
+  in_progress: ["İstifadədə", "live"],
+  no_show: ["Gəlmədi", "stop"],
   // programs, surveys
   active: ["Aktiv", "done"],
   closed: ["Bağlı", "stop"],
