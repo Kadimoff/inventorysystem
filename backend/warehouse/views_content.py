@@ -26,7 +26,7 @@ class HomeSpotlightForm(forms.ModelForm):
         help_texts = {
             'eyebrow': 'Başlığın üstündəki qısa söz, məsələn TEKNOFEST.',
             'summary': 'Bir-iki cümlə, 320 simvola qədər.',
-            'media': 'JPG, PNG və ya WebP, 5 MB-a qədər. Üfüqi şəkil yaxşı görünür.',
+            'media': 'JPG, PNG və ya WebP, 5 MB-a qədər. Şəkil kəsilmədən göstərilir, afişa da ola bilər.',
             'link_url': 'Saytdakı səhifə (/rezervasiya) və ya https:// ilə başlayan ünvan.',
             'is_active': 'Seçilsə, digər spotlight-lar ana səhifədən çıxır.',
         }

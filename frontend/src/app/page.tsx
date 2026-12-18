@@ -107,9 +107,20 @@ function SpotlightBlock({ spotlight }: { spotlight: Spotlight }) {
           ) : null}
         </div>
         {spotlight.media_url ? (
-          <div className="spotlight-media">
-            <RemoteImage src={spotlight.media_url} alt="" />
-          </div>
+          // posters carry their own text and small print: shown whole, opened full size on click
+          <a
+            className="spotlight-media"
+            href={spotlight.media_url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <RemoteImage
+              src={spotlight.media_url}
+              alt=""
+              sizes="(max-width: 1024px) 100vw, 40vw"
+            />
+            <span className="sr-only">Şəkli tam ölçüdə aç (yeni pəncərədə)</span>
+          </a>
         ) : null}
       </article>
     </section>
