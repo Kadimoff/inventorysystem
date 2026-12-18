@@ -60,7 +60,7 @@
 .pub-search-icon {
   position: absolute;
   left: 14px;
-  color: var(--indigo-700);
+  color: var(--text);
   pointer-events: none;
 }
 
@@ -98,7 +98,8 @@
   height: 4px;
   margin-right: var(--s-3);
   vertical-align: middle;
-  background: var(--madder-700);
+  border-radius: 999px;
+  background: var(--action);
 }
 
 .pub-meta-icon {
@@ -109,31 +110,43 @@
 
 .pub-meta-icon svg {
   flex: none;
-  color: var(--indigo-700);
+  color: var(--text-soft);
 }
 
 .pub-meta-strong {
   font-weight: 650;
-  color: var(--madder-700);
+  color: var(--action-ink);
 }
 
-/* ---------- cover: an uploaded image, or the item's göl on the page's paper ---------- */
+/* ---------- cover: an uploaded image, or the item's göl on a glass card ---------- */
 
 .pub-cover {
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
 }
 
-/* the göl has no frame: it is woven straight onto the page's ruled paper
-   (Loom, registered to --cell), so the cover is only a place on the sheet */
 .pub-cover[data-kind="motif"] {
-  min-height: calc(var(--cell) * 15);
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in oklch, var(--primary) 14%, transparent), transparent 70%),
+    var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-card);
+}
+
+.pub-cover[data-kind="motif"] .motif {
+  width: auto;
+  height: 58%;
+  max-width: 58%;
 }
 
 .pub-cover[data-kind="image"] {
-  border: 1px solid var(--rule);
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 
 .pub-cover[data-kind="image"] img {
@@ -175,11 +188,10 @@
 
 .pub-lead-title {
   --fit-max: clamp(1.75rem, 3.6vw, 3rem);
-  font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: var(--fit-max);
   line-height: 1.08;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
@@ -190,7 +202,7 @@
 .pub-lead-title a:hover,
 .pub-lead:has(.pub-stretch):hover .pub-lead-title a {
   text-decoration: underline;
-  text-decoration-color: var(--madder-700);
+  text-decoration-color: var(--action-ink);
   text-decoration-thickness: 2px;
 }
 
@@ -307,7 +319,7 @@
 
 .pub-row:hover h3 {
   text-decoration: underline;
-  text-decoration-color: var(--madder-700);
+  text-decoration-color: var(--action-ink);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.2em;
 }
@@ -333,7 +345,7 @@
 
 .pub-row-arrow {
   flex: none;
-  color: var(--madder-700);
+  color: var(--action-ink);
   transition: transform var(--dur) var(--ease-out);
 }
 
@@ -357,17 +369,18 @@
   align-content: center;
   width: 4.75rem;
   padding: 10px 0 9px;
-  border: 1.5px solid var(--indigo-800);
-  background: var(--paper-raised);
-  color: var(--indigo-900);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  color: var(--text);
   line-height: 1;
   font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }
 
 .pub-date-day {
-  font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 1.65rem;
   letter-spacing: -0.02em;
 }
@@ -376,7 +389,7 @@
   margin-top: 5px;
   font-size: 0.8rem;
   font-weight: 650;
-  color: var(--madder-700);
+  color: var(--action-ink);
 }
 
 .pub-date-year {
@@ -431,7 +444,7 @@
 }
 
 .pub-back:hover {
-  color: var(--madder-700);
+  color: var(--action-ink);
 }
 
 .pub-detail-head {
@@ -470,8 +483,10 @@
 
 .pub-figure {
   margin: 0 0 var(--s-6);
-  border: 1px solid var(--rule);
-  background: var(--paper-sunk);
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  background: var(--surface-sunk);
 }
 
 .pub-figure img {
@@ -491,7 +506,7 @@
   grid-template-columns: minmax(96px, max-content) minmax(0, 1fr);
   gap: var(--s-3) var(--s-4);
   padding-top: var(--s-4);
-  border-top: 1.5px solid var(--indigo-800);
+  border-top: 1px solid var(--rule-strong);
 }
 
 .pub-aside .facts dd {
@@ -557,7 +572,7 @@
   align-items: baseline;
   gap: 2px var(--s-3);
   font-weight: 650;
-  color: var(--indigo-800);
+  color: var(--text);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -573,7 +588,8 @@
   height: 4px;
   margin-right: var(--s-3);
   vertical-align: middle;
-  background: var(--madder-700);
+  border-radius: 999px;
+  background: var(--action);
 }
 
 .pub-row-key .pub-deadline > time + .pub-deadline-left::before {
@@ -582,7 +598,7 @@
 
 .pub-deadline[data-urgent="true"],
 .pub-deadline[data-urgent="true"] .pub-deadline-left {
-  color: var(--madder-700);
+  color: var(--danger-ink);
 }
 
 .pub-row-key .pub-deadline {
@@ -634,7 +650,7 @@
   left: 0;
   right: calc(-1 * var(--s-5));
   height: 1.5px;
-  background: var(--indigo-300);
+  background: var(--rule-strong);
 }
 
 .pub-stations li:last-child::before {
@@ -647,22 +663,24 @@
   left: 0;
   width: 16px;
   height: 16px;
-  border: 1.5px solid var(--indigo-800);
-  background: var(--paper);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 4px;
+  background: var(--background);
 }
 
 .pub-stations li:last-child .pub-station-knot {
-  background: var(--indigo-800);
+  border-color: var(--ink);
+  background: var(--ink);
 }
 
 .pub-stations li[data-irreversible] .pub-station-knot {
-  border-color: var(--madder-700);
-  background: linear-gradient(90deg, var(--madder-700) 50%, var(--paper) 50%);
+  border-color: var(--danger);
+  background: linear-gradient(90deg, var(--danger) 50%, var(--background) 50%);
 }
 
 .pub-stations strong {
   font-weight: 650;
-  color: var(--indigo-900);
+  color: var(--text);
 }
 
 .pub-stations p {
@@ -674,7 +692,7 @@
 .pub-irrev {
   font-size: 0.8rem;
   font-weight: 650;
-  color: var(--madder-700);
+  color: var(--danger-ink);
 }
 
 /* ---------- auth ---------- */
@@ -707,7 +725,7 @@
 
 .pub-auth-foot {
   font-size: 0.85rem;
-  color: var(--indigo-300);
+  color: var(--text-faint);
 }
 
 .pub-auth-wide {
@@ -720,7 +738,6 @@
 }
 
 .pub-step-title {
-  font-family: var(--font-text);
   font-size: 1.2rem;
   font-weight: 650;
   letter-spacing: 0;
@@ -744,22 +761,22 @@
 }
 
 .pub-track li[data-irreversible] .knot {
-  border-color: var(--madder-700);
+  border-color: var(--danger);
 }
 
 .pub-track li[data-irreversible][data-state="done"] .knot {
-  background: var(--madder-700);
+  background: var(--danger);
 }
 
 .pub-track li[data-irreversible][data-state="current"] .knot {
-  background: linear-gradient(90deg, var(--madder-700) 50%, transparent 50%);
+  background: linear-gradient(90deg, var(--danger) 50%, transparent 50%);
 }
 
 .pub-track-mark {
   margin-top: -4px;
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--madder-700);
+  color: var(--danger-ink);
 }
 
 .pub-fieldset {
@@ -777,7 +794,7 @@
   width: 100%;
   padding: 0;
   font-weight: 650;
-  color: var(--indigo-900);
+  color: var(--text);
 }
 
 .pub-fieldset legend + * {
@@ -801,7 +818,7 @@
 
 .pub-email {
   font-weight: 600;
-  color: var(--indigo-900);
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 
@@ -833,11 +850,11 @@
 
 .pub-preview-title {
   font-weight: 650;
-  color: var(--indigo-900);
+  color: var(--text);
 }
 
 .pub-irrev-notice > svg {
-  color: var(--madder-700);
+  color: var(--danger-ink);
 }
 
 .pub-auth-switch {
@@ -854,25 +871,25 @@
 
 .pub-auth-switch a {
   font-weight: 600;
-  color: var(--madder-700);
+  color: var(--action-ink);
 }
 
 .pub-auth-switch .pub-back {
   min-height: 0;
-  color: var(--madder-700);
+  color: var(--action-ink);
   text-decoration: none;
 }
 
 /* ---------- display titles fit their longest word ----------
-   --longest is set inline from the title; 0.74em is about the widest
-   average Unbounded glyph, so long Azerbaijani compounds wrap between
+   --longest is set inline from the title; 0.66em is about the widest
+   average bold Inter glyph, so long Azerbaijani compounds wrap between
    words. Declared after every title rule so it wins at equal specificity. */
 
 .pub-lead-title.pub-fit,
 .pub-title.pub-fit {
   font-size: max(
     1.2rem,
-    min(var(--fit-max), calc(100cqi / (var(--longest, 8) * 0.74)))
+    min(var(--fit-max), calc(100cqi / (var(--longest, 8) * 0.66)))
   );
   line-height: 1.1;
 }
@@ -923,11 +940,11 @@
   .pub-program-head .pub-cover {
     aspect-ratio: 16 / 9;
   }
-  /* a göl needs whole cells: give it a fixed band of the grid, not a ratio */
+  /* a göl cover keeps a fixed height rather than a wide ratio */
   .pub-cover[data-kind="motif"],
   .pub-program-head .pub-cover[data-kind="motif"] {
     aspect-ratio: auto;
-    height: calc(var(--cell) * 15);
+    height: 240px;
   }
   .pub-detail-grid {
     grid-template-columns: minmax(0, 1fr);

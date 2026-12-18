@@ -16,7 +16,7 @@
   padding: 0;
   margin-bottom: var(--s-3);
   font-weight: 650;
-  color: var(--indigo-900);
+  color: var(--text);
 }
 .start-options {
   display: flex;
@@ -39,10 +39,10 @@
   gap: 8px;
   min-height: 40px;
   padding: 0 14px 0 12px;
-  border: 1.5px solid var(--rule-strong);
-  border-radius: var(--radius);
-  background: var(--paper-raised);
-  color: var(--indigo-800);
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--text);
   font-weight: 550;
   font-size: 0.93rem;
   transition:
@@ -55,21 +55,22 @@
   width: 10px;
   height: 10px;
   border: 1.5px solid currentColor;
+  border-radius: 3px;
   flex: none;
   transition: background-color var(--dur) var(--ease-out);
 }
 .start-option:hover span {
-  border-color: var(--indigo-700);
-  background: var(--indigo-75);
+  border-color: color-mix(in oklch, var(--foreground) 36%, transparent);
+  background: oklch(1 0 0 / 10%);
 }
 .start-option input:checked + span {
-  background: var(--indigo-800);
-  border-color: var(--indigo-800);
-  color: var(--paper-raised);
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+  box-shadow: var(--glow-primary);
 }
 .start-option input:checked + span::before {
-  background: var(--madder-300);
-  border-color: var(--madder-300);
+  background: currentColor;
 }
 .start-option input:focus-visible + span {
   outline: 3px solid var(--focus);
@@ -82,7 +83,7 @@
 }
 .medallion-legend a:hover strong {
   text-decoration: underline;
-  text-decoration-color: var(--madder-300);
+  text-decoration-color: var(--action-soft);
 }
 
 .section-after-band {
@@ -100,7 +101,9 @@
   place-items: center;
   width: 72px;
   height: 72px;
-  background: var(--paper-sunk);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunk);
 }
 .program-mark .motif {
   width: 56px;
@@ -111,10 +114,9 @@
   min-width: 0;
 }
 .program-main h3 {
-  font-family: var(--font-display);
   font-weight: 600;
   font-size: 1.2rem;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 .program-deadline {
   display: grid;
@@ -124,20 +126,21 @@
 .deadline-date {
   font-weight: 650;
   font-size: 1.05rem;
-  color: var(--indigo-900);
+  color: var(--text);
 }
 
 /* ---- process: four stations ---- */
 .process {
-  background: var(--indigo-900);
-  color: var(--indigo-150);
+  background: color-mix(in oklch, var(--background) 55%, transparent);
+  border-block: 1px solid var(--glass-border);
+  color: var(--text-soft);
 }
 .process h2,
 .process h3 {
-  color: var(--paper-raised);
+  color: var(--text);
 }
 .process .section-head p {
-  color: var(--indigo-150);
+  color: var(--text-soft);
 }
 .stations {
   list-style: none;
@@ -152,27 +155,8 @@
   align-content: start;
   gap: var(--s-3);
 }
-.stations .knot-track .knot {
-  border-color: var(--indigo-300);
-}
-.stations .knot-track li:not(:last-child)::after {
-  background: var(--indigo-500);
-}
-.stations .knot-track li[data-state="done"]:not(:last-child)::after {
-  background: var(--paper-raised);
-}
-.stations .knot-track li[data-state="done"] .knot,
-.stations .knot-track li[data-state="current"] .knot {
-  border-color: var(--paper-raised);
-}
-.stations .knot-track li[data-state="done"] .knot {
-  background: var(--paper-raised);
-}
-.stations .knot-track li[data-state="current"] .knot {
-  background: linear-gradient(135deg, var(--paper-raised) 50%, transparent 50%);
-}
 .stations p {
-  color: var(--indigo-150);
+  color: var(--text-soft);
   font-size: 0.95rem;
 }
 
@@ -206,14 +190,16 @@
   align-content: center;
   width: 56px;
   height: 56px;
-  border: 1.5px solid var(--indigo-800);
-  color: var(--indigo-900);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  color: var(--text);
   line-height: 1;
 }
 .event-date strong {
-  font-family: var(--font-display);
   font-size: 1.3rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .event-date span {
   font-size: 0.72rem;
@@ -253,13 +239,15 @@
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
 }
 .news-lead h3 a {
   text-decoration: none;
 }
 .news-lead h3 a:hover {
   text-decoration: underline;
-  text-decoration-color: var(--madder-300);
+  text-decoration-color: var(--action-soft);
 }
 
 /* ---- spotlight ---- */
@@ -268,17 +256,19 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--s-6);
   padding-top: var(--s-6);
-  border-top: 1.5px solid var(--indigo-800);
+  border-top: 1px solid var(--rule);
 }
 /* without a picture the spotlight is a raised sheet, not a stray heading under a rule */
 .spotlight[data-media="none"] {
   grid-template-columns: minmax(0, 1fr);
-  padding: var(--s-6) var(--s-6) var(--s-6) calc(var(--s-6) + 3px);
-  border-top: 0;
+  padding: var(--s-6);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
   background:
-    linear-gradient(var(--madder-700), var(--madder-700)) left top / 3px 100% no-repeat,
-    var(--paper-raised);
-  box-shadow: inset 0 0 0 1px var(--rule);
+    radial-gradient(circle at 0% 0%, color-mix(in oklch, var(--primary) 16%, transparent), transparent 60%),
+    var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-card);
 }
 .spotlight[data-media="none"] .lead {
   max-width: 60ch;
@@ -287,6 +277,8 @@
   width: 280px;
   aspect-ratio: 1;
   object-fit: cover;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
 }
 
 @media (max-width: 1024px) {

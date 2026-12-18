@@ -1,11 +1,11 @@
 import { AlertTriangle } from "lucide-react";
 import { Brand } from "@/components/public-header";
-import { Loom } from "@/components/ui/loom";
+import { Goel } from "@/components/ui/motif";
 import { ApiClientError } from "@/lib/api";
 
 /**
  * Split auth layout shared by register, forgot-password and reset-password:
- * indigo art panel (brand, göl, what happens next) + the form panel.
+ * glass art panel (brand, göl, what happens next) + the form panel.
  */
 export function AuthShell({
   seed,
@@ -23,10 +23,11 @@ export function AuthShell({
   return (
     <div className="auth pub-auth">
       <aside className="auth-art" aria-label="Innovation Hub">
-        <Loom tone="night" cell={16} anchor=".auth-art-motif" anchorSeed={seed} idleTurn />
         <Brand />
         <div className="auth-art-body pub-auth-body">
-          <div className="auth-art-motif pub-auth-goel" aria-hidden="true" />
+          <div className="auth-art-motif pub-auth-goel" aria-hidden="true">
+            <Goel seed={seed} k={8} />
+          </div>
           <h2>{title}</h2>
           {note}
         </div>

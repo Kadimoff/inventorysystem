@@ -6,7 +6,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers";
 import { Brand } from "@/components/public-header";
-import { KnotTrackDemo, Loom } from "@/components/ui/loom";
+import { Goel } from "@/components/ui/motif";
+import { KnotTrackDemo } from "@/components/ui/knot-track-demo";
 
 /** Only same-site portal paths are honoured as a return target. */
 function nextTarget() {
@@ -62,10 +63,11 @@ export default function LoginPage() {
   return (
     <div className="auth">
       <aside className="auth-art">
-        <Loom tone="night" cell={16} anchor=".auth-art-motif" anchorSeed="kabinet" idleTurn />
         <Brand />
         <div className="auth-art-body stack" style={{ "--gap": "24px" } as React.CSSProperties}>
-          <div className="auth-art-motif" aria-hidden="true" />
+          <div className="auth-art-motif" aria-hidden="true">
+            <Goel seed="kabinet" k={8} />
+          </div>
           <h2>Müraciətlərin, komandan və qərarlar bir yerdə.</h2>
           <p>
             Göndərdiyin hər müraciətin hansı düyündə olduğunu, ofisin cavabını

@@ -317,7 +317,7 @@ function Wizard({
               </button>
             </div>
 
-            <article className="sheet ticks doc" aria-label="Müraciətin önbaxışı">
+            <article className="sheet doc" aria-label="Müraciətin önbaxışı">
               <dl className="facts">
                 <dt>Kateqoriya</dt>
                 <dd>{category?.label}</dd>

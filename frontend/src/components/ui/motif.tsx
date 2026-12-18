@@ -1,9 +1,9 @@
-import { useId } from "react";
 import { goelKnots, goelSize, type Ink } from "@/lib/motif";
 
+/* the göl's two knots, from the SSC palette: emerald and gold (globals.css) */
 const INK: Record<Ink, string> = {
-  indigo: "var(--indigo-800)",
-  madder: "var(--madder-700)",
+  indigo: "var(--goel-ink)",
+  madder: "var(--goel-accent)",
 };
 
 type GoelProps = {
@@ -97,7 +97,7 @@ export function BrandMark({ className }: { className?: string }) {
 /** Haşiyə: the stepped border band that closes and opens regions. */
 export function Band({
   id,
-  accent = "var(--madder-700)",
+  accent = "var(--goel-accent)",
   className,
 }: {
   id: string;
@@ -170,47 +170,33 @@ export function placeGoels(seeds: string[], size: number): Placement[] {
 }
 
 /**
- * The carpet cartoon itself: squared paper and the göls drawn on the same grid,
- * one knot per cell. Paper and knots share one coordinate system, so the
- * registration holds at any size; the field crops (never stretches) to its box.
+ * Several göls laid out on one grid, one knot per cell, so they stay in
+ * register with each other at any size. The field fits (never stretches)
+ * inside its box.
  */
 export function CartoonField({
   seeds,
-  tone = "paper",
   animate = true,
   title,
   className,
 }: {
   seeds: string[];
-  tone?: "paper" | "night";
   animate?: boolean;
   title?: string;
   className?: string;
 }) {
   const size = 56;
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const placements = placeGoels(seeds, size);
   return (
     <svg
       className={`cartoon-svg ${className || ""}`}
-      data-tone={tone}
       viewBox={`0 0 ${size} ${size}`}
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio="xMidYMid meet"
+      shapeRendering="crispEdges"
       role={title ? "img" : undefined}
       aria-hidden={title ? undefined : true}
       aria-label={title}
     >
-      <defs>
-        <pattern id={`${uid}m`} width="1" height="1" patternUnits="userSpaceOnUse">
-          <path d="M1 0V1H0" fill="none" className="cartoon-minor" strokeWidth="0.05" />
-        </pattern>
-        <pattern id={`${uid}M`} width="10" height="10" patternUnits="userSpaceOnUse">
-          <path d="M10 0V10H0" fill="none" className="cartoon-major" strokeWidth="0.09" />
-        </pattern>
-      </defs>
-      <rect x="-56" y="-56" width={size * 3} height={size * 3} className="cartoon-paper" />
-      <rect x="-56" y="-56" width={size * 3} height={size * 3} fill={`url(#${uid}m)`} />
-      <rect x="-56" y="-56" width={size * 3} height={size * 3} fill={`url(#${uid}M)`} />
       {placements.map((place, index) => (
         <g key={`${place.seed}-${index}`} transform={`translate(${place.x} ${place.y})`}>
           {goelKnots(place.seed, place.k)

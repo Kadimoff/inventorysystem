@@ -10,8 +10,7 @@ import type { Paginated, PublicItem } from "@/lib/types";
 import { PublicFooter, PublicHeader } from "./public-header";
 import { Empty, LoadingRows, PageError, Status } from "./status";
 import { RemoteImage } from "./remote-image";
-import { Band } from "./ui/motif";
-import { Loom } from "./ui/loom";
+import { Band, Goel } from "./ui/motif";
 
 export type PublicKind = "news" | "events" | "announcements";
 
@@ -130,11 +129,10 @@ export function Cover({
       </div>
     );
   }
-  // no picture: the item's göl, woven on the page's own ruled paper; a sweep
-  // of the pointer spins it and it settles back into its cells
+  // no picture: the item's own göl on a glass card
   return (
     <div className="pub-cover" data-kind="motif">
-      <Loom grid={false} trail={false} seeds={[seed]} />
+      <Goel seed={seed} k={6} />
     </div>
   );
 }

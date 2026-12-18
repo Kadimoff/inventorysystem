@@ -1,21 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Onest, Unbounded } from "next/font/google";
+import { Inter } from "next/font/google";
 import { Providers } from "@/components/providers";
-import { PageTrail } from "@/components/ui/loom";
+import { ShaderBackground } from "@/components/shader-background";
 import "./globals.css";
 import "../styles/public.css";
 import "../styles/portal.css";
 
-const display = Unbounded({
+const inter = Inter({
   subsets: ["latin", "latin-ext"],
   display: "swap",
-  variable: "--font-display",
-});
-
-const text = Onest({
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-  variable: "--font-text",
+  variable: "--font-inter",
 });
 
 export const metadata: Metadata = {
@@ -28,16 +22,17 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F5F2EA",
+  themeColor: "#050a13",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="az" className={`${display.variable} ${text.variable}`}>
+    <html lang="az" className={inter.variable}>
       <body>
-        <PageTrail />
+        <ShaderBackground />
         <Providers>{children}</Providers>
       </body>
     </html>

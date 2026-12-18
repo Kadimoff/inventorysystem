@@ -8,6 +8,7 @@ import { useAuth } from "./providers";
 import { Band, BrandMark } from "./ui/motif";
 
 const NAV = [
+  ["/rezervasiya", "Rezervasiya"],
   ["/programs", "Proqramlar"],
   ["/announcements", "Elanlar"],
   ["/news", "Xəbərlər"],
@@ -105,7 +106,7 @@ export function PublicFooter() {
   const year = new Date().getFullYear();
   return (
     <footer className="site-footer">
-      <Band id="footer" accent="var(--indigo-800)" />
+      <Band id="footer" />
       <div className="wrap site-footer-grid">
         <div className="stack">
           <Brand />

@@ -8,8 +8,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/components/providers";
 import { PublicFooter, PublicHeader } from "@/components/public-header";
-import { Band, Goel } from "@/components/ui/motif";
-import { Loom } from "@/components/ui/loom";
+import { Band, CartoonField, Goel } from "@/components/ui/motif";
 import { KnotTrack } from "@/components/ui/knot-track";
 import { Empty, LoadingRows, PageError } from "@/components/status";
 import { RemoteImage } from "@/components/remote-image";
@@ -237,7 +236,9 @@ export default function Home() {
       <main id="main">
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <h1 id="hero-title">Hər ideya bir düyündən başlayır.</h1>
+            <h1 id="hero-title">
+              Hər ideya bir <span className="animated-gradient-text">düyündən</span> başlayır.
+            </h1>
             <p className="lead">
               Startap, patent, laboratoriya və mentorluq müraciətini ASOIU
               Startap və TTO-ya onlayn göndər: hər müraciət nömrələnir və
@@ -253,11 +254,9 @@ export default function Home() {
                 : "Hazırda açıq proqram yoxdur"
             }
           >
-            <Loom
-              grid={false}
-              trail={false}
-              seeds={boot.isLoading ? null : programs.map((program) => program.slug)}
-            />
+            {boot.isLoading ? null : (
+              <CartoonField seeds={programs.map((program) => program.slug)} />
+            )}
             <figcaption className="medallion-legend">
               {boot.isLoading ? (
                 <span>Proqramlar yüklənir…</span>
