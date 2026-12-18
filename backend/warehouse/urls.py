@@ -3,6 +3,7 @@ from . import views
 from . import views_announcements
 from . import views_applications
 from . import views_centers
+from . import views_content
 from . import views_tto
 from . import views_students_export
 
@@ -81,6 +82,9 @@ urlpatterns = [
     path('announcements-admin/<int:pk>/edit/', views_announcements.announcement_edit, name='announcement_edit'),
     path('announcements-admin/<int:pk>/delete/', views_announcements.announcement_delete, name='announcement_delete'),
     path('content-admin/', views.content_admin, name='content_admin'),
+    path('content-admin/spotlight/new/', views_content.spotlight_form, name='spotlight_create'),
+    path('content-admin/spotlight/<int:pk>/edit/', views_content.spotlight_form, name='spotlight_edit'),
+    path('content-admin/spotlight/<int:pk>/delete/', views_content.spotlight_delete, name='spotlight_delete'),
     path('audit/', views.audit_log_list, name='audit_log_list'),
     path('users/', views.users_list, name='users_list'),
     path('settings/', views.settings_page, name='settings_page'),

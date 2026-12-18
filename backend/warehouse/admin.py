@@ -100,9 +100,9 @@ class NewsItemAdmin(admin.ModelAdmin):
 
 @admin.register(HomeSpotlight)
 class HomeSpotlightAdmin(admin.ModelAdmin):
-    list_display = ('title', 'is_active', 'updated_at', 'updated_by')
+    list_display = ('title', 'eyebrow', 'is_active', 'updated_at', 'updated_by')
     list_filter = ('is_active',)
-    search_fields = ('title', 'summary', 'content')
+    search_fields = ('title', 'eyebrow', 'summary', 'content')
     readonly_fields = ('created_at', 'updated_at')
 
 

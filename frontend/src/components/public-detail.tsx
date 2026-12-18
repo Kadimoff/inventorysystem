@@ -26,7 +26,7 @@ import { Band } from "./ui/motif";
 /** Sets the tab title once the record has loaded. */
 export function useDocumentTitle(title?: string) {
   useEffect(() => {
-    if (title) document.title = `${title} · Innovation Hub`;
+    if (title) document.title = `${title} · ADNSU İnnovasiya`;
   }, [title]);
 }
 

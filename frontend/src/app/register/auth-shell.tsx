@@ -22,7 +22,7 @@ export function AuthShell({
 }) {
   return (
     <div className="auth pub-auth">
-      <aside className="auth-art" aria-label="Innovation Hub">
+      <aside className="auth-art" aria-label="ADNSU İnnovasiya Platforması">
         <Brand />
         <div className="auth-art-body pub-auth-body">
           <div className="auth-art-motif pub-auth-goel" aria-hidden="true">
@@ -32,7 +32,7 @@ export function AuthShell({
           {note}
         </div>
         <p className="pub-auth-foot">
-          ASOIU · Startap və TTO
+          ADNSU · Startap və Texnologiya Transferi Ofisi
         </p>
       </aside>
       <main id="main" className="auth-panel">

@@ -70,8 +70,8 @@ export default function LoginPage() {
           </div>
           <h2>Müraciətlərin, komandan və qərarlar bir yerdə.</h2>
           <p>
-            Göndərdiyin hər müraciətin hansı düyündə olduğunu, ofisin cavabını
-            və proqram qərarlarını kabinetində görürsən.
+            Hər müraciətin hansı mərhələdə olduğunu, ofisin cavabını və proqram
+            qərarlarını kabinetində görürsən.
           </p>
           <KnotTrackDemo label="Bir müraciətin yolu" />
         </div>

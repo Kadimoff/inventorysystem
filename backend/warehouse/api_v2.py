@@ -420,11 +420,14 @@ def public_bootstrap(request):
     programs = IncubationProgram.objects.filter(status=IncubationProgram.Status.ACTIVE)[:6]
     return _ok({
         'spotlight': {
-            'title': spotlight.title if spotlight else 'Innovation Hub',
-            'summary': spotlight.summary if spotlight else 'İdeyanı gələcəyə çevir.',
-            'content': spotlight.content if spotlight else '',
-            'media_url': _absolute_url(request, spotlight.media) if spotlight else '',
-        },
+            'eyebrow': spotlight.eyebrow,
+            'title': spotlight.title,
+            'summary': spotlight.summary,
+            'content': spotlight.content,
+            'media_url': _absolute_url(request, spotlight.media),
+            'link_url': spotlight.link_url,
+            'link_label': spotlight.link_label or ('Ətraflı' if spotlight.link_url else ''),
+        } if spotlight else None,
         'news': [_serialize_news(request, row) for row in news],
         'events': [_serialize_news(request, row) for row in events],
         'announcements': [_serialize_news(request, row) for row in announcements],

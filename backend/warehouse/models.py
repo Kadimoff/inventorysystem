@@ -145,10 +145,16 @@ class NewsItem(models.Model):
 
 
 class HomeSpotlight(models.Model):
+    """The featured block under the portal's hero. Only one is shown: saving an active one
+    switches the others off (see views_content.spotlight_form)."""
+    eyebrow = models.CharField(max_length=60, blank=True)
     title = models.CharField(max_length=180)
     summary = models.CharField(max_length=320, blank=True)
     content = models.TextField(blank=True)
     media = models.ImageField(upload_to='home/', blank=True, null=True)
+    # a site path ("/rezervasiya") or an https:// address; checked by HomeSpotlightForm
+    link_url = models.CharField(max_length=300, blank=True)
+    link_label = models.CharField(max_length=60, blank=True)
     is_active = models.BooleanField(default=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

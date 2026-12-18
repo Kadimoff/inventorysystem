@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}{% if spotlight %}Spotlight: {{ spotlight.title }}{% else %}Yeni spotlight{% endif %}{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <h2 class="page-title">{% if spotlight %}{{ spotlight.title }}{% else %}Yeni spotlight{% endif %}</h2>
+  <a class="btn-outline" href="/content-admin/?tab=spotlight">Geri</a>
+</div>
+<p class="muted" style="margin:-4px 0 14px;">Ana səhifədə hero-nun altında görünən blok. Eyni anda yalnız biri göstərilir.</p>
+
+<div class="card">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="errorlist" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="grid">
+      {% for field in form %}
+        <div{% if field.name == 'summary' or field.name == 'content' or field.name == 'title' %} style="grid-column:1/-1;"{% endif %}>
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label><br/>
+          {{ field }}
+          {% if field.help_text %}<div class="muted" style="font-size:12px;margin-top:4px;" id="{{ field.id_for_label }}_help">{{ field.help_text }}</div>{% endif %}
+          {% if field.errors %}<div class="errorlist" role="alert">{{ field.errors|join:" " }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% if spotlight.media %}<div class="media-frame" style="margin-top:12px;max-width:360px;"><img class="contain-media" src="{{ spotlight.media.url }}" alt=""/></div>{% endif %}
+    <div style="margin-top:14px;"><button class="btn" type="submit">Yadda saxla</button></div>
+  </form>
+</div>
+{% endblock %}

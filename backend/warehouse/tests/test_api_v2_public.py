@@ -138,17 +138,21 @@ class PublicBootstrapTests(TestCase):
         self.assertEqual(response.status_code, 200)
         return response.json()['data']
 
-    def test_empty_site_still_has_a_spotlight(self):
+    def test_empty_site_has_no_spotlight(self):
         data = self._data()
-        self.assertEqual(data['spotlight']['title'], 'Innovation Hub')
-        self.assertEqual(data['spotlight']['media_url'], '')
+        self.assertIsNone(data['spotlight'])
         for key in ('news', 'events', 'announcements', 'programs'):
             self.assertEqual(data[key], [], key)
 
     def test_uses_the_active_spotlight_only(self):
         HomeSpotlight.objects.create(title='Köhnə vitrin', is_active=False)
-        HomeSpotlight.objects.create(title='Qış qəbulu', summary='Müraciətlər açıqdır')
-        self.assertEqual(self._data()['spotlight']['title'], 'Qış qəbulu')
+        HomeSpotlight.objects.create(title='Qış qəbulu', summary='Müraciətlər açıqdır', eyebrow='TEKNOFEST',
+                                     link_url='/rezervasiya')
+        spotlight = self._data()['spotlight']
+        self.assertEqual(spotlight['title'], 'Qış qəbulu')
+        self.assertEqual(spotlight['eyebrow'], 'TEKNOFEST')
+        self.assertEqual(spotlight['link_url'], '/rezervasiya')
+        self.assertEqual(spotlight['link_label'], 'Ətraflı')
 
     def test_sections_are_published_typed_and_capped(self):
         for index in range(6):

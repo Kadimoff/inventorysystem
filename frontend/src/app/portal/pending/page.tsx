@@ -66,8 +66,8 @@ export default function PendingPage() {
 
       {rejected ? (
         <Notice tone="stop" title="Nə etməli?">
-          Məlumatları dəqiqləşdirmək üçün ASOIU Startap və TTO ofisi ilə əlaqə
-          saxlayın. Qeydiyyat zamanı göstərdiyiniz tələbə bileti nömrəsini və
+          Məlumatları dəqiqləşdirmək üçün Startap və Texnologiya Transferi Ofisi
+          ilə əlaqə saxlayın. Qeydiyyat zamanı göstərdiyiniz tələbə bileti nömrəsini və
           emaili yanınızda saxlayın.
         </Notice>
       ) : approved ? (

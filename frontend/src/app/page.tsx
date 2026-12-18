@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/components/providers";
@@ -24,16 +24,21 @@ import type { ApplicationCategory, Program, PublicItem } from "@/lib/types";
 import "../styles/home.css";
 
 type Bootstrap = {
-  spotlight: {
-    title: string;
-    summary: string;
-    content: string;
-    media_url: string;
-  } | null;
+  spotlight: Spotlight | null;
   news: PublicItem[];
   events: PublicItem[];
   announcements?: PublicItem[];
   programs: Program[];
+};
+
+type Spotlight = {
+  eyebrow: string;
+  title: string;
+  summary: string;
+  content: string;
+  media_url: string;
+  link_url: string;
+  link_label: string;
 };
 
 const FALLBACK_CATEGORIES: ApplicationCategory[] = [
@@ -49,24 +54,67 @@ const STATIONS = [
   {
     status: "draft",
     title: "Qaralama",
-    text: "Müraciəti yazırsan, faylı əlavə edirsən, istədiyin qədər saxlayıb qayıdırsan.",
+    text: "Müraciəti yaz, faylları əlavə et. İstədiyin vaxt saxlayıb sonra davam edə bilərsən.",
   },
   {
     status: "submitted",
     title: "Göndərildi",
-    text: "Göndərdiyin an müraciətə MRC nömrəsi verilir. Bu nöqtədən sonra mətn kilidlənir.",
+    text: "Göndərəndə müraciət MRC nömrəsi alır və mətn artıq dəyişmir.",
   },
   {
     status: "in_review",
     title: "Baxılır",
-    text: "Ofis əməkdaşı müraciəti götürür. Əlavə məlumat lazım olsa, sənə qaytarır.",
+    text: "Ofis əməkdaşı müraciətə baxır. Məlumat çatmasa, düzəliş üçün sənə qaytarır.",
   },
   {
     status: "approved",
     title: "Qərar",
-    text: "Cavab portalda və bildirişlərdə görünür, səbəbi ilə birlikdə.",
+    text: "Qərar səbəbi ilə birlikdə kabinetində və emailində görünür.",
   },
 ];
+
+function SpotlightLink({ href, label }: { href: string; label: string }) {
+  const external = /^https:\/\//i.test(href);
+  if (external)
+    return (
+      <a className="btn btn-primary" href={href} target="_blank" rel="noopener noreferrer">
+        {label} <ArrowUpRight size={18} aria-hidden="true" />
+        <span className="sr-only"> (yeni pəncərədə açılır)</span>
+      </a>
+    );
+  return (
+    <Link className="btn btn-primary" href={href}>
+      {label} <ArrowRight size={18} aria-hidden="true" />
+    </Link>
+  );
+}
+
+function SpotlightBlock({ spotlight }: { spotlight: Spotlight }) {
+  return (
+    <section className="wrap section-after-band" aria-labelledby="spotlight-title">
+      <article className="spotlight" data-media={spotlight.media_url ? "image" : "none"}>
+        <div className="spotlight-copy">
+          {spotlight.eyebrow ? (
+            <span className="tag" data-tone="live">{spotlight.eyebrow}</span>
+          ) : null}
+          <h2 id="spotlight-title">{spotlight.title}</h2>
+          {spotlight.summary ? <p className="lead">{spotlight.summary}</p> : null}
+          {spotlight.content ? <p className="soft long-text">{spotlight.content}</p> : null}
+          {spotlight.link_url ? (
+            <div className="hero-actions">
+              <SpotlightLink href={spotlight.link_url} label={spotlight.link_label || "Ətraflı"} />
+            </div>
+          ) : null}
+        </div>
+        {spotlight.media_url ? (
+          <div className="spotlight-media">
+            <RemoteImage src={spotlight.media_url} alt="" />
+          </div>
+        ) : null}
+      </article>
+    </section>
+  );
+}
 
 function openPrograms(programs: Program[]) {
   return programs
@@ -237,12 +285,12 @@ export default function Home() {
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
             <h1 id="hero-title">
-              Hər ideya bir <span className="animated-gradient-text">düyündən</span> başlayır.
+              Hər şey bir <span className="animated-gradient-text">ideyadan</span> başlayır.
             </h1>
             <p className="lead">
-              Startap, patent, laboratoriya və mentorluq müraciətini ASOIU
-              Startap və TTO-ya onlayn göndər: hər müraciət nömrələnir və
-              cavabı burada gəlir.
+              Startap, patent, prototip və mentorluq üçün müraciətini onlayn
+              göndər. Hər müraciət nömrə alır, ofisin cavabını burada
+              görürsən.
             </p>
             <StartApplication categories={cats} />
           </div>
@@ -278,9 +326,11 @@ export default function Home() {
 
         <Band id="hero" />
 
+        {spotlight ? <SpotlightBlock spotlight={spotlight} /> : null}
+
         <section
           id="programs"
-          className="wrap section section-after-band"
+          className={`wrap section${spotlight ? "" : " section-after-band"}`}
           aria-labelledby="programs-title"
         >
           <div className="section-head">
@@ -305,10 +355,10 @@ export default function Home() {
           <div className="wrap section">
             <div className="section-head">
               <div>
-                <h2 id="process-title">Müraciət necə irəliləyir</h2>
+                <h2 id="process-title">Müraciətin yolu</h2>
                 <p>
-                  Hər müraciət dörd düyündən keçir. Harada olduğunu kabinetində
-                  eyni şəkildə görürsən.
+                  Hər müraciət dörd mərhələdən keçir. Hansı mərhələdə olduğunu
+                  kabinetində görürsən.
                 </p>
               </div>
             </div>
@@ -433,22 +483,6 @@ export default function Home() {
           )}
         </section>
 
-        {spotlight ? (
-          <section className="wrap section-tight" aria-labelledby="spotlight-title">
-            <div className="spotlight" data-media={spotlight.media_url ? "image" : "none"}>
-              <div className="stack">
-                <h2 id="spotlight-title">{spotlight.title}</h2>
-                {spotlight.summary ? <p className="lead">{spotlight.summary}</p> : null}
-                {spotlight.content ? <p>{spotlight.content}</p> : null}
-              </div>
-              {spotlight.media_url ? (
-                <div className="spotlight-media">
-                  <RemoteImage src={spotlight.media_url} alt="" />
-                </div>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
       </main>
       <PublicFooter />
     </>
